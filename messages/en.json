@@ -13,7 +13,9 @@
     "more": "More",
     "settings": "Settings",
     "skipToContent": "Skip to content",
-    "household": "Household"
+    "household": "Household",
+    "accounts": "Accounts",
+    "categories": "Categories"
   },
   "common": {
     "loading": "Loading…",
@@ -57,7 +59,12 @@
     "displayNameTooLong": "Use at most 80 characters.",
     "nameRequired": "Enter a name.",
     "householdNameTooLong": "Use 60 characters or fewer.",
-    "timezoneInvalid": "Choose a valid time zone."
+    "timezoneInvalid": "Choose a valid time zone.",
+    "nameTooLong": "Use 60 characters or fewer.",
+    "categoryNameTooLong": "Use 40 characters or fewer.",
+    "amountInvalid": "Enter an amount greater than zero.",
+    "transferAccounts": "Choose two different accounts.",
+    "transferCategory": "Transfers have no category."
   },
   "login": {
     "title": "Welcome",
@@ -93,18 +100,87 @@
   "home": {
     "greeting": "Hi, {name}",
     "greetingNoName": "Hi there",
-    "emptyTitle": "Your finances will show up here",
-    "emptyDescription": "Households, accounts and transactions arrive in the next updates. For now, set up your profile and Face ID.",
+    "emptyTitle": "No transactions yet",
+    "emptyDescription": "Tap + to add your first expense or income. It takes three taps.",
     "setupProfile": "Set up profile",
     "setupPasskey": "Set up Face ID / Touch ID",
     "noHouseholdTitle": "Create your household",
     "noHouseholdDescription": "A household keeps accounts, budgets and goals shared with the people you live with. Got an invite link? Just open it.",
-    "createHousehold": "Create household"
+    "createHousehold": "Create household",
+    "totalBalance": "Balance · {household}",
+    "recent": "Recent",
+    "seeAll": "See all"
   },
   "transactions": {
     "title": "Transactions",
     "emptyTitle": "No transactions yet",
-    "emptyDescription": "Tap + to add your first expense or income in three taps."
+    "emptyDescription": "Tap + to add your first expense or income in three taps.",
+    "detailTitle": "Transaction",
+    "search": "Search transactions",
+    "searchPlaceholder": "Search description, notes or category",
+    "filters": "Filters",
+    "activeFilters": "{count, plural, one {# filter on} other {# filters on}}",
+    "clearFilters": "Clear",
+    "applyFilters": "Show results",
+    "any": "Any",
+    "category": "Category",
+    "member": "Added by",
+    "tag": "Tag",
+    "dateRange": "Date",
+    "from": "From",
+    "to": "To",
+    "amountRange": "Amount",
+    "min": "Minimum",
+    "max": "Maximum",
+    "close": "Close",
+    "noResultsTitle": "No matches",
+    "noResultsDescription": "Try other words or clear the filters.",
+    "loadMore": "Load more",
+    "endOfList": "That's everything.",
+    "uncategorized": "Uncategorized",
+    "transferTo": "Transfer to {account}",
+    "transferRoute": "{from} → {to}",
+    "hasAttachments": "Has receipt",
+    "pendingSync": "Waiting to sync",
+    "pendingTitle": "Saved offline",
+    "saved": "Transaction updated",
+    "deleted": "Transaction deleted",
+    "restored": "Transaction restored",
+    "deletedBanner": "This transaction was deleted.",
+    "restore": "Restore",
+    "readOnly": "You can view this transaction but not change it.",
+    "createdBy": "Added by {name} on {date}",
+    "someone": "Someone",
+    "attachments": "Receipts",
+    "noAttachments": "No receipts yet.",
+    "addAttachment": "Add receipt",
+    "attachmentHelp": "Photo or PDF, up to 10 MB. Up to 5 per transaction.",
+    "attachmentAdded": "Receipt added",
+    "attachmentDeleted": "Receipt removed",
+    "attachmentDelete": "Remove {name}",
+    "attachmentDeleteConfirm": "Remove this receipt?",
+    "uploadErrors": {
+      "file_too_large": "That file is larger than 10 MB.",
+      "file_type": "Use a photo (JPG, PNG, WebP, HEIC) or a PDF.",
+      "too_many_files": "This transaction already has 5 receipts."
+    },
+    "history": "History",
+    "events": {
+      "created": "Added by {actor}",
+      "updated": "Edited by {actor}",
+      "deleted": "Deleted by {actor}",
+      "restored": "Restored by {actor}"
+    },
+    "fields": {
+      "type": "type",
+      "amount_minor": "amount",
+      "account_id": "account",
+      "to_account_id": "destination",
+      "category_id": "category",
+      "occurred_on": "date",
+      "description": "description",
+      "notes": "notes"
+    }
   },
   "goals": {
     "title": "Goals",
@@ -112,7 +188,38 @@
     "emptyDescription": "Create savings pots for a trip, an emergency fund or anything you're saving for."
   },
   "quickEntry": {
-    "comingSoon": "Quick entry arrives with accounts and categories."
+    "title": "New entry",
+    "type": "Type",
+    "types": {
+      "expense": "Expense",
+      "income": "Income",
+      "transfer": "Transfer"
+    },
+    "amount": "Amount",
+    "account": "Account",
+    "fromAccount": "From account",
+    "toAccount": "To account",
+    "date": "Date",
+    "moreDetails": "More details",
+    "description": "Description",
+    "notes": "Notes",
+    "tags": "Tags",
+    "tagsPlaceholder": "trip, gift (comma separated)",
+    "attachmentsHint": "Add receipts after saving, from the transaction's page.",
+    "backspace": "Delete last digit",
+    "nextCategory": "Choose category",
+    "nextDestination": "Choose destination",
+    "pickCategory": "Category",
+    "pickDestination": "Move to",
+    "saved": "Saved {amount}",
+    "savedOffline": "Saved offline: {amount}. It will sync when you're back online.",
+    "undo": "Undo",
+    "undone": "Entry removed",
+    "synced": "{count, plural, one {# entry synced} other {# entries synced}}",
+    "syncFailed": "{count, plural, one {# offline entry could not be saved} other {# offline entries could not be saved}}",
+    "noAccounts": "Create an account first to start adding entries.",
+    "createAccount": "Create account",
+    "readOnly": "Viewers can't add entries."
   },
   "more": {
     "title": "More",
@@ -121,7 +228,9 @@
     "install": "Install the app",
     "styleguide": "Style guide (dev)",
     "household": "Household",
-    "activity": "Activity log"
+    "activity": "Activity log",
+    "accounts": "Accounts",
+    "categories": "Categories"
   },
   "settings": {
     "title": "Settings",
@@ -343,5 +452,93 @@
     },
     "goHousehold": "Open household",
     "goHome": "Go to home"
+  },
+  "colors": {
+    "slate": "Slate",
+    "red": "Red",
+    "orange": "Orange",
+    "amber": "Amber",
+    "lime": "Lime",
+    "green": "Green",
+    "teal": "Teal",
+    "cyan": "Cyan",
+    "sky": "Sky",
+    "blue": "Blue",
+    "indigo": "Indigo",
+    "violet": "Violet",
+    "fuchsia": "Fuchsia",
+    "pink": "Pink",
+    "rose": "Rose"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "new": "New account",
+    "newTitle": "New account",
+    "editTitle": "Edit account",
+    "total": "Total balance {amount}",
+    "emptyTitle": "No accounts yet",
+    "emptyDescription": "Add your checking account, savings, cash or credit card.",
+    "archivedCount": "{count, plural, one {# archived account} other {# archived accounts}}",
+    "personalMine": "Personal · you",
+    "personalOf": "Personal · {name}",
+    "name": "Name",
+    "type": "Type",
+    "types": {
+      "checking": "Checking",
+      "savings": "Savings",
+      "cash": "Cash",
+      "investment": "Investment",
+      "credit_card": "Credit card"
+    },
+    "ownership": "Who uses it",
+    "ownerships": {
+      "shared": "Shared",
+      "personal": "Personal"
+    },
+    "ownershipHelp": {
+      "shared": "Everyone in the household can add entries to it.",
+      "personal": "Only you can add entries; others see it in totals."
+    },
+    "initialBalance": "Current balance",
+    "initialBalanceHelp": "What the account holds today. Use a minus sign for debt.",
+    "closingDay": "Closing day",
+    "dueDay": "Due day",
+    "limit": "Limit",
+    "color": "Color",
+    "create": "Create account",
+    "created": "Account created",
+    "saved": "Account updated",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archived": "Account archived",
+    "unarchived": "Account restored",
+    "readOnly": "Only who manages this account can change it.",
+    "viewTransactions": "Transactions"
+  },
+  "categories": {
+    "title": "Categories",
+    "description": "Used to group expenses and income. Subcategories roll up into their parent.",
+    "readOnly": "Viewers can't change categories.",
+    "kind": "Kind",
+    "kinds": {
+      "expense": "Expenses",
+      "income": "Income"
+    },
+    "new": "New",
+    "newTitle": "New category",
+    "editTitle": "Edit category",
+    "name": "Name",
+    "parent": "Inside",
+    "noParent": "None (main category)",
+    "icon": "Icon",
+    "color": "Color",
+    "create": "Create category",
+    "created": "Category created",
+    "saved": "Category updated",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archived": "Category archived",
+    "unarchived": "Category restored",
+    "archivedLabel": "Archived"
   }
 }

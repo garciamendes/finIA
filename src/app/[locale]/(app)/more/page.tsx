@@ -1,4 +1,4 @@
-import { ChevronRight, Download, Palette, Settings, ShieldCheck, Users } from "lucide-react";
+import { ChevronRight, Download, Palette, Settings, ShieldCheck, Shapes, Users, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
@@ -9,6 +9,8 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
   await initLocale(params);
   const t = await getTranslations("more");
   const links = [
+    { href: "/accounts", label: t("accounts"), icon: Wallet },
+    { href: "/categories", label: t("categories"), icon: Shapes },
     { href: "/household", label: t("household"), icon: Users },
     { href: "/settings", label: t("settings"), icon: Settings },
     { href: "/settings/security", label: t("security"), icon: ShieldCheck },
