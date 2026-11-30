@@ -61,8 +61,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Start Supabase (Auth, Postgres, Mailpit) and apply migrations
-        run: pnpm supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,studio,postgres-meta
+      - name: Start Supabase (Auth, Postgres, Storage, Mailpit) and apply migrations
+        run: pnpm supabase start -x realtime,imgproxy,edge-runtime,logflare,vector,supavisor,studio,postgres-meta
       - name: Write .env.local from the local stack
         run: |
           pnpm supabase status -o env > /tmp/sb.env
