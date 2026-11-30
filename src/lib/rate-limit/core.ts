@@ -56,4 +56,6 @@ export const RATE_LIMITS = {
   otpVerifyPerEmail: { limit: 10, windowSeconds: 15 * 60 },
   otpVerifyPerIp: { limit: 30, windowSeconds: 15 * 60 },
   passkeyLoginPerIp: { limit: 60, windowSeconds: 5 * 60 },
+  inviteAcceptPerUser: { limit: 10, windowSeconds: 15 * 60 },
+  inviteAcceptPerIp: { limit: 30, windowSeconds: 15 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
