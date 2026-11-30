@@ -1,25 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { loginWithEmailCode, uniqueEmail, waitForLoginCode } from "./helpers";
-
-async function skipPasskeyPrompt(page: Page) {
-  const notNow = page.getByRole("button", { name: "Not now" });
-  if (await notNow.isVisible({ timeout: 5_000 }).catch(() => false)) await notNow.click();
-}
-
-async function signIn(page: Page, email: string) {
-  await loginWithEmailCode(page, email);
-  await skipPasskeyPrompt(page);
-  await expect(page.getByRole("heading", { name: /^Hi/ })).toBeVisible();
-}
-
-async function createHousehold(page: Page, name: string) {
-  await page.getByRole("link", { name: "Create household" }).click();
-  await expect(page).toHaveURL(/\/households\/new$/);
-  await page.waitForLoadState("load");
-  await page.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Create household" }).click();
-  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
-}
+import { createHousehold, signIn, skipPasskeyPrompt, uniqueEmail, waitForLoginCode } from "./helpers";
 
 async function createInviteLink(page: Page, role: "Member" | "Viewer", label: string): Promise<string> {
   await page.getByLabel("They join as").selectOption({ label: role });
