@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   date,
   foreignKey,
@@ -274,6 +275,107 @@ export const categories = pgTable(
   ],
 ).enableRLS();
 
+// ---------------------------------------------------------------------------
+// Money logic (Phase 4): recurring rules, installment plans, budgets, splits
+// and settlements.
+// ---------------------------------------------------------------------------
+
+export const RECURRING_FREQUENCIES = ["weekly", "monthly", "yearly"] as const;
+export const SPLIT_MODES = ["equal", "percentage", "fixed"] as const;
+
+/** Salary, rent, subscriptions: generates transactions on schedule (cron). */
+export const recurringRules = pgTable(
+  "recurring_rules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    type: text("type", { enum: TRANSACTION_TYPES }).notNull(),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    accountId: uuid("account_id").notNull(),
+    toAccountId: uuid("to_account_id"),
+    categoryId: uuid("category_id"),
+    description: text("description"),
+    isPrivate: boolean("is_private").notNull().default(false),
+    frequency: text("frequency", { enum: RECURRING_FREQUENCIES }).notNull(),
+    intervalCount: smallint("interval_count").notNull().default(1),
+    startOn: date("start_on", { mode: "string" }).notNull(),
+    endOn: date("end_on", { mode: "string" }),
+    /** Occurrences already generated; the next one is occurrence number `generated_count`. */
+    generatedCount: integer("generated_count").notNull().default(0),
+    nextOn: date("next_on", { mode: "string" }),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    /** Deleted rules stop generating; past entries stay. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    /** Why the last generation failed (for example the account was archived). */
+    lastError: text("last_error"),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("recurring_rules_due_idx").on(t.nextOn),
+    index("recurring_rules_household_idx").on(t.householdId),
+    uniqueIndex("recurring_rules_id_household_key").on(t.id, t.householdId),
+    foreignKey({
+      columns: [t.accountId, t.householdId],
+      foreignColumns: [accounts.id, accounts.householdId],
+      name: "recurring_rules_account_fk",
+    }),
+    foreignKey({
+      columns: [t.toAccountId, t.householdId],
+      foreignColumns: [accounts.id, accounts.householdId],
+      name: "recurring_rules_to_account_fk",
+    }),
+    foreignKey({
+      columns: [t.categoryId, t.householdId],
+      foreignColumns: [categories.id, categories.householdId],
+      name: "recurring_rules_category_fk",
+    }),
+    check("recurring_rules_type_check", sql`${t.type} in ('expense', 'income', 'transfer')`),
+    check("recurring_rules_amount_positive", sql`${t.amountMinor} > 0 and ${t.amountMinor} < 100000000000000`),
+    check(
+      "recurring_rules_transfer_shape",
+      sql`(${t.type} = 'transfer' and ${t.toAccountId} is not null and ${t.toAccountId} <> ${t.accountId} and ${t.categoryId} is null)
+        or (${t.type} <> 'transfer' and ${t.toAccountId} is null)`,
+    ),
+    check("recurring_rules_frequency_check", sql`${t.frequency} in ('weekly', 'monthly', 'yearly')`),
+    check("recurring_rules_interval", sql`${t.intervalCount} between 1 and 12`),
+    check("recurring_rules_end_after_start", sql`${t.endOn} is null or ${t.endOn} >= ${t.startOn}`),
+    check("recurring_rules_description_length", sql`${t.description} is null or char_length(${t.description}) <= 120`),
+    check("recurring_rules_private_shape", sql`not ${t.isPrivate} or ${t.type} <> 'transfer'`),
+  ],
+).enableRLS();
+
+/** A purchase split into monthly installments (parcelamento). */
+export const installmentPlans = pgTable(
+  "installment_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id").notNull(),
+    totalMinor: bigint("total_minor", { mode: "number" }).notNull(),
+    installments: smallint("installments").notNull(),
+    firstOn: date("first_on", { mode: "string" }).notNull(),
+    description: text("description"),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("installment_plans_id_household_key").on(t.id, t.householdId),
+    foreignKey({
+      columns: [t.accountId, t.householdId],
+      foreignColumns: [accounts.id, accounts.householdId],
+      name: "installment_plans_account_fk",
+    }),
+    check("installment_plans_count", sql`${t.installments} between 2 and 24`),
+    check("installment_plans_total", sql`${t.totalMinor} >= ${t.installments} and ${t.totalMinor} < 100000000000000`),
+  ],
+).enableRLS();
+
 export const transactions = pgTable(
   "transactions",
   {
@@ -297,6 +399,17 @@ export const transactions = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     deletedBy: uuid("deleted_by").references(() => authUsers.id, { onDelete: "set null" }),
+    /** "Only I see details": other members see it only inside totals. */
+    isPrivate: boolean("is_private").notNull().default(false),
+    /** Member who paid (defaults to the author); used by expense splits. */
+    paidBy: uuid("paid_by").references(() => authUsers.id, { onDelete: "set null" }),
+    /** Set when the expense is split; the shares are in `transaction_splits`. */
+    splitMode: text("split_mode", { enum: SPLIT_MODES }),
+    /** Credit card invoice (closing month, YYYY-MM-01). Set by a trigger for card purchases, by the app for payments. */
+    invoiceMonth: date("invoice_month", { mode: "string" }),
+    recurringRuleId: uuid("recurring_rule_id"),
+    installmentPlanId: uuid("installment_plan_id"),
+    installmentNumber: smallint("installment_number"),
   },
   (t) => [
     index("transactions_household_date_idx").on(t.householdId, t.occurredOn.desc(), t.createdAt.desc()),
@@ -328,6 +441,31 @@ export const transactions = pgTable(
     ),
     check("transactions_description_length", sql`${t.description} is null or char_length(${t.description}) <= 120`),
     check("transactions_notes_length", sql`${t.notes} is null or char_length(${t.notes}) <= 2000`),
+    index("transactions_invoice_idx").on(t.householdId, t.accountId, t.invoiceMonth),
+    uniqueIndex("transactions_rule_occurrence_key").on(t.recurringRuleId, t.occurredOn),
+    index("transactions_installment_plan_idx").on(t.installmentPlanId),
+    foreignKey({
+      columns: [t.recurringRuleId, t.householdId],
+      foreignColumns: [recurringRules.id, recurringRules.householdId],
+      name: "transactions_recurring_rule_fk",
+    }),
+    foreignKey({
+      columns: [t.installmentPlanId, t.householdId],
+      foreignColumns: [installmentPlans.id, installmentPlans.householdId],
+      name: "transactions_installment_plan_fk",
+    }),
+    check(
+      "transactions_split_mode_check",
+      sql`${t.splitMode} is null or ${t.splitMode} in ('equal', 'percentage', 'fixed')`,
+    ),
+    check("transactions_split_shape", sql`${t.splitMode} is null or (${t.type} = 'expense' and not ${t.isPrivate})`),
+    check("transactions_private_shape", sql`not ${t.isPrivate} or ${t.type} <> 'transfer'`),
+    check("transactions_invoice_month_day", sql`${t.invoiceMonth} is null or extract(day from ${t.invoiceMonth}) = 1`),
+    check(
+      "transactions_installment_shape",
+      sql`(${t.installmentPlanId} is null and ${t.installmentNumber} is null)
+        or (${t.installmentPlanId} is not null and ${t.installmentNumber} between 1 and 24)`,
+    ),
   ],
 ).enableRLS();
 
@@ -421,6 +559,87 @@ export const transactionEvents = pgTable(
   ],
 ).enableRLS();
 
+/** Each member's share of a split expense. Shares add up to the amount (checked at commit). */
+export const transactionSplits = pgTable(
+  "transaction_splits",
+  {
+    transactionId: uuid("transaction_id").notNull(),
+    householdId: uuid("household_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    shareMinor: bigint("share_minor", { mode: "number" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.transactionId, t.userId] }),
+    index("transaction_splits_household_idx").on(t.householdId),
+    foreignKey({
+      columns: [t.transactionId, t.householdId],
+      foreignColumns: [transactions.id, transactions.householdId],
+      name: "transaction_splits_transaction_fk",
+    }).onDelete("cascade"),
+    check("transaction_splits_share", sql`${t.shareMinor} >= 0`),
+  ],
+).enableRLS();
+
+/** "Settle up": a member paying another member back. */
+export const settlements = pgTable(
+  "settlements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    fromUserId: uuid("from_user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    toUserId: uuid("to_user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    settledOn: date("settled_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("settlements_household_idx").on(t.householdId, t.settledOn),
+    check("settlements_amount_positive", sql`${t.amountMinor} > 0 and ${t.amountMinor} < 100000000000000`),
+    check("settlements_distinct_members", sql`${t.fromUserId} <> ${t.toUserId}`),
+    check("settlements_note_length", sql`${t.note} is null or char_length(${t.note}) <= 120`),
+  ],
+).enableRLS();
+
+/**
+ * Monthly budget per top-level category. A row applies from its month until
+ * a later row for the same category (so budgets carry forward).
+ */
+export const budgets = pgTable(
+  "budgets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    categoryId: uuid("category_id").notNull(),
+    month: date("month", { mode: "string" }).notNull(),
+    /** 0 removes the budget from this month on. */
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    updatedBy: uuid("updated_by").references(() => authUsers.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("budgets_category_month_key").on(t.householdId, t.categoryId, t.month),
+    foreignKey({
+      columns: [t.categoryId, t.householdId],
+      foreignColumns: [categories.id, categories.householdId],
+      name: "budgets_category_fk",
+    }).onDelete("cascade"),
+    check("budgets_month_day", sql`extract(day from ${t.month}) = 1`),
+    check("budgets_amount", sql`${t.amountMinor} >= 0 and ${t.amountMinor} < 100000000000000`),
+  ],
+).enableRLS();
+
 export type Profile = typeof profiles.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type HouseholdMember = typeof householdMembers.$inferSelect;
@@ -432,3 +651,8 @@ export type Transaction = typeof transactions.$inferSelect;
 export type Tag = typeof tags.$inferSelect;
 export type Attachment = typeof attachments.$inferSelect;
 export type TransactionEvent = typeof transactionEvents.$inferSelect;
+export type RecurringRule = typeof recurringRules.$inferSelect;
+export type InstallmentPlan = typeof installmentPlans.$inferSelect;
+export type TransactionSplit = typeof transactionSplits.$inferSelect;
+export type SettlementRow = typeof settlements.$inferSelect;
+export type Budget = typeof budgets.$inferSelect;
