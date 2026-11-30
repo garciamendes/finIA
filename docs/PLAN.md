@@ -5,7 +5,7 @@ Refined architecture for the household finance PWA, plus deviations from the ori
 ## Starting point (2026-11-30)
 
 - Repository: empty (`README.md` only) on `main`.
-- Tooling available: Node 22, pnpm 10, git, `gh`. Supabase CLI is installed as a dev dependency (`pnpm supabase ...`).
+- Tooling available: Node 22, pnpm 10, git, `gh`. Supabase CLI 3.4 is installed as a dev dependency (`pnpm supabase ...`).
 - Versions chosen: Next.js 16.4 (App Router, Turbopack, `proxy.ts`), React 19.3, Tailwind CSS 4.3, next-intl 4.16, Drizzle ORM 0.45 / drizzle-kit 0.31, `@supabase/supabase-js` **2.120.0 (pinned)**, `@supabase/ssr` 0.12.7 (pinned), Serwist 9.6 (`@serwist/turbopack`), Zod 4, Vitest 5, Playwright 1.65.
 
 ## Architecture
@@ -44,7 +44,7 @@ src/
   i18n/                    next-intl routing/request/navigation
   styles/theme.css         design tokens (single place to rebrand)
 messages/                  en.json, pt-BR.json
-supabase/                  config.toml, migrations/, tests/rls/, templates/
+supabase/                  config.jsonc, migrations/, tests/rls/, templates/
 e2e/                       Playwright specs
 docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 ```
@@ -68,4 +68,4 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 - **Auth calls are server-side only** (two-step passkey API instead of the one-shot `signInWithPasskey()` helper) so session cookies can be `httpOnly` (ADR-003, ADR-004).
 - **shadcn/ui components are vendored by hand** in `src/components/ui` (the shadcn registry was unreachable from the build sandbox). They follow the shadcn source layout and `components.json` is present, so `pnpm dlx shadcn add <component>` works on a normal machine.
 - **RLS tests are plain SQL** (assert helpers, run in a rolled-back transaction) instead of pgTAP, so they run on any Postgres: CI uses a `postgres:17` service plus a tiny shim of the Supabase-managed objects (`supabase/tests/supabase-shim.sql`). Locally you can also run them against `supabase start` with `RLS_SUPABASE=1`.
-- **TOTP 2FA** stays in Phase 8 as planned (enabled in `config.toml` already); passkeys are the Phase 1 priority.
+- **TOTP 2FA** stays in Phase 8 as planned (enabled in `config.jsonc` already); passkeys are the Phase 1 priority.

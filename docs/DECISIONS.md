@@ -14,7 +14,7 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 
 ## ADR-003 Passkeys: Supabase native API (beta), verified with a working spike
 
-**Context.** Face ID must be the owner's primary login. Supabase Auth ships native passkeys (`auth.passkey.*`, `signInWithPasskey`, `registerPasskey`), marked experimental/beta; in `@supabase/supabase-js` 2.120 the `experimental.passkey` client flag is deprecated and passkeys are on by default. Server-side config: `[auth.passkey] enabled = true` and `[auth.webauthn] rp_id / rp_display_name / rp_origins`.
+**Context.** Face ID must be the owner's primary login. Supabase Auth ships native passkeys (`auth.passkey.*`, `signInWithPasskey`, `registerPasskey`), marked experimental/beta; in `@supabase/supabase-js` 2.120 the `experimental.passkey` client flag is deprecated and passkeys are on by default. Server-side config: `auth.passkey.enabled = true` and `auth.webauthn` (`rp_id`, `rp_display_name`, `rp_origins`) in `supabase/config.jsonc`.
 **Spike.** Built the current Supabase Auth server from source, ran it against Postgres, and drove the real flow in Chromium with a CDP virtual authenticator (platform authenticator with user verification, like Face ID): email code login → register passkey → sign out → sign in with passkey → list/rename passkeys. All green (`e2e/auth.spec.ts`). Sessions land in `httpOnly` cookies through `@supabase/ssr`.
 **Decision.** Use the native API through the **two-step** methods (`passkey.startAuthentication/verifyAuthentication`, `startRegistration/verifyRegistration`, `list/update/delete`) called from Server Actions. The browser runs only the WebAuthn ceremony (`@simplewebauthn/browser`). Everything goes through one adapter, `src/lib/auth/passkeys.ts`.
 **Consequences.** API churn is contained to one file. Fallback plan if the beta regresses (e.g. inside the installed iOS PWA): implement the same adapter interface with SimpleWebAuthn server + our own `webauthn_credentials` table and mint a Supabase session server-side; RLS is unaffected. Remaining risk: real-device verification on iOS Safari and the installed PWA is manual (see OPERATIONS.md).
@@ -56,4 +56,10 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 
 ## ADR-011 App name placeholder
 
-`APP_NAME = "FinIA"` in `src/lib/config.ts` (also `messages/*.json` → `app.name`, manifest, `supabase/config.toml` `rp_display_name`). Renaming is a one-line change in each.
+`APP_NAME = "FinIA"` in `src/lib/config.ts` (also `messages/*.json` → `app.name`, manifest, `supabase/config.jsonc` `rp_display_name`). Renaming is a one-line change in each.
+
+## ADR-012 Supabase CLI 3.x with `config.jsonc`
+
+**Context.** The first CI run showed that Supabase CLI 2.92 (bundled Auth v2.188) does not pass the passkey settings to the local Auth container, so passkey registration failed in the e2e job. CLI 3.4 ships Auth v2.198 and wires `auth.passkey` / `auth.webauthn`.
+**Decision.** Pin `supabase@3.4.0` (dev dependency) and use its `supabase/config.jsonc` format (converted from the old `config.toml` with `supabase config convert`; `inbucket` became `local_smtp`, still Mailpit on :54324).
+**Consequences.** Everyone needs CLI ≥ 3.1 (the pinned dev dependency covers `pnpm supabase ...`). `pnpm supabase config validate` checks the file.

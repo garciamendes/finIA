@@ -52,11 +52,11 @@ No app env var: the key lives only in Supabase.
 
 ## Needed in later phases
 
-| Phase | What                                                                                          | Env vars                                                                                                  |
-| ----- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| 4     | Vercel Cron for recurring rules (route protected by a shared secret)                          | `CRON_SECRET`                                                                                             |
-| 6     | Web push VAPID keys: `pnpm dlx web-push generate-vapid-keys`                                  | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:`)                          |
-| 7     | Anthropic API key (console.anthropic.com), billing limit set                                  | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-haiku-5-5`), `AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD` |
-| 8     | TOTP is already enabled in `config.toml`; enable "TOTP" under Auth → MFA in the cloud project | none                                                                                                      |
+| Phase | What                                                                                           | Env vars                                                                                                  |
+| ----- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 4     | Vercel Cron for recurring rules (route protected by a shared secret)                           | `CRON_SECRET`                                                                                             |
+| 6     | Web push VAPID keys: `pnpm dlx web-push generate-vapid-keys`                                   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:`)                          |
+| 7     | Anthropic API key (console.anthropic.com), billing limit set                                   | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-haiku-5-5`), `AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD` |
+| 8     | TOTP is already enabled in `config.jsonc`; enable "TOTP" under Auth → MFA in the cloud project | none                                                                                                      |
 
 All variables are listed in `.env.example`.

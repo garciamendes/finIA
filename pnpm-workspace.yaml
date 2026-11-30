@@ -1,5 +1,7 @@
 onlyBuiltDependencies:
   - supabase
+  - "@supabase/cli-linux-x64"
+  - "@supabase/cli-linux-x64-musl"
   - esbuild
 ignoredBuiltDependencies:
   - sharp
