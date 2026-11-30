@@ -21,7 +21,7 @@ pnpm dev                           # open http://localhost:3000
 
 Sign in with any email; the 6-digit code shows up in Mailpit (http://localhost:54324). Use `localhost` (not `127.0.0.1`) so passkeys work.
 
-`pnpm db:reset` loads `supabase/seed.sql`: a demo household "Casa Demo" with `ana@demo.finia.local` (owner), `bruno@…` (member) and `carla@…` (viewer), plus an invite link for `diego@demo.finia.local` at http://localhost:3000/invite/demoInviteTokenForLocalDevelopmentOnly00001.
+`pnpm db:reset` loads `supabase/seed.sql`: a demo household "Casa Demo" with `ana@demo.finia.local` (owner), `bruno@…` (member) and `carla@…` (viewer), plus an invite link for `diego@demo.finia.local` at http://localhost:3000/invite/demoInviteTokenForLocalDevelopmentOnly00001. It also adds the default pt-BR categories, four accounts (checking, savings, a credit card and Bruno's personal wallet), a `casa` tag and about 30 transactions dated relative to today, so the lists and balances are never empty. The seed is idempotent.
 
 ## Environment variables
 
