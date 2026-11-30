@@ -23,4 +23,7 @@ export type QuickEntryData =
       accounts: QuickEntryAccount[];
       categories: QuickEntryCategory[];
       lastAccountId: string | null;
+      userId: string;
+      /** Other members, for "split equally". */
+      members: Array<{ id: string; name: string }>;
     };
