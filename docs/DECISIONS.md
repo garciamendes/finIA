@@ -75,3 +75,38 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 - Invite links carry 32 random bytes (base64url); only the SHA-256 hex is stored. Links are single use, expire (1, 3, 7, 14 or 30 days; default 7), can be revoked, and grant `member` or `viewer` only; ownership is transferred, never invited. Accepting is rate limited per user and per IP.
 - The audit log is append-only for users (no insert/update/delete grants); only the RPCs write it. Rows outlive a deleted household (`household_id` set null) so deletions stay traceable.
   **Consequences.** New features add capabilities to the map, then a migration with the regenerated block (`pnpm tsx scripts/print-capabilities-sql.ts`). Audit action labels live under `activity.actions` in `messages/*.json` with `_` instead of `.` (next-intl treats dots as nesting).
+
+## ADR-014 Core finance data model
+
+**Context.** Phase 3 adds accounts, categories, transactions, tags, attachments and edit history, all scoped to a household.
+**Decision.**
+
+- Money is `bigint` minor units (`amount_minor > 0`, below 10^14); the sign comes from `type`. The keypad works cash-register style (digits shift in from the right).
+- A transfer is **one** `transactions` row with `type = 'transfer'` and `to_account_id`, not two linked rows or a `transfers` table. A check constraint keeps the shape (transfers have a destination and no category; other types have no destination). Balances count it as an outflow of `account_id` and an inflow of `to_account_id`.
+- Child rows reference parents through composite foreign keys on `(id, household_id)`, so a transaction can never point at another household's account, category or tag, even if app code is wrong.
+- Credit card details (closing day, due day, limit) live in `credit_card_details`, one row per card account. Invoices come in Phase 4.
+- Categories have one optional parent level (subcategories). New households get per-locale defaults (`private.seed_household_defaults`) and a "Main account"; existing households were backfilled.
+- Deleting a transaction is a soft delete (`deleted_at`); there is no `DELETE` grant. Every insert/update writes a `transaction_events` row (created, updated with the changed fields, deleted, restored) from a trigger.
+  **Consequences.** Reports must always filter `deleted_at is null` and treat transfers as neutral for the household total.
+
+## ADR-015 Inserts through RLS with server-owned columns
+
+**Context.** Drizzle lists every column (with `DEFAULT`) in `INSERT`, so column-level `INSERT` grants break inserts.
+**Decision.** `INSERT` is granted at table level; `BEFORE INSERT` triggers overwrite server-owned columns (`created_by`, `created_at`, `updated_at`, `deleted_*`, `archived_at`). `UPDATE` grants stay column-limited. Personal accounts are visible to the whole household but only their owner can edit them or post to them (`private.can_manage_account`).
+**Consequences.** A client cannot spoof authorship or timestamps; the RLS tests assert it.
+
+## ADR-016 Attachments through server routes
+
+**Context.** The browser has no Supabase client (ADR-003), and receipts are private.
+**Decision.** Files go to the private Storage bucket `attachments` at `<household>/<transaction>/<uuid>.<ext>`, uploaded and downloaded through route handlers that use the user's session, so `storage.objects` RLS applies. The type is detected from the file's magic bytes (JPEG, PNG, WebP, HEIC, PDF); the declared MIME type is ignored. Limits: 10 MB per file, 5 per transaction, 60 uploads per user per hour. Downloads are served with `nosniff` and a sandbox CSP. Receipts are added from the transaction page, not from the quick-entry sheet, to keep quick entry at three taps.
+
+## ADR-017 Offline quick entry
+
+**Context.** Entries are often made with poor signal (markets, transit).
+**Decision.** When the save fails with a network error, the entry is stored in IndexedDB (`finia` / `pending-transactions`) and shown as "Waiting to sync". The client generates the transaction id, and the insert is `ON CONFLICT DO NOTHING`, so retries are idempotent. The queue syncs on load and on the `online` event; Serwist's `reloadOnOnline` is turned off so coming back online does not reload the page.
+**Consequences.** Server-side validation still runs at sync time; entries that fail (for example, the account was archived meanwhile) are dropped from the queue and reported in a toast with their count.
+
+## ADR-018 Undo toasts live in the app layout
+
+**Context.** A toast can outlive the page that showed it (delete on the detail page, then navigate to the list). A Server Action can only be called from a route whose module graph includes it, so an undo callback defined in the detail page silently did nothing after navigating.
+**Decision.** Undo actions that survive navigation (`notifyDeleted`) are provided by the quick-entry provider in the `(app)` layout, which every app route includes.

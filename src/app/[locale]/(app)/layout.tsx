@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { ThemeSync } from "@/components/providers/theme-sync";
 import { getMyProfile } from "@/features/profile/queries";
+import { loadQuickEntryData } from "@/features/transactions/quick-entry-data";
 import { requireUser } from "@/lib/auth/session";
 import { initLocale } from "@/i18n/server";
 
@@ -17,10 +18,10 @@ export default async function AppLayout({
 }) {
   const locale = await initLocale(params);
   const user = await requireUser(locale);
-  const profile = await getMyProfile(user.claims);
+  const [profile, quickEntry] = await Promise.all([getMyProfile(user.claims), loadQuickEntryData(user)]);
 
   return (
-    <AppShell>
+    <AppShell quickEntry={quickEntry}>
       {profile ? <ThemeSync theme={profile.theme} /> : null}
       {children}
     </AppShell>

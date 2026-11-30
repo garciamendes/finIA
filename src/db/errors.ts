@@ -21,10 +21,19 @@ export function dbErrorCode(error: unknown): ActionErrorCode {
     case "invalid_role":
     case "invalid_target":
     case "use_leave":
+    case "invalid_category":
+    case "invalid_parent":
+    case "invalid_owner":
+    case "invalid_path":
+    case "immutable_field":
+    case "not_a_credit_card":
+    case "account_archived":
+    case "category_archived":
       return "invalid_input";
   }
   if (code === "42501") return "forbidden"; // insufficient_privilege / RLS
-  if (code === "23514" || code === "22023" || code === "23505") return "invalid_input";
+  if (code === "23514" || code === "22023" || code === "23505" || code === "23503" || code === "22P02")
+    return "invalid_input";
   return "unexpected";
 }
 

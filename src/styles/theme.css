@@ -20,6 +20,23 @@
   --destructive: #e11d48;
   --destructive-foreground: #ffffff;
 
+  /* Category/account palette (keys in COLOR_KEYS). */
+  --palette-slate: #475569;
+  --palette-red: #dc2626;
+  --palette-orange: #ea580c;
+  --palette-amber: #d97706;
+  --palette-lime: #65a30d;
+  --palette-green: #16a34a;
+  --palette-teal: #0d9488;
+  --palette-cyan: #0891b2;
+  --palette-sky: #0284c7;
+  --palette-blue: #2563eb;
+  --palette-indigo: #4f46e5;
+  --palette-violet: #7c3aed;
+  --palette-fuchsia: #c026d3;
+  --palette-pink: #db2777;
+  --palette-rose: #e11d48;
+
   --card-radius: 12px;
   --pill-radius: 9999px;
   --motion-fast: 150ms;
@@ -50,6 +67,22 @@
   --ring: #818cf8;
   --destructive: #fb7185;
   --destructive-foreground: #0e1116;
+
+  --palette-slate: #94a3b8;
+  --palette-red: #f87171;
+  --palette-orange: #fb923c;
+  --palette-amber: #fbbf24;
+  --palette-lime: #a3e635;
+  --palette-green: #4ade80;
+  --palette-teal: #2dd4bf;
+  --palette-cyan: #22d3ee;
+  --palette-sky: #38bdf8;
+  --palette-blue: #60a5fa;
+  --palette-indigo: #818cf8;
+  --palette-violet: #a78bfa;
+  --palette-fuchsia: #e879f9;
+  --palette-pink: #f472b6;
+  --palette-rose: #fb7185;
 
   color-scheme: dark;
 }

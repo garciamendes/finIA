@@ -1,0 +1,379 @@
+"use client";
+
+import { ArrowLeft, ArrowRightLeft, CalendarDays, ChevronDown, Loader2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { ColorIcon } from "@/components/ui/color-dot";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useActionErrorMessage } from "@/features/auth/use-action-error";
+import { categoryIcon } from "@/features/categories/icons";
+import { useRouter } from "@/i18n/navigation";
+import { todayIn } from "@/lib/dates";
+import { formatMoney, keypadToMinor, pressKeypad } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { createTransaction, deleteTransaction } from "../../actions";
+import { enqueue, isNetworkError, removePending, type PendingTransaction } from "../../offline-queue";
+import type { TransactionInput } from "../../schemas";
+import { Keypad } from "./keypad";
+import type { QuickEntryCategory, QuickEntryData } from "./types";
+
+type Ready = Extract<QuickEntryData, { state: "ready" }>;
+type EntryType = "expense" | "income" | "transfer";
+
+export function QuickEntrySheet({
+  open,
+  onOpenChange,
+  data,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  data: Ready;
+}) {
+  const t = useTranslations("quickEntry");
+  const tc = useTranslations("common");
+  // A new session (fresh state) each time the sheet opens.
+  const [session, setSession] = useState(0);
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setSession((s) => s + 1);
+        onOpenChange(next);
+      }}
+    >
+      <SheetContent closeLabel={tc("close")} aria-describedby={undefined} data-testid="quick-entry">
+        <QuickEntryForm key={session} data={data} onDone={() => onOpenChange(false)} title={t("title")} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function sortForGrid(categories: QuickEntryCategory[], kind: "expense" | "income") {
+  return categories
+    .map((c, index) => ({ c, index }))
+    .filter(({ c }) => c.kind === kind)
+    .sort((a, b) => b.c.recentUses - a.c.recentUses || a.index - b.index)
+    .map(({ c }) => c);
+}
+
+function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => void; title: string }) {
+  const t = useTranslations("quickEntry");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+  const router = useRouter();
+  const errorMessage = useActionErrorMessage();
+
+  const defaultAccount = data.accounts.find((a) => a.id === data.lastAccountId)?.id ?? data.accounts[0]?.id ?? "";
+  const [type, setType] = useState<EntryType>("expense");
+  const [digits, setDigits] = useState("");
+  const [accountId, setAccountId] = useState(defaultAccount);
+  const [occurredOn, setOccurredOn] = useState(() => todayIn(data.timezone));
+  const [showMore, setShowMore] = useState(false);
+  const [description, setDescription] = useState("");
+  const [notes, setNotes] = useState("");
+  const [tagsText, setTagsText] = useState("");
+  const [step, setStep] = useState<"amount" | "pick">("amount");
+  const [saving, setSaving] = useState(false);
+
+  const amountMinor = keypadToMinor(digits);
+  const amountLabel = formatMoney(amountMinor, data.currency, locale);
+  const canTransfer = data.accounts.length >= 2;
+  const grid = useMemo(() => (type === "transfer" ? [] : sortForGrid(data.categories, type)), [data.categories, type]);
+  const account = data.accounts.find((a) => a.id === accountId);
+
+  if (data.accounts.length === 0) {
+    return (
+      <>
+        <SheetTitle>{title}</SheetTitle>
+        <SheetDescription>{t("noAccounts")}</SheetDescription>
+        <Button
+          onClick={() => {
+            onDone();
+            router.push("/accounts/new");
+          }}
+        >
+          {t("createAccount")}
+        </Button>
+      </>
+    );
+  }
+
+  async function save(
+    target: { categoryId: string | null; toAccountId: string | null },
+    picked: { name: string | null; icon: string | null; color: string | null },
+  ) {
+    if (saving) return;
+    setSaving(true);
+    const entry: TransactionInput = {
+      id: crypto.randomUUID(),
+      householdId: data.householdId,
+      type,
+      amountMinor,
+      accountId,
+      toAccountId: target.toAccountId,
+      categoryId: target.categoryId,
+      occurredOn,
+      description: description.trim() || null,
+      notes: notes.trim() || null,
+      tags: tagsText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 10),
+    };
+    const pending: Omit<PendingTransaction, "queuedAt"> = {
+      ...entry,
+      display: {
+        categoryName: picked.name,
+        categoryIcon: picked.icon,
+        categoryColor: picked.color,
+        accountName: account?.name ?? "",
+      },
+    };
+    onDone();
+
+    const saveOffline = async () => {
+      await enqueue(pending);
+      toast(t("savedOffline", { amount: amountLabel }), {
+        action: { label: t("undo"), onClick: () => void removePending(entry.id) },
+      });
+    };
+
+    if (!navigator.onLine) return saveOffline();
+
+    // Optimistic: confirm right away, report a failure if the server disagrees.
+    const request = createTransaction(entry);
+    const toastId = toast.success(t("saved", { amount: amountLabel }), {
+      action: {
+        label: t("undo"),
+        onClick: async () => {
+          const created = await request.catch(() => null);
+          if (!created?.ok) return;
+          const undone = await deleteTransaction({ id: entry.id });
+          if (undone.ok) {
+            toast(t("undone"));
+            router.refresh();
+          } else toast.error(errorMessage(undone.error));
+        },
+      },
+    });
+    try {
+      const result = await request;
+      if (!result.ok) {
+        toast.dismiss(toastId);
+        toast.error(errorMessage(result.error, result.retryAfterSeconds));
+        return;
+      }
+      router.refresh();
+    } catch (error) {
+      toast.dismiss(toastId);
+      if (isNetworkError(error)) return saveOffline();
+      toast.error(errorMessage("unexpected"));
+    }
+  }
+
+  const typeOptions: EntryType[] = canTransfer ? ["expense", "income", "transfer"] : ["expense", "income"];
+
+  if (step === "pick") {
+    return (
+      <>
+        <div className="flex items-center gap-2 pr-10">
+          <Button size="icon" variant="ghost" onClick={() => setStep("amount")} aria-label={tc("back")}>
+            <ArrowLeft aria-hidden />
+          </Button>
+          <div className="flex flex-col">
+            <SheetTitle className="pr-0">{type === "transfer" ? t("pickDestination") : t("pickCategory")}</SheetTitle>
+            <span
+              className={cn(
+                "text-sm font-medium tabular-nums",
+                type === "income" ? "text-income" : type === "expense" ? "text-expense" : "text-muted-foreground",
+              )}
+            >
+              {amountLabel}
+            </span>
+          </div>
+          {saving ? <Loader2 className="ml-auto animate-spin" aria-hidden /> : null}
+        </div>
+        {type === "transfer" ? (
+          <ul className="flex flex-col divide-y rounded-card border">
+            {data.accounts
+              .filter((a) => a.id !== accountId)
+              .map((a) => (
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    className="flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-surface-muted"
+                    onClick={() =>
+                      save({ categoryId: null, toAccountId: a.id }, { name: null, icon: null, color: null })
+                    }
+                  >
+                    <ColorIcon color={a.color} icon={ArrowRightLeft} size="sm" />
+                    <span className="font-medium">{a.name}</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <ul className="grid grid-cols-4 gap-1" aria-label={t("pickCategory")}>
+            {grid.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  className="flex min-h-20 w-full flex-col items-center gap-1 rounded-card px-1 py-2 text-center hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
+                  onClick={() =>
+                    save({ categoryId: c.id, toAccountId: null }, { name: c.name, icon: c.icon, color: c.color })
+                  }
+                >
+                  <ColorIcon color={c.color} icon={categoryIcon(c.icon)} />
+                  <span className="line-clamp-2 text-xs leading-tight">{c.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (amountMinor > 0) setStep("pick");
+      }}
+      onKeyDown={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA") return;
+        if (/^\d$/.test(e.key)) setDigits((d) => pressKeypad(d, e.key));
+        else if (e.key === "Backspace") setDigits((d) => pressKeypad(d, "backspace"));
+        else return;
+        e.preventDefault();
+      }}
+    >
+      <SheetTitle className="sr-only">{title}</SheetTitle>
+      <fieldset className="grid auto-cols-fr grid-flow-col gap-1 rounded-pill bg-surface-muted p-1">
+        <legend className="sr-only">{t("type")}</legend>
+        {typeOptions.map((option) => (
+          <label
+            key={option}
+            className={cn(
+              "flex min-h-10 cursor-pointer items-center justify-center rounded-pill px-3 text-sm font-medium transition-colors transition-base has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+              type === option ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground",
+            )}
+          >
+            <input
+              type="radio"
+              name="entry-type"
+              className="sr-only"
+              checked={type === option}
+              onChange={() => setType(option)}
+            />
+            {t(`types.${option}`)}
+          </label>
+        ))}
+      </fieldset>
+
+      <output
+        aria-live="polite"
+        aria-label={t("amount")}
+        data-testid="quick-entry-amount"
+        className={cn(
+          "py-2 text-center text-[40px] leading-none font-semibold tracking-tight tabular-nums",
+          amountMinor === 0 && "text-muted-foreground",
+          amountMinor > 0 && type === "expense" && "text-expense",
+          amountMinor > 0 && type === "income" && "text-income",
+        )}
+      >
+        {type === "expense" && amountMinor > 0 ? "−" : type === "income" && amountMinor > 0 ? "+" : ""}
+        {amountLabel}
+      </output>
+
+      <div className="flex flex-wrap justify-center gap-2">
+        <label className="relative flex min-h-11 items-center gap-2 rounded-pill border px-4 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+          <span className="sr-only">{type === "transfer" ? t("fromAccount") : t("account")}</span>
+          <select
+            value={accountId}
+            onChange={(e) => setAccountId(e.target.value)}
+            className="max-w-40 appearance-none truncate bg-transparent pr-5 outline-none"
+          >
+            {data.accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted-foreground" aria-hidden />
+        </label>
+        <label className="flex min-h-11 items-center gap-2 rounded-pill border px-4 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+          <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
+          <span className="sr-only">{t("date")}</span>
+          <input
+            type="date"
+            required
+            value={occurredOn}
+            onChange={(e) => setOccurredOn(e.target.value || todayIn(data.timezone))}
+            className="bg-transparent outline-none"
+          />
+        </label>
+      </div>
+
+      <button
+        type="button"
+        className="flex min-h-11 items-center justify-center gap-1 text-sm font-medium text-primary"
+        aria-expanded={showMore}
+        aria-controls="quick-entry-more"
+        onClick={() => setShowMore((v) => !v)}
+      >
+        {t("moreDetails")}
+        <ChevronDown
+          className={cn("size-4 transition-transform transition-base", showMore && "rotate-180")}
+          aria-hidden
+        />
+      </button>
+      {showMore ? (
+        <div id="quick-entry-more" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="qe-description">{t("description")}</Label>
+            <Input
+              id="qe-description"
+              value={description}
+              maxLength={120}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="qe-tags">{t("tags")}</Label>
+            <Input
+              id="qe-tags"
+              value={tagsText}
+              placeholder={t("tagsPlaceholder")}
+              onChange={(e) => setTagsText(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="qe-notes">{t("notes")}</Label>
+            <textarea
+              id="qe-notes"
+              value={notes}
+              maxLength={2000}
+              rows={2}
+              onChange={(e) => setNotes(e.target.value)}
+              className="min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{t("attachmentsHint")}</p>
+        </div>
+      ) : null}
+
+      <Keypad onKey={(key) => setDigits((d) => pressKeypad(d, key))} backspaceLabel={t("backspace")} />
+      <Button type="submit" size="lg" disabled={amountMinor === 0}>
+        {type === "transfer" ? t("nextDestination") : t("nextCategory")}
+      </Button>
+    </form>
+  );
+}

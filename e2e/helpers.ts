@@ -77,3 +77,23 @@ export async function loginWithEmailCode(page: Page, email: string, locale = "en
   const code = await waitForLoginCode(email);
   await page.getByLabel(/6-digit code|Código de 6 dígitos/).fill(code);
 }
+
+export async function skipPasskeyPrompt(page: Page) {
+  const notNow = page.getByRole("button", { name: "Not now" });
+  if (await notNow.isVisible({ timeout: 5_000 }).catch(() => false)) await notNow.click();
+}
+
+export async function signIn(page: Page, email: string) {
+  await loginWithEmailCode(page, email);
+  await skipPasskeyPrompt(page);
+  await expect(page.getByRole("heading", { name: /^Hi/ })).toBeVisible();
+}
+
+export async function createHousehold(page: Page, name: string) {
+  await page.getByRole("link", { name: "Create household" }).click();
+  await expect(page).toHaveURL(/\/households\/new$/);
+  await page.waitForLoadState("load");
+  await page.getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: "Create household" }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+}

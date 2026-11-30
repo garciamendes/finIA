@@ -2,9 +2,8 @@
 
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { withRls } from "@/db/client";
-import { dbErrorCode } from "@/db/errors";
 import { households, profiles } from "@/db/schema";
+import { asUser as runAsUser, type Tx } from "@/lib/actions/as-user";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
 import { publicEnv } from "@/lib/env";
@@ -22,19 +21,8 @@ import {
   updateHouseholdSchema,
 } from "./schemas";
 
-type Tx = Parameters<Parameters<typeof withRls>[1]>[0];
-
-/** Runs `fn` as the signed-in user under RLS, mapping DB errors to action codes. */
-async function asUser<T>(fn: (tx: Tx, user: CurrentUser) => Promise<T>): Promise<ActionResult<T>> {
-  const user = await getCurrentUser();
-  if (!user) return fail("unauthorized");
-  try {
-    return ok(await withRls(user.claims, (tx) => fn(tx, user)));
-  } catch (error) {
-    const code = dbErrorCode(error);
-    if (code === "unexpected") console.error("[households] action failed", error);
-    return fail(code);
-  }
+function asUser<T>(fn: (tx: Tx, user: CurrentUser) => Promise<T>) {
+  return runAsUser("households", fn);
 }
 
 function refresh() {

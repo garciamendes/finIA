@@ -13,7 +13,9 @@
     "more": "Mais",
     "settings": "Configurações",
     "skipToContent": "Pular para o conteúdo",
-    "household": "Casa"
+    "household": "Casa",
+    "accounts": "Contas",
+    "categories": "Categorias"
   },
   "common": {
     "loading": "Carregando…",
@@ -57,7 +59,12 @@
     "displayNameTooLong": "Use no máximo 80 caracteres.",
     "nameRequired": "Digite um nome.",
     "householdNameTooLong": "Use no máximo 60 caracteres.",
-    "timezoneInvalid": "Escolha um fuso horário válido."
+    "timezoneInvalid": "Escolha um fuso horário válido.",
+    "nameTooLong": "Use no máximo 60 caracteres.",
+    "categoryNameTooLong": "Use no máximo 40 caracteres.",
+    "amountInvalid": "Informe um valor maior que zero.",
+    "transferAccounts": "Escolha duas contas diferentes.",
+    "transferCategory": "Transferências não têm categoria."
   },
   "login": {
     "title": "Boas-vindas",
@@ -93,18 +100,87 @@
   "home": {
     "greeting": "Olá, {name}",
     "greetingNoName": "Olá",
-    "emptyTitle": "Suas finanças vão aparecer aqui",
-    "emptyDescription": "Casas, contas e lançamentos chegam nas próximas atualizações. Por enquanto, configure seu perfil e o Face ID.",
+    "emptyTitle": "Nenhum lançamento ainda",
+    "emptyDescription": "Toque em + para lançar sua primeira despesa ou receita. São três toques.",
     "setupProfile": "Configurar perfil",
     "setupPasskey": "Configurar Face ID / Touch ID",
     "noHouseholdTitle": "Crie sua casa",
     "noHouseholdDescription": "A casa reúne contas, orçamentos e metas compartilhados com quem mora com você. Recebeu um link de convite? É só abrir.",
-    "createHousehold": "Criar casa"
+    "createHousehold": "Criar casa",
+    "totalBalance": "Saldo · {household}",
+    "recent": "Recentes",
+    "seeAll": "Ver tudo"
   },
   "transactions": {
     "title": "Lançamentos",
     "emptyTitle": "Nenhum lançamento ainda",
-    "emptyDescription": "Toque em + para adicionar seu primeiro gasto ou receita em três toques."
+    "emptyDescription": "Toque em + para adicionar seu primeiro gasto ou receita em três toques.",
+    "detailTitle": "Lançamento",
+    "search": "Buscar lançamentos",
+    "searchPlaceholder": "Busque por descrição, observação ou categoria",
+    "filters": "Filtros",
+    "activeFilters": "{count, plural, one {# filtro ativo} other {# filtros ativos}}",
+    "clearFilters": "Limpar",
+    "applyFilters": "Ver resultados",
+    "any": "Todos",
+    "category": "Categoria",
+    "member": "Lançado por",
+    "tag": "Tag",
+    "dateRange": "Data",
+    "from": "De",
+    "to": "Até",
+    "amountRange": "Valor",
+    "min": "Mínimo",
+    "max": "Máximo",
+    "close": "Fechar",
+    "noResultsTitle": "Nada encontrado",
+    "noResultsDescription": "Tente outras palavras ou limpe os filtros.",
+    "loadMore": "Carregar mais",
+    "endOfList": "Isso é tudo.",
+    "uncategorized": "Sem categoria",
+    "transferTo": "Transferência para {account}",
+    "transferRoute": "{from} → {to}",
+    "hasAttachments": "Tem comprovante",
+    "pendingSync": "Aguardando sincronizar",
+    "pendingTitle": "Salvos offline",
+    "saved": "Lançamento atualizado",
+    "deleted": "Lançamento excluído",
+    "restored": "Lançamento restaurado",
+    "deletedBanner": "Este lançamento foi excluído.",
+    "restore": "Restaurar",
+    "readOnly": "Você pode ver este lançamento, mas não alterá-lo.",
+    "createdBy": "Lançado por {name} em {date}",
+    "someone": "Alguém",
+    "attachments": "Comprovantes",
+    "noAttachments": "Nenhum comprovante ainda.",
+    "addAttachment": "Anexar comprovante",
+    "attachmentHelp": "Foto ou PDF, até 10 MB. Até 5 por lançamento.",
+    "attachmentAdded": "Comprovante anexado",
+    "attachmentDeleted": "Comprovante removido",
+    "attachmentDelete": "Remover {name}",
+    "attachmentDeleteConfirm": "Remover este comprovante?",
+    "uploadErrors": {
+      "file_too_large": "O arquivo passa de 10 MB.",
+      "file_type": "Use uma foto (JPG, PNG, WebP, HEIC) ou um PDF.",
+      "too_many_files": "Este lançamento já tem 5 comprovantes."
+    },
+    "history": "Histórico",
+    "events": {
+      "created": "Lançado por {actor}",
+      "updated": "Editado por {actor}",
+      "deleted": "Excluído por {actor}",
+      "restored": "Restaurado por {actor}"
+    },
+    "fields": {
+      "type": "tipo",
+      "amount_minor": "valor",
+      "account_id": "conta",
+      "to_account_id": "destino",
+      "category_id": "categoria",
+      "occurred_on": "data",
+      "description": "descrição",
+      "notes": "observações"
+    }
   },
   "goals": {
     "title": "Metas",
@@ -112,7 +188,38 @@
     "emptyDescription": "Crie caixinhas para uma viagem, uma reserva de emergência ou o que você quiser."
   },
   "quickEntry": {
-    "comingSoon": "O lançamento rápido chega junto com contas e categorias."
+    "title": "Novo lançamento",
+    "type": "Tipo",
+    "types": {
+      "expense": "Despesa",
+      "income": "Receita",
+      "transfer": "Transferência"
+    },
+    "amount": "Valor",
+    "account": "Conta",
+    "fromAccount": "Da conta",
+    "toAccount": "Para a conta",
+    "date": "Data",
+    "moreDetails": "Mais detalhes",
+    "description": "Descrição",
+    "notes": "Observações",
+    "tags": "Tags",
+    "tagsPlaceholder": "viagem, presente (separe por vírgula)",
+    "attachmentsHint": "Anexe comprovantes depois de salvar, na página do lançamento.",
+    "backspace": "Apagar último dígito",
+    "nextCategory": "Escolher categoria",
+    "nextDestination": "Escolher destino",
+    "pickCategory": "Categoria",
+    "pickDestination": "Transferir para",
+    "saved": "{amount} salvo",
+    "savedOffline": "Salvo offline: {amount}. Vai sincronizar quando a conexão voltar.",
+    "undo": "Desfazer",
+    "undone": "Lançamento removido",
+    "synced": "{count, plural, one {# lançamento sincronizado} other {# lançamentos sincronizados}}",
+    "syncFailed": "{count, plural, one {# lançamento offline não pôde ser salvo} other {# lançamentos offline não puderam ser salvos}}",
+    "noAccounts": "Crie uma conta antes de começar a lançar.",
+    "createAccount": "Criar conta",
+    "readOnly": "Leitores não podem lançar."
   },
   "more": {
     "title": "Mais",
@@ -121,7 +228,9 @@
     "install": "Instalar o app",
     "styleguide": "Guia de estilo (dev)",
     "household": "Casa",
-    "activity": "Registro de atividades"
+    "activity": "Registro de atividades",
+    "accounts": "Contas",
+    "categories": "Categorias"
   },
   "settings": {
     "title": "Configurações",
@@ -343,5 +452,93 @@
     },
     "goHousehold": "Abrir casa",
     "goHome": "Ir para o início"
+  },
+  "colors": {
+    "slate": "Ardósia",
+    "red": "Vermelho",
+    "orange": "Laranja",
+    "amber": "Âmbar",
+    "lime": "Lima",
+    "green": "Verde",
+    "teal": "Verde-azulado",
+    "cyan": "Ciano",
+    "sky": "Céu",
+    "blue": "Azul",
+    "indigo": "Índigo",
+    "violet": "Violeta",
+    "fuchsia": "Fúcsia",
+    "pink": "Rosa",
+    "rose": "Rosé"
+  },
+  "accounts": {
+    "title": "Contas",
+    "new": "Nova conta",
+    "newTitle": "Nova conta",
+    "editTitle": "Editar conta",
+    "total": "Saldo total {amount}",
+    "emptyTitle": "Nenhuma conta ainda",
+    "emptyDescription": "Adicione conta corrente, poupança, dinheiro ou cartão de crédito.",
+    "archivedCount": "{count, plural, one {# conta arquivada} other {# contas arquivadas}}",
+    "personalMine": "Pessoal · você",
+    "personalOf": "Pessoal · {name}",
+    "name": "Nome",
+    "type": "Tipo",
+    "types": {
+      "checking": "Conta corrente",
+      "savings": "Poupança",
+      "cash": "Dinheiro",
+      "investment": "Investimento",
+      "credit_card": "Cartão de crédito"
+    },
+    "ownership": "Quem usa",
+    "ownerships": {
+      "shared": "Compartilhada",
+      "personal": "Pessoal"
+    },
+    "ownershipHelp": {
+      "shared": "Todos da casa podem lançar nela.",
+      "personal": "Só você lança nela; os outros a veem nos totais."
+    },
+    "initialBalance": "Saldo atual",
+    "initialBalanceHelp": "Quanto a conta tem hoje. Use sinal de menos para dívida.",
+    "closingDay": "Dia do fechamento",
+    "dueDay": "Dia do vencimento",
+    "limit": "Limite",
+    "color": "Cor",
+    "create": "Criar conta",
+    "created": "Conta criada",
+    "saved": "Conta atualizada",
+    "archive": "Arquivar",
+    "unarchive": "Desarquivar",
+    "archived": "Conta arquivada",
+    "unarchived": "Conta restaurada",
+    "readOnly": "Só quem gerencia esta conta pode alterá-la.",
+    "viewTransactions": "Lançamentos"
+  },
+  "categories": {
+    "title": "Categorias",
+    "description": "Agrupam despesas e receitas. Subcategorias somam na categoria principal.",
+    "readOnly": "Leitores não podem alterar categorias.",
+    "kind": "Tipo",
+    "kinds": {
+      "expense": "Despesas",
+      "income": "Receitas"
+    },
+    "new": "Nova",
+    "newTitle": "Nova categoria",
+    "editTitle": "Editar categoria",
+    "name": "Nome",
+    "parent": "Dentro de",
+    "noParent": "Nenhuma (categoria principal)",
+    "icon": "Ícone",
+    "color": "Cor",
+    "create": "Criar categoria",
+    "created": "Categoria criada",
+    "saved": "Categoria atualizada",
+    "archive": "Arquivar",
+    "unarchive": "Desarquivar",
+    "archived": "Categoria arquivada",
+    "unarchived": "Categoria restaurada",
+    "archivedLabel": "Arquivada"
   }
 }

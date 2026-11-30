@@ -1,8 +1,8 @@
-import { Home, Menu, PiggyBank, ReceiptText, Settings, Users, type LucideIcon } from "lucide-react";
+import { Home, Menu, PiggyBank, ReceiptText, Settings, Shapes, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export type NavItem = {
-  href: "/" | "/transactions" | "/goals" | "/more" | "/settings" | "/household";
-  labelKey: "home" | "transactions" | "goals" | "more" | "settings" | "household";
+  href: "/" | "/transactions" | "/goals" | "/more" | "/settings" | "/household" | "/accounts" | "/categories";
+  labelKey: "home" | "transactions" | "goals" | "more" | "settings" | "household" | "accounts" | "categories";
   icon: LucideIcon;
 };
 
@@ -14,6 +14,8 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const SIDEBAR_EXTRA: NavItem[] = [
+  { href: "/accounts", labelKey: "accounts", icon: Wallet },
+  { href: "/categories", labelKey: "categories", icon: Shapes },
   { href: "/household", labelKey: "household", icon: Users },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];

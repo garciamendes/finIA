@@ -1,0 +1,116 @@
+"use client";
+
+import { ArrowRightLeft, CloudOff, Paperclip } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { ColorIcon } from "@/components/ui/color-dot";
+import { categoryIcon } from "@/features/categories/icons";
+import { Link } from "@/i18n/navigation";
+import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import type { TransactionListItem } from "../queries";
+
+export function SignedAmount({
+  type,
+  amountMinor,
+  currency,
+  className,
+}: {
+  type: TransactionListItem["type"];
+  amountMinor: number;
+  currency: string;
+  className?: string;
+}) {
+  const locale = useLocale();
+  // Color is never the only signal: income/expense also carry a +/− sign.
+  return (
+    <span
+      className={cn(
+        "font-semibold whitespace-nowrap tabular-nums",
+        type === "income" && "text-income",
+        type === "expense" && "text-expense",
+        className,
+      )}
+    >
+      {type === "income" ? "+" : type === "expense" ? "−" : ""}
+      {formatMoney(amountMinor, currency, locale)}
+    </span>
+  );
+}
+
+export function TransactionRow({ item, currency }: { item: TransactionListItem; currency: string }) {
+  const t = useTranslations("transactions");
+  const title =
+    item.description ||
+    (item.type === "transfer" ? t("transferTo", { account: item.toAccount?.name ?? "" }) : item.category?.name) ||
+    t("uncategorized");
+  const subtitle =
+    item.type === "transfer"
+      ? t("transferRoute", { from: item.account.name, to: item.toAccount?.name ?? "" })
+      : [item.description ? item.category?.name : null, item.account.name].filter(Boolean).join(" · ");
+
+  return (
+    <li>
+      <Link
+        href={`/transactions/${item.id}`}
+        className="flex min-h-16 items-center gap-3 px-4 py-2 hover:bg-surface-muted"
+        data-testid="transaction-row"
+      >
+        {item.type === "transfer" || !item.category ? (
+          <ColorIcon color="slate" icon={item.type === "transfer" ? ArrowRightLeft : categoryIcon("tag")} />
+        ) : (
+          <ColorIcon color={item.category.color} icon={categoryIcon(item.category.icon)} />
+        )}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">{title}</span>
+          <span className="flex items-center gap-1 truncate text-sm text-muted-foreground">
+            {subtitle}
+            {item.tags.length ? <span className="truncate"> · #{item.tags.join(" #")}</span> : null}
+            {item.attachmentCount > 0 ? (
+              <Paperclip className="size-3.5 shrink-0" aria-label={t("hasAttachments")} />
+            ) : null}
+          </span>
+        </span>
+        <SignedAmount type={item.type} amountMinor={item.amountMinor} currency={currency} />
+      </Link>
+    </li>
+  );
+}
+
+export function PendingRow({
+  item,
+  currency,
+}: {
+  item: {
+    id: string;
+    type: TransactionListItem["type"];
+    amountMinor: number;
+    description?: string | null;
+    display: {
+      categoryName: string | null;
+      categoryIcon: string | null;
+      categoryColor: string | null;
+      accountName: string;
+    };
+  };
+  currency: string;
+}) {
+  const t = useTranslations("transactions");
+  return (
+    <li className="flex min-h-16 items-center gap-3 px-4 py-2 opacity-80" data-testid="pending-row">
+      <ColorIcon
+        color={item.display.categoryColor ?? "slate"}
+        icon={item.type === "transfer" ? ArrowRightLeft : categoryIcon(item.display.categoryIcon ?? "tag")}
+      />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-medium">
+          {item.description || item.display.categoryName || t("uncategorized")}
+        </span>
+        <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <CloudOff className="size-3.5" aria-hidden />
+          {t("pendingSync")}
+        </span>
+      </span>
+      <SignedAmount type={item.type} amountMinor={item.amountMinor} currency={currency} />
+    </li>
+  );
+}

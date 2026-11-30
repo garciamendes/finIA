@@ -29,6 +29,20 @@
       "when": 1796060833010,
       "tag": "20261130174713_households_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796062046920,
+      "tag": "20261130180726_core_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796062090538,
+      "tag": "20261130180810_core_finance_rls",
+      "breakpoints": true
     }
   ]
 }

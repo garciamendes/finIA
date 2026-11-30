@@ -93,3 +93,75 @@ FROM (VALUES
   ('a0000000-0000-4000-8000-000000000001', 'invite.created', NULL, '{"role":"member","label":"For Diego"}', interval '0 days')
 ) AS a(actor, action, target, metadata, age)
 WHERE NOT EXISTS (SELECT 1 FROM public.audit_log WHERE household_id = 'b0000000-0000-4000-8000-000000000001');
+
+-- Finance demo data (Phase 3) ---------------------------------------------------
+-- Default categories + "Conta principal" come from the same function new households use.
+SELECT private.seed_household_defaults('b0000000-0000-4000-8000-000000000001', 'pt-BR');
+
+INSERT INTO public.accounts (id, household_id, name, type, ownership, owner_user_id, initial_balance_minor, color, created_by) VALUES
+  ('d0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000001', 'Poupança', 'savings', 'shared', NULL, 1500000, 'green', 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', 'Cartão Roxo', 'credit_card', 'shared', NULL, 0, 'violet', 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000001', 'Carteira do Bruno', 'cash', 'personal', 'a0000000-0000-4000-8000-000000000002', 12000, 'amber', 'a0000000-0000-4000-8000-000000000002')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.credit_card_details (account_id, household_id, closing_day, due_day, limit_minor)
+VALUES ('d0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', 3, 10, 800000)
+ON CONFLICT (account_id) DO NOTHING;
+
+UPDATE public.accounts SET initial_balance_minor = 420000
+WHERE household_id = 'b0000000-0000-4000-8000-000000000001' AND name = 'Conta principal' AND initial_balance_minor = 0;
+
+-- About two months of entries, dated relative to today.
+INSERT INTO public.transactions (household_id, type, amount_minor, account_id, to_account_id, category_id, occurred_on, description, created_by)
+SELECT 'b0000000-0000-4000-8000-000000000001', e.type, e.amount,
+       CASE e.account
+         WHEN 'main' THEN (SELECT id FROM public.accounts WHERE household_id = 'b0000000-0000-4000-8000-000000000001' AND name = 'Conta principal')
+         WHEN 'card' THEN 'd0000000-0000-4000-8000-000000000003'::uuid
+         WHEN 'cash' THEN 'd0000000-0000-4000-8000-000000000004'::uuid
+       END,
+       CASE WHEN e.type = 'transfer' THEN 'd0000000-0000-4000-8000-000000000002'::uuid END,
+       (SELECT c.id FROM public.categories c WHERE c.household_id = 'b0000000-0000-4000-8000-000000000001' AND c.name = e.category),
+       current_date - e.days_ago, e.description,
+       CASE e.who WHEN 'ana' THEN 'a0000000-0000-4000-8000-000000000001'::uuid ELSE 'a0000000-0000-4000-8000-000000000002'::uuid END
+FROM (VALUES
+  ('income', 850000, 'main', 'Salário', 55, 'Salário novembro', 'ana'),
+  ('income', 620000, 'main', 'Salário', 55, 'Salário Bruno', 'bruno'),
+  ('expense', 280000, 'main', 'Aluguel', 52, 'Aluguel', 'ana'),
+  ('expense', 18990, 'main', 'Contas da casa', 50, 'Conta de luz', 'ana'),
+  ('expense', 11990, 'card', 'Internet e celular', 48, 'Internet fibra', 'ana'),
+  ('expense', 45870, 'card', 'Mercado', 47, 'Compra do mês', 'bruno'),
+  ('expense', 8950, 'card', 'Restaurantes', 45, 'Pizza sexta', 'bruno'),
+  ('expense', 25000, 'card', 'Combustível', 43, 'Posto', 'ana'),
+  ('expense', 3990, 'card', 'Assinaturas', 41, 'Streaming', 'ana'),
+  ('expense', 6720, 'card', 'Farmácia', 38, NULL, 'bruno'),
+  ('expense', 3200, 'cash', 'Restaurantes', 37, 'Café', 'bruno'),
+  ('expense', 15430, 'card', 'Mercado', 33, NULL, 'ana'),
+  ('transfer', 100000, 'main', NULL, 30, 'Reserva do mês', 'ana'),
+  ('expense', 12000, 'card', 'Lazer', 28, 'Cinema', 'bruno'),
+  ('income', 850000, 'main', 'Salário', 25, 'Salário dezembro', 'ana'),
+  ('income', 620000, 'main', 'Salário', 25, 'Salário Bruno', 'bruno'),
+  ('expense', 280000, 'main', 'Aluguel', 22, 'Aluguel', 'ana'),
+  ('expense', 21340, 'main', 'Contas da casa', 20, 'Conta de luz', 'ana'),
+  ('expense', 11990, 'card', 'Internet e celular', 18, 'Internet fibra', 'ana'),
+  ('expense', 51210, 'card', 'Mercado', 16, 'Compra do mês', 'bruno'),
+  ('expense', 4500, 'card', 'Aplicativos de corrida', 14, NULL, 'bruno'),
+  ('expense', 13800, 'card', 'Restaurantes', 12, 'Aniversário', 'ana'),
+  ('expense', 3990, 'card', 'Assinaturas', 11, 'Streaming', 'ana'),
+  ('income', 90000, 'main', 'Freelance', 9, 'Projeto site', 'bruno'),
+  ('expense', 24000, 'card', 'Combustível', 7, 'Posto', 'ana'),
+  ('expense', 9870, 'card', 'Pets', 6, 'Ração', 'bruno'),
+  ('expense', 2150, 'cash', 'Mercado', 4, 'Feira', 'bruno'),
+  ('expense', 18760, 'card', 'Mercado', 2, NULL, 'ana'),
+  ('expense', 7490, 'card', 'Restaurantes', 1, 'Almoço', 'bruno'),
+  ('expense', 1290, 'main', 'Transporte público', 0, 'Metrô', 'ana')
+) AS e(type, amount, account, category, days_ago, description, who)
+WHERE NOT EXISTS (SELECT 1 FROM public.transactions WHERE household_id = 'b0000000-0000-4000-8000-000000000001');
+
+INSERT INTO public.tags (household_id, name) VALUES ('b0000000-0000-4000-8000-000000000001', 'casa')
+ON CONFLICT DO NOTHING;
+INSERT INTO public.transaction_tags (transaction_id, tag_id, household_id)
+SELECT t.id, g.id, t.household_id
+FROM public.transactions t
+JOIN public.tags g ON g.household_id = t.household_id AND g.name = 'casa'
+WHERE t.household_id = 'b0000000-0000-4000-8000-000000000001' AND t.description IN ('Aluguel', 'Conta de luz', 'Internet fibra')
+ON CONFLICT DO NOTHING;
