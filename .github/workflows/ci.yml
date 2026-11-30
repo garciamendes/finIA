@@ -81,6 +81,9 @@ jobs:
       - run: pnpm test:e2e
         env:
           MAILPIT_URL: http://127.0.0.1:54324
+      - name: Failed test details
+        if: failure()
+        run: find test-results -name error-context.md -exec sh -c 'echo "::group::$1"; cat "$1"; echo "::endgroup::"' _ {} \;
       - name: Supabase Auth logs
         if: failure()
         run: docker ps --format '{{.Names}}' | grep -E 'auth|gotrue' | xargs -r -I{} docker logs --tail 200 {}
