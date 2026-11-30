@@ -21,6 +21,8 @@ pnpm dev                           # open http://localhost:3000
 
 Sign in with any email; the 6-digit code shows up in Mailpit (http://localhost:54324). Use `localhost` (not `127.0.0.1`) so passkeys work.
 
+`pnpm db:reset` loads `supabase/seed.sql`: a demo household "Casa Demo" with `ana@demo.finia.local` (owner), `bruno@…` (member) and `carla@…` (viewer), plus an invite link for `diego@demo.finia.local` at http://localhost:3000/invite/demoInviteTokenForLocalDevelopmentOnly00001.
+
 ## Environment variables
 
 See [`.env.example`](.env.example) (all variables, including later phases) and [docs/SETUP.md](docs/SETUP.md) (where to get each one).

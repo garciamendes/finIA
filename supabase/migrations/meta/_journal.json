@@ -15,6 +15,20 @@
       "when": 1796050214984,
       "tag": "20261130145014_profiles_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796060760008,
+      "tag": "20261130174600_households",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796060833010,
+      "tag": "20261130174713_households_rls",
+      "breakpoints": true
     }
   ]
 }

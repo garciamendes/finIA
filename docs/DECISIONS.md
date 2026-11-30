@@ -63,3 +63,15 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 **Context.** The first CI run showed that Supabase CLI 2.92 (bundled Auth v2.188) does not pass the passkey settings to the local Auth container, so passkey registration failed in the e2e job. CLI 3.4 ships Auth v2.198 and wires `auth.passkey` / `auth.webauthn`.
 **Decision.** Pin `supabase@3.4.0` (dev dependency) and use its `supabase/config.jsonc` format (converted from the old `config.toml` with `supabase config convert`; `inbucket` became `local_smtp`, still Mailpit on :54324).
 **Consequences.** Everyone needs CLI ≥ 3.1 (the pinned dev dependency covers `pnpm supabase ...`). `pnpm supabase config validate` checks the file.
+
+## ADR-013 Households: one capability map, writes through RPCs
+
+**Context.** Roles (owner, member, viewer) must be enforced identically in the UI, in Server Actions and in the database, and a forgotten check in app code must not leak or corrupt another household's data.
+**Decision.**
+
+- `src/lib/permissions/capabilities.ts` is the single map of `action -> roles`. `can(role, action)` drives the UI and actions. `capabilitiesToSql()` generates `private.role_can(role, action)`; a unit test fails unless the latest migration contains that exact block, so the two cannot drift.
+- RLS policies and `SECURITY DEFINER` helpers in the `private` schema (`is_member`, `household_role`, `can`) call `role_can`. Reads use RLS directly (`withRls`).
+- Multi-step or sensitive writes (create household, invites, accept, role change, remove, leave, transfer, delete) are `public.*` RPC functions that check the capability, keep invariants (a household always has an owner, enforced by a trigger as well) and write the audit row in the same transaction. They are granted to `authenticated` only. Errors are stable codes mapped by `src/db/errors.ts` to translated messages.
+- Invite links carry 32 random bytes (base64url); only the SHA-256 hex is stored. Links are single use, expire (1, 3, 7, 14 or 30 days; default 7), can be revoked, and grant `member` or `viewer` only; ownership is transferred, never invited. Accepting is rate limited per user and per IP.
+- The audit log is append-only for users (no insert/update/delete grants); only the RPCs write it. Rows outlive a deleted household (`household_id` set null) so deletions stay traceable.
+  **Consequences.** New features add capabilities to the map, then a migration with the regenerated block (`pnpm tsx scripts/print-capabilities-sql.ts`). Audit action labels live under `activity.actions` in `messages/*.json` with `_` instead of `.` (next-intl treats dots as nesting).

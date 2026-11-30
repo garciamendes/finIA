@@ -30,7 +30,7 @@ export default async function LoginPage({
         </div>
         <span className="text-sm font-medium text-muted-foreground">{APP_NAME}</span>
         <h1 className="text-xl font-semibold">{t("title")}</h1>
-        <p className="text-muted-foreground">{t("subtitle")}</p>
+        <p className="text-muted-foreground">{next?.startsWith("/invite/") ? t("inviteNote") : t("subtitle")}</p>
       </div>
       <LoginForm next={next} />
     </>

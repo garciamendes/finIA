@@ -12,6 +12,10 @@ export type ActionErrorCode =
   | "passkey_challenge_expired"
   | "passkey_not_supported"
   | "last_login_method"
+  | "forbidden"
+  | "not_found"
+  | "last_owner"
+  | "confirmation_mismatch"
   | "unexpected";
 
 export type ActionResult<T = undefined> =

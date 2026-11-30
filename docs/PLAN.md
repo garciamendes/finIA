@@ -53,9 +53,9 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 
 | #   | Scope                                                                                                                                                               | Status      |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 1   | Foundation: scaffold, tooling, CI, Supabase + Drizzle, i18n, theme/tokens, PWA shell, OTP login, passkeys (Face ID), profile                                        | **This PR** |
-| 2   | Households, roles, `can(role, action)` map mirrored in RLS, invite links (hashed tokens), members screen, audit log. Seed script with demo household.               | Next        |
-| 3   | Accounts, categories (per-locale defaults), quick-entry sheet (≤ 3 taps), transactions list/filters, soft delete + undo, attachments (Storage + RLS), offline queue |             |
+| 1   | Foundation: scaffold, tooling, CI, Supabase + Drizzle, i18n, theme/tokens, PWA shell, OTP login, passkeys (Face ID), profile                                        | Done (#1)   |
+| 2   | Households, roles, `can(role, action)` map mirrored in RLS, invite links (hashed tokens), members screen, audit log. Seed script with demo household.               | **This PR** |
+| 3   | Accounts, categories (per-locale defaults), quick-entry sheet (≤ 3 taps), transactions list/filters, soft delete + undo, attachments (Storage + RLS), offline queue | Next        |
 | 4   | Recurring rules + Vercel Cron, credit cards/invoices/installments, budgets + alerts, splits + settle up, private transactions                                       |             |
 | 5   | Dashboard, health score (`docs/SCORING.md`), forecast, action plan, goals                                                                                           |             |
 | 6   | CSV/OFX import, exports, web push (VAPID)                                                                                                                           |             |
