@@ -12,7 +12,8 @@
     "goals": "Goals",
     "more": "More",
     "settings": "Settings",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "household": "Household"
   },
   "common": {
     "loading": "Loading…",
@@ -44,13 +45,19 @@
     "offline": "You're offline. Some actions will be available when you reconnect.",
     "notFoundTitle": "Page not found",
     "notFoundDescription": "The page you're looking for doesn't exist or was moved.",
-    "goHome": "Go to home"
+    "goHome": "Go to home",
+    "forbidden": "You don't have permission to do that.",
+    "not_found": "We couldn't find that. It may have been removed.",
+    "last_owner": "A household needs at least one owner. Transfer ownership first.",
+    "confirmation_mismatch": "The name you typed doesn't match."
   },
   "validation": {
     "emailInvalid": "Enter a valid email address.",
     "codeInvalid": "Enter the 6-digit code.",
     "displayNameTooLong": "Use at most 80 characters.",
-    "nameRequired": "Enter a name."
+    "nameRequired": "Enter a name.",
+    "householdNameTooLong": "Use 60 characters or fewer.",
+    "timezoneInvalid": "Choose a valid time zone."
   },
   "login": {
     "title": "Welcome",
@@ -72,7 +79,8 @@
     "resendIn": "Resend in {seconds}s",
     "codeResent": "A new code is on its way.",
     "changeEmail": "Use a different email",
-    "privacyNote": "We only use your email to send sign-in codes."
+    "privacyNote": "We only use your email to send sign-in codes.",
+    "inviteNote": "Sign in to accept your household invite."
   },
   "passkeyPrompt": {
     "title": "Use Face ID next time?",
@@ -88,7 +96,10 @@
     "emptyTitle": "Your finances will show up here",
     "emptyDescription": "Households, accounts and transactions arrive in the next updates. For now, set up your profile and Face ID.",
     "setupProfile": "Set up profile",
-    "setupPasskey": "Set up Face ID / Touch ID"
+    "setupPasskey": "Set up Face ID / Touch ID",
+    "noHouseholdTitle": "Create your household",
+    "noHouseholdDescription": "A household keeps accounts, budgets and goals shared with the people you live with. Got an invite link? Just open it.",
+    "createHousehold": "Create household"
   },
   "transactions": {
     "title": "Transactions",
@@ -108,7 +119,9 @@
     "settings": "Settings",
     "security": "Security",
     "install": "Install the app",
-    "styleguide": "Style guide (dev)"
+    "styleguide": "Style guide (dev)",
+    "household": "Household",
+    "activity": "Activity log"
   },
   "settings": {
     "title": "Settings",
@@ -193,6 +206,142 @@
   },
   "metadata": {
     "loginTitle": "Sign in",
-    "settingsTitle": "Settings"
+    "settingsTitle": "Settings",
+    "householdTitle": "Household",
+    "newHouseholdTitle": "New household",
+    "activityTitle": "Activity log",
+    "inviteTitle": "Household invite"
+  },
+  "roles": {
+    "owner": "Owner",
+    "member": "Member",
+    "viewer": "Viewer",
+    "ownerDescription": "Full control, including members and settings",
+    "memberDescription": "Adds and edits their own transactions",
+    "viewerDescription": "Read-only access"
+  },
+  "household": {
+    "title": "Household",
+    "newTitle": "New household",
+    "newDescription": "You can invite people after creating it.",
+    "details": "Details",
+    "detailsReadOnly": "Only owners can change these settings.",
+    "name": "Name",
+    "namePlaceholder": "e.g. Our home",
+    "currency": "Currency",
+    "timezone": "Time zone",
+    "create": "Create household",
+    "creating": "Creating…",
+    "created": "Household created",
+    "saved": "Household updated",
+    "switcherLabel": "Current household",
+    "switched": "Switched to {name}",
+    "addAnother": "New household",
+    "members": "Members",
+    "membersCount": "{count, plural, one {# member} other {# members}}",
+    "you": "you",
+    "roleLabel": "Role for {name}",
+    "roleChanged": "Role updated",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "removeConfirm": "Remove {name} from this household?",
+    "removed": "Member removed",
+    "joined": "Joined {date}",
+    "invites": "Invite links",
+    "invitesDescription": "Each link works once and expires automatically.",
+    "inviteRole": "They join as",
+    "inviteLabel": "Label (optional)",
+    "inviteLabelPlaceholder": "e.g. For Ana",
+    "inviteExpiry": "Expires in",
+    "inviteDays": "{count, plural, one {# day} other {# days}}",
+    "createInvite": "Create invite link",
+    "creatingInvite": "Creating…",
+    "inviteReady": "Invite link ready",
+    "inviteReadyDescription": "Copy it now: for your security we can't show it again. It expires {date}.",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "share": "Share",
+    "shareText": "Join my household on {app}",
+    "noInvites": "No invite links yet.",
+    "inviteFallbackLabel": "Invite link",
+    "inviteMeta": "{role} · created {created}",
+    "inviteExpires": "expires {date}",
+    "inviteUsedBy": "accepted by {name} on {date}",
+    "inviteStates": {
+      "active": "Active",
+      "used": "Accepted",
+      "revoked": "Revoked",
+      "expired": "Expired"
+    },
+    "revoke": "Revoke",
+    "revokeLabel": "Revoke {label}",
+    "revokeConfirm": "Revoke this invite link? It will stop working immediately.",
+    "revoked": "Invite revoked",
+    "activity": "Activity log",
+    "activityDescription": "Invites, role changes and other sensitive actions.",
+    "dangerZone": "Leave or delete",
+    "transfer": "Transfer ownership",
+    "transferDescription": "Make another member the owner. You become a member.",
+    "transferTo": "New owner",
+    "transferButton": "Transfer",
+    "transferConfirm": "Make {name} the owner? You will become a member.",
+    "transferred": "Ownership transferred",
+    "transferNoCandidates": "Invite someone first to transfer ownership.",
+    "leave": "Leave household",
+    "leaveDescription": "You lose access to this household's data.",
+    "leaveConfirm": "Leave {name}?",
+    "left": "You left the household",
+    "leaveLastOwner": "You're the only owner. Transfer ownership or delete the household instead.",
+    "delete": "Delete household",
+    "deleteDescription": "Permanently deletes the household and everything in it. This can't be undone.",
+    "deleteConfirmLabel": "Type {name} to confirm",
+    "deleteButton": "Delete permanently",
+    "deleted": "Household deleted"
+  },
+  "activity": {
+    "title": "Activity log",
+    "description": "The last 100 sensitive actions in {name}.",
+    "empty": "Nothing here yet.",
+    "someone": "Someone",
+    "removedUser": "a former member",
+    "actions": {
+      "household_created": "{actor} created the household",
+      "household_deleted": "{actor} deleted the household",
+      "invite_created": "{actor} created an invite link ({role})",
+      "invite_revoked": "{actor} revoked an invite link",
+      "invite_accepted": "{target} joined as {role}",
+      "member_role_changed": "{actor} changed {target}'s role from {from} to {to}",
+      "member_removed": "{actor} removed {target}",
+      "member_left": "{target} left the household",
+      "ownership_transferred": "{actor} transferred ownership to {target}",
+      "data_exported": "{actor} exported data",
+      "unknown": "{actor}: {action}"
+    }
+  },
+  "invite": {
+    "title": "Household invite",
+    "heading": "Join {name}",
+    "description": "{inviter} invited you to join as {role}.",
+    "expires": "This link expires {date}.",
+    "accept": "Accept invite",
+    "accepting": "Joining…",
+    "decline": "Not now",
+    "joined": "Welcome to {name}!",
+    "statusTitle": {
+      "already_member": "You're already in {name}",
+      "revoked": "This invite was revoked",
+      "used": "This invite was already used",
+      "expired": "This invite has expired",
+      "not_found": "Invite not found"
+    },
+    "statusDescription": {
+      "already_member": "Nothing to do here: you already have access.",
+      "revoked": "Ask the household owner for a new link.",
+      "used": "Each invite link works only once. Ask the owner for a new one.",
+      "expired": "Ask the household owner for a new link.",
+      "not_found": "Check that you copied the whole link, or ask for a new one."
+    },
+    "goHousehold": "Open household",
+    "goHome": "Go to home"
   }
 }

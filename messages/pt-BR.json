@@ -12,7 +12,8 @@
     "goals": "Metas",
     "more": "Mais",
     "settings": "Configurações",
-    "skipToContent": "Pular para o conteúdo"
+    "skipToContent": "Pular para o conteúdo",
+    "household": "Casa"
   },
   "common": {
     "loading": "Carregando…",
@@ -44,13 +45,19 @@
     "offline": "Você está offline. Algumas ações ficam disponíveis quando a conexão voltar.",
     "notFoundTitle": "Página não encontrada",
     "notFoundDescription": "A página que você procura não existe ou foi movida.",
-    "goHome": "Ir para o início"
+    "goHome": "Ir para o início",
+    "forbidden": "Você não tem permissão para fazer isso.",
+    "not_found": "Não encontramos isso. Pode ter sido removido.",
+    "last_owner": "A casa precisa de pelo menos um dono. Transfira a posse antes.",
+    "confirmation_mismatch": "O nome digitado não confere."
   },
   "validation": {
     "emailInvalid": "Digite um e-mail válido.",
     "codeInvalid": "Digite o código de 6 dígitos.",
     "displayNameTooLong": "Use no máximo 80 caracteres.",
-    "nameRequired": "Digite um nome."
+    "nameRequired": "Digite um nome.",
+    "householdNameTooLong": "Use no máximo 60 caracteres.",
+    "timezoneInvalid": "Escolha um fuso horário válido."
   },
   "login": {
     "title": "Boas-vindas",
@@ -72,7 +79,8 @@
     "resendIn": "Reenviar em {seconds}s",
     "codeResent": "Um novo código está a caminho.",
     "changeEmail": "Usar outro e-mail",
-    "privacyNote": "Usamos seu e-mail apenas para enviar códigos de acesso."
+    "privacyNote": "Usamos seu e-mail apenas para enviar códigos de acesso.",
+    "inviteNote": "Entre para aceitar o convite para a casa."
   },
   "passkeyPrompt": {
     "title": "Usar Face ID da próxima vez?",
@@ -88,7 +96,10 @@
     "emptyTitle": "Suas finanças vão aparecer aqui",
     "emptyDescription": "Casas, contas e lançamentos chegam nas próximas atualizações. Por enquanto, configure seu perfil e o Face ID.",
     "setupProfile": "Configurar perfil",
-    "setupPasskey": "Configurar Face ID / Touch ID"
+    "setupPasskey": "Configurar Face ID / Touch ID",
+    "noHouseholdTitle": "Crie sua casa",
+    "noHouseholdDescription": "A casa reúne contas, orçamentos e metas compartilhados com quem mora com você. Recebeu um link de convite? É só abrir.",
+    "createHousehold": "Criar casa"
   },
   "transactions": {
     "title": "Lançamentos",
@@ -108,7 +119,9 @@
     "settings": "Configurações",
     "security": "Segurança",
     "install": "Instalar o app",
-    "styleguide": "Guia de estilo (dev)"
+    "styleguide": "Guia de estilo (dev)",
+    "household": "Casa",
+    "activity": "Registro de atividades"
   },
   "settings": {
     "title": "Configurações",
@@ -193,6 +206,142 @@
   },
   "metadata": {
     "loginTitle": "Entrar",
-    "settingsTitle": "Configurações"
+    "settingsTitle": "Configurações",
+    "householdTitle": "Casa",
+    "newHouseholdTitle": "Nova casa",
+    "activityTitle": "Registro de atividades",
+    "inviteTitle": "Convite para casa"
+  },
+  "roles": {
+    "owner": "Dono",
+    "member": "Membro",
+    "viewer": "Leitor",
+    "ownerDescription": "Controle total, incluindo membros e configurações",
+    "memberDescription": "Adiciona e edita as próprias transações",
+    "viewerDescription": "Somente leitura"
+  },
+  "household": {
+    "title": "Casa",
+    "newTitle": "Nova casa",
+    "newDescription": "Você pode convidar pessoas depois de criar.",
+    "details": "Detalhes",
+    "detailsReadOnly": "Só donos podem alterar estas configurações.",
+    "name": "Nome",
+    "namePlaceholder": "ex.: Nossa casa",
+    "currency": "Moeda",
+    "timezone": "Fuso horário",
+    "create": "Criar casa",
+    "creating": "Criando…",
+    "created": "Casa criada",
+    "saved": "Casa atualizada",
+    "switcherLabel": "Casa atual",
+    "switched": "Agora em {name}",
+    "addAnother": "Nova casa",
+    "members": "Membros",
+    "membersCount": "{count, plural, one {# membro} other {# membros}}",
+    "you": "você",
+    "roleLabel": "Papel de {name}",
+    "roleChanged": "Papel atualizado",
+    "remove": "Remover",
+    "removeLabel": "Remover {name}",
+    "removeConfirm": "Remover {name} desta casa?",
+    "removed": "Membro removido",
+    "joined": "Entrou em {date}",
+    "invites": "Links de convite",
+    "invitesDescription": "Cada link funciona uma única vez e expira sozinho.",
+    "inviteRole": "Entra como",
+    "inviteLabel": "Identificação (opcional)",
+    "inviteLabelPlaceholder": "ex.: Para a Ana",
+    "inviteExpiry": "Expira em",
+    "inviteDays": "{count, plural, one {# dia} other {# dias}}",
+    "createInvite": "Criar link de convite",
+    "creatingInvite": "Criando…",
+    "inviteReady": "Link de convite pronto",
+    "inviteReadyDescription": "Copie agora: por segurança, não conseguimos mostrá-lo de novo. Expira em {date}.",
+    "copy": "Copiar link",
+    "copied": "Link copiado",
+    "share": "Compartilhar",
+    "shareText": "Entre na minha casa no {app}",
+    "noInvites": "Nenhum link de convite ainda.",
+    "inviteFallbackLabel": "Link de convite",
+    "inviteMeta": "{role} · criado em {created}",
+    "inviteExpires": "expira em {date}",
+    "inviteUsedBy": "aceito por {name} em {date}",
+    "inviteStates": {
+      "active": "Ativo",
+      "used": "Aceito",
+      "revoked": "Revogado",
+      "expired": "Expirado"
+    },
+    "revoke": "Revogar",
+    "revokeLabel": "Revogar {label}",
+    "revokeConfirm": "Revogar este link de convite? Ele para de funcionar na hora.",
+    "revoked": "Convite revogado",
+    "activity": "Registro de atividades",
+    "activityDescription": "Convites, mudanças de papel e outras ações sensíveis.",
+    "dangerZone": "Sair ou excluir",
+    "transfer": "Transferir posse",
+    "transferDescription": "Torne outro membro o dono. Você passa a ser membro.",
+    "transferTo": "Novo dono",
+    "transferButton": "Transferir",
+    "transferConfirm": "Tornar {name} o dono? Você passará a ser membro.",
+    "transferred": "Posse transferida",
+    "transferNoCandidates": "Convide alguém antes para transferir a posse.",
+    "leave": "Sair da casa",
+    "leaveDescription": "Você perde o acesso aos dados desta casa.",
+    "leaveConfirm": "Sair de {name}?",
+    "left": "Você saiu da casa",
+    "leaveLastOwner": "Você é o único dono. Transfira a posse ou exclua a casa.",
+    "delete": "Excluir casa",
+    "deleteDescription": "Exclui a casa e tudo que há nela para sempre. Não dá para desfazer.",
+    "deleteConfirmLabel": "Digite {name} para confirmar",
+    "deleteButton": "Excluir para sempre",
+    "deleted": "Casa excluída"
+  },
+  "activity": {
+    "title": "Registro de atividades",
+    "description": "As últimas 100 ações sensíveis em {name}.",
+    "empty": "Nada por aqui ainda.",
+    "someone": "Alguém",
+    "removedUser": "um ex-membro",
+    "actions": {
+      "household_created": "{actor} criou a casa",
+      "household_deleted": "{actor} excluiu a casa",
+      "invite_created": "{actor} criou um link de convite ({role})",
+      "invite_revoked": "{actor} revogou um link de convite",
+      "invite_accepted": "{target} entrou como {role}",
+      "member_role_changed": "{actor} mudou o papel de {target} de {from} para {to}",
+      "member_removed": "{actor} removeu {target}",
+      "member_left": "{target} saiu da casa",
+      "ownership_transferred": "{actor} transferiu a posse para {target}",
+      "data_exported": "{actor} exportou os dados",
+      "unknown": "{actor}: {action}"
+    }
+  },
+  "invite": {
+    "title": "Convite para casa",
+    "heading": "Entrar em {name}",
+    "description": "{inviter} convidou você para entrar como {role}.",
+    "expires": "Este link expira em {date}.",
+    "accept": "Aceitar convite",
+    "accepting": "Entrando…",
+    "decline": "Agora não",
+    "joined": "Boas-vindas a {name}!",
+    "statusTitle": {
+      "already_member": "Você já faz parte de {name}",
+      "revoked": "Este convite foi revogado",
+      "used": "Este convite já foi usado",
+      "expired": "Este convite expirou",
+      "not_found": "Convite não encontrado"
+    },
+    "statusDescription": {
+      "already_member": "Nada a fazer aqui: você já tem acesso.",
+      "revoked": "Peça um novo link ao dono da casa.",
+      "used": "Cada link de convite funciona só uma vez. Peça um novo ao dono.",
+      "expired": "Peça um novo link ao dono da casa.",
+      "not_found": "Confira se copiou o link inteiro ou peça um novo."
+    },
+    "goHousehold": "Abrir casa",
+    "goHome": "Ir para o início"
   }
 }
