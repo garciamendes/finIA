@@ -1,0 +1,63 @@
+/*
+ * Design tokens: the single place to rebrand the app.
+ * Light values on :root, dark values on .dark (toggled by next-themes).
+ * Components never use raw colors; they use the Tailwind utilities mapped in
+ * globals.css (bg-surface, text-income, ...).
+ */
+:root {
+  --background: #f7f8fa;
+  --surface: #ffffff;
+  --surface-muted: #eef0f4;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --income: #16a34a;
+  --expense: #e11d48;
+  --warning: #f59e0b;
+  --border: #e2e8f0;
+  --ring: #4f46e5;
+  --destructive: #e11d48;
+  --destructive-foreground: #ffffff;
+
+  --card-radius: 12px;
+  --pill-radius: 9999px;
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+
+  --bottom-nav-height: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0e1116;
+  --surface: #171b22;
+  --surface-muted: #1f242d;
+  --text: #e6e9ef;
+  --text-muted: #8a94a6;
+  --primary: #818cf8;
+  --primary-foreground: #0e1116;
+  --income: #4ade80;
+  --expense: #fb7185;
+  --warning: #fbbf24;
+  --border: #2a303b;
+  --ring: #818cf8;
+  --destructive: #fb7185;
+  --destructive-foreground: #0e1116;
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}
