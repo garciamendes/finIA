@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+.next
+public
+supabase/migrations/meta
+supabase/.temp
+coverage
+playwright-report
+test-results

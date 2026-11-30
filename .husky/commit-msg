@@ -1,0 +1,7 @@
+# Conventional Commits: type(scope)!: subject
+msg_file="$1"
+first_line=$(head -n1 "$msg_file")
+if ! echo "$first_line" | grep -Eq '^(feat|fix|chore|docs|test|refactor|perf|build|ci|style|revert)(\([a-z0-9-]+\))?!?: .+'; then
+  echo "commit-msg: use Conventional Commits, e.g. 'feat(auth): add passkey login'" >&2
+  exit 1
+fi
