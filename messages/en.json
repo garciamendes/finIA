@@ -1,0 +1,198 @@
+{
+  "app": {
+    "name": "FinIA",
+    "tagline": "Household finance, shared.",
+    "description": "Track spending, budgets and goals together."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "transactions": "Transactions",
+    "add": "Add transaction",
+    "goals": "Goals",
+    "more": "More",
+    "settings": "Settings",
+    "skipToContent": "Skip to content"
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "back": "Back",
+    "close": "Close",
+    "continue": "Continue",
+    "delete": "Delete",
+    "rename": "Rename",
+    "signOut": "Sign out",
+    "notNow": "Not now",
+    "comingSoon": "Coming soon"
+  },
+  "errors": {
+    "invalid_input": "Please check the highlighted fields.",
+    "rate_limited": "Too many attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "invalid_code": "That code is not valid. Check the email and try again.",
+    "code_expired": "That code has expired. Request a new one.",
+    "passkey_failed": "Face ID / Touch ID did not work. Try again or use an email code.",
+    "passkey_challenge_expired": "The request timed out. Please try again.",
+    "passkey_not_supported": "This browser does not support Face ID / Touch ID sign-in.",
+    "last_login_method": "You can't remove your last way to sign in.",
+    "unexpected": "Something went wrong. Please try again.",
+    "offline": "You're offline. Some actions will be available when you reconnect.",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you're looking for doesn't exist or was moved.",
+    "goHome": "Go to home"
+  },
+  "validation": {
+    "emailInvalid": "Enter a valid email address.",
+    "codeInvalid": "Enter the 6-digit code.",
+    "displayNameTooLong": "Use at most 80 characters.",
+    "nameRequired": "Enter a name."
+  },
+  "login": {
+    "title": "Welcome",
+    "subtitle": "Sign in without a password.",
+    "passkeyButton": "Sign in with Face ID / Touch ID",
+    "passkeyWorking": "Waiting for Face ID / Touch ID…",
+    "useEmailCode": "Use email code",
+    "or": "or",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "sendCode": "Send code",
+    "sending": "Sending…",
+    "codeTitle": "Check your email",
+    "codeSentTo": "We sent a 6-digit code to {email}.",
+    "codeLabel": "6-digit code",
+    "verify": "Sign in",
+    "verifying": "Signing in…",
+    "resend": "Resend code",
+    "resendIn": "Resend in {seconds}s",
+    "codeResent": "A new code is on its way.",
+    "changeEmail": "Use a different email",
+    "privacyNote": "We only use your email to send sign-in codes."
+  },
+  "passkeyPrompt": {
+    "title": "Use Face ID next time?",
+    "description": "Sign in with Face ID, Touch ID or your device's screen lock instead of waiting for an email code. You can always use an email code too.",
+    "enable": "Use Face ID / Touch ID",
+    "enabling": "Waiting for your device…",
+    "success": "Done! Next time, just use Face ID / Touch ID.",
+    "unsupported": "This browser can't save a passkey. You can still sign in with email codes."
+  },
+  "home": {
+    "greeting": "Hi, {name}",
+    "greetingNoName": "Hi there",
+    "emptyTitle": "Your finances will show up here",
+    "emptyDescription": "Households, accounts and transactions arrive in the next updates. For now, set up your profile and Face ID.",
+    "setupProfile": "Set up profile",
+    "setupPasskey": "Set up Face ID / Touch ID"
+  },
+  "transactions": {
+    "title": "Transactions",
+    "emptyTitle": "No transactions yet",
+    "emptyDescription": "Tap + to add your first expense or income in three taps."
+  },
+  "goals": {
+    "title": "Goals",
+    "emptyTitle": "No goals yet",
+    "emptyDescription": "Create savings pots for a trip, an emergency fund or anything you're saving for."
+  },
+  "quickEntry": {
+    "comingSoon": "Quick entry arrives with accounts and categories."
+  },
+  "more": {
+    "title": "More",
+    "settings": "Settings",
+    "security": "Security",
+    "install": "Install the app",
+    "styleguide": "Style guide (dev)"
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "profileDescription": "How you appear to other household members.",
+    "displayName": "Name",
+    "displayNamePlaceholder": "Your name",
+    "email": "Email",
+    "preferences": "Preferences",
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "pt-BR": "Português"
+    },
+    "theme": "Theme",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "saved": "Settings saved",
+    "security": "Security",
+    "securityDescription": "Face ID / Touch ID and sign-in methods.",
+    "install": "Install the app",
+    "installDescription": "Add the app to your home screen."
+  },
+  "security": {
+    "title": "Security",
+    "passkeys": "Face ID / Touch ID (passkeys)",
+    "passkeysDescription": "Passkeys let you sign in with your face, fingerprint or screen lock. They are tied to this app's address.",
+    "addPasskey": "Add Face ID / Touch ID",
+    "noPasskeys": "No passkeys yet. Add one to sign in faster.",
+    "created": "Added {date}",
+    "lastUsed": "Last used {date}",
+    "neverUsed": "Never used",
+    "unnamed": "Unnamed passkey",
+    "nameLabel": "Passkey name",
+    "deleteConfirm": "Remove “{name}”? You won't be able to sign in with it anymore.",
+    "deleted": "Passkey removed",
+    "renamed": "Passkey renamed",
+    "added": "Passkey added",
+    "emailCode": "Email code",
+    "emailAlwaysAvailable": "Always available as a backup way to sign in.",
+    "signOutDescription": "Sign out of this device."
+  },
+  "install": {
+    "title": "Install the app",
+    "description": "Install it on your home screen for full-screen use, Face ID sign-in and notifications.",
+    "alreadyInstalled": "The app is already installed on this device.",
+    "iosTitle": "iPhone and iPad",
+    "iosStep1": "Open this page in Safari.",
+    "iosStep2": "Tap the Share button.",
+    "iosStep3": "Choose “Add to Home Screen”, then tap “Add”.",
+    "androidTitle": "Android",
+    "androidStep1": "Open this page in Chrome.",
+    "androidStep2": "Tap “Install app” in the menu, or use the button below.",
+    "installButton": "Install now",
+    "desktopTitle": "Computer",
+    "desktopStep1": "In Chrome or Edge, click the install icon in the address bar."
+  },
+  "offline": {
+    "title": "You're offline",
+    "description": "Check your connection. Pages you visited recently are still available.",
+    "retry": "Try again"
+  },
+  "styleguide": {
+    "title": "Style guide",
+    "description": "Design tokens and key components. Only available in development.",
+    "colors": "Colors",
+    "typography": "Typography",
+    "buttons": "Buttons",
+    "badges": "Badges",
+    "inputs": "Inputs",
+    "cards": "Cards",
+    "feedback": "Feedback",
+    "money": "Money",
+    "income": "Income",
+    "expense": "Expense",
+    "warning": "Warning",
+    "sampleCardTitle": "Card title",
+    "sampleCardDescription": "Cards use a 12px radius and the surface color."
+  },
+  "metadata": {
+    "loginTitle": "Sign in",
+    "settingsTitle": "Settings"
+  }
+}

@@ -1,0 +1,79 @@
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type CDPSession, type Page } from "@playwright/test";
+
+export function uniqueEmail(prefix = "e2e") {
+  return `${prefix}+${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
+}
+
+function extractCode(text: string): string | null {
+  return text.match(/\b(\d{6})\b/)?.[1] ?? null;
+}
+
+async function codeFromMailpit(email: string): Promise<string | null> {
+  const base = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+  const search = await fetch(`${base}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}&limit=1`);
+  if (!search.ok) return null;
+  const { messages } = (await search.json()) as { messages: Array<{ ID: string }> };
+  if (!messages?.[0]) return null;
+  const message = await fetch(`${base}/api/v1/message/${messages[0].ID}`);
+  const body = (await message.json()) as { Text?: string; HTML?: string };
+  return extractCode(body.Text ?? "") ?? extractCode((body.HTML ?? "").replace(/<[^>]+>/g, " "));
+}
+
+function codeFromDir(email: string): string | null {
+  const dir = process.env.E2E_MAIL_DIR;
+  if (!dir) return null;
+  const file = join(dir, `${email.toLowerCase().replace(/[^a-z0-9@.]/g, "_")}.eml`);
+  if (!existsSync(file)) return null;
+  // Strip quoted-printable soft breaks and tags before looking for the code.
+  const raw = readFileSync(file, "utf8")
+    .replace(/=\r?\n/g, "")
+    .replace(/<[^>]+>/g, " ");
+  return extractCode(
+    raw
+      .split(/\r?\n\r?\n/)
+      .slice(1)
+      .join("\n"),
+  );
+}
+
+/** Polls the mail sink for the latest 6-digit login code sent to `email`. */
+export async function waitForLoginCode(email: string, previous?: string): Promise<string> {
+  let code: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        code = process.env.E2E_MAIL_DIR ? codeFromDir(email) : await codeFromMailpit(email);
+        return code && code !== previous ? code : null;
+      },
+      { timeout: 15_000, message: `login code for ${email}` },
+    )
+    .not.toBeNull();
+  return code!;
+}
+
+/** Adds a CDP virtual authenticator that behaves like Face ID / Touch ID. */
+export async function addVirtualAuthenticator(page: Page): Promise<{ cdp: CDPSession; authenticatorId: string }> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  return { cdp, authenticatorId };
+}
+
+export async function loginWithEmailCode(page: Page, email: string, locale = "en") {
+  await page.goto(`/${locale}/login`);
+  await page.getByLabel(/^(Email|E-mail)$/).fill(email);
+  await page.getByRole("button", { name: /Send code|Enviar código|Use email code|Usar código por e-mail/ }).click();
+  const code = await waitForLoginCode(email);
+  await page.getByLabel(/6-digit code|Código de 6 dígitos/).fill(code);
+}

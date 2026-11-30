@@ -1,1 +1,71 @@
-# finIA
+# FinIA
+
+Household finance management for couples and families: a mobile-first PWA (installable on iOS and Android) built with Next.js, Supabase and Drizzle. UI in English and Brazilian Portuguese.
+
+> Status: **Phase 1 (foundation)**. Passwordless login (6-digit email code), Face ID / Touch ID passkeys, profile and preferences, PWA shell. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+
+## Stack
+
+Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres, Auth, RLS) · Drizzle ORM · Tailwind CSS 4 + shadcn/ui · next-intl (`en`, `pt-BR`) · Serwist (service worker) · Zod · react-hook-form · Vitest · Playwright · pnpm.
+
+## Getting started
+
+Requirements: Node 22+, pnpm 10, Docker (for the local Supabase stack).
+
+```bash
+pnpm install
+pnpm db:start                      # local Supabase: API :54321, DB :54322, Mailpit :54324
+cp .env.example .env.local         # fill with values from `pnpm supabase status -o env`
+pnpm dev                           # open http://localhost:3000
+```
+
+Sign in with any email; the 6-digit code shows up in Mailpit (http://localhost:54324). Use `localhost` (not `127.0.0.1`) so passkeys work.
+
+## Environment variables
+
+See [`.env.example`](.env.example) (all variables, including later phases) and [docs/SETUP.md](docs/SETUP.md) (where to get each one).
+
+| Variable                                                                     | Phase        | Notes                                   |
+| ---------------------------------------------------------------------------- | ------------ | --------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`                                                   | 1            |                                         |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`                                       | 1            | `sb_publishable_...`                    |
+| `SUPABASE_SECRET_KEY`                                                        | 1 (reserved) | server-only, never exposed              |
+| `DATABASE_URL`                                                               | 1            | transaction pooler (6543) in production |
+| `NEXT_PUBLIC_SITE_URL`                                                       | 1            | public origin (custom domain)           |
+| `CRON_SECRET`                                                                | 4            | Vercel Cron auth                        |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`         | 6            | web push                                |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD` | 7            | AI features                             |
+
+## Scripts
+
+| Script                                     | What it does                                                                                                   |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev` / `build` / `start`             | Next.js                                                                                                        |
+| `pnpm lint` / `typecheck` / `format`       | ESLint, `tsc --noEmit`, Prettier                                                                               |
+| `pnpm test`                                | Unit tests (Vitest)                                                                                            |
+| `pnpm test:rls`                            | Applies migrations to a throwaway Postgres DB and runs the RLS tests (`RLS_DB_URL`, default `127.0.0.1:54322`) |
+| `pnpm test:e2e`                            | Playwright (needs the app + Supabase running; codes read from Mailpit)                                         |
+| `pnpm i18n:check`                          | Fails if `en.json` and `pt-BR.json` keys differ                                                                |
+| `pnpm db:generate` / `db:migration:custom` | drizzle-kit migrations into `supabase/migrations`                                                              |
+| `pnpm db:start` / `db:reset` / `db:push`   | Supabase CLI                                                                                                   |
+| `pnpm icons`                               | Regenerates PWA icons from `public/icons/icon.svg`                                                             |
+
+Pre-commit (Husky): lint-staged, typecheck, unit tests. Commit messages follow Conventional Commits.
+
+## Deploy to Vercel
+
+1. Create the Supabase project and push migrations (`pnpm supabase link`, `pnpm db:push`).
+2. Configure Resend as Supabase custom SMTP for login codes.
+3. Import the repo in Vercel, add a **custom domain** (it is the passkey RP ID), set the env vars.
+4. In Supabase Auth, enable passkeys with RP ID = that domain.
+
+Step-by-step: [docs/SETUP.md](docs/SETUP.md). Operations, free-tier limits and the iPhone test script: [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
+Cron (Phase 4) and web push VAPID keys (Phase 6) are documented in SETUP.md and will be wired in those phases.
+
+## Docs
+
+- [docs/PLAN.md](docs/PLAN.md): architecture and phases
+- [docs/DECISIONS.md](docs/DECISIONS.md): decision records
+- [docs/SETUP.md](docs/SETUP.md): external services checklist
+- [docs/OPERATIONS.md](docs/OPERATIONS.md): operations, passkey notes, manual tests

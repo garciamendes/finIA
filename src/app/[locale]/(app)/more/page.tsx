@@ -1,0 +1,37 @@
+import { ChevronRight, Download, Palette, Settings, ShieldCheck } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/layout/page-header";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
+import { Link } from "@/i18n/navigation";
+import { initLocale } from "@/i18n/server";
+
+export default async function MorePage({ params }: { params: Promise<{ locale: string }> }) {
+  await initLocale(params);
+  const t = await getTranslations("more");
+  const links = [
+    { href: "/settings", label: t("settings"), icon: Settings },
+    { href: "/settings/security", label: t("security"), icon: ShieldCheck },
+    { href: "/install", label: t("install"), icon: Download },
+    ...(process.env.NODE_ENV !== "production"
+      ? [{ href: "/dev/styleguide", label: t("styleguide"), icon: Palette }]
+      : []),
+  ] as const;
+
+  return (
+    <>
+      <PageHeader title={t("title")} />
+      <ul className="flex flex-col divide-y rounded-card border bg-surface">
+        {links.map(({ href, label, icon: Icon }) => (
+          <li key={href}>
+            <Link href={href} className="flex min-h-14 items-center gap-3 px-4 hover:bg-surface-muted">
+              <Icon className="size-5 text-muted-foreground" aria-hidden />
+              <span className="flex-1 font-medium">{label}</span>
+              <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <SignOutButton />
+    </>
+  );
+}
