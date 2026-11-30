@@ -1,8 +1,12 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { attachments, tags, transactionTags, transactions } from "@/db/schema";
+import { z } from "zod";
+import { attachments, installmentPlans, recurringRules, tags, transactionTags, transactions } from "@/db/schema";
+import { budgetAlertFor, type BudgetAlert } from "@/features/budgets/alerts";
+import { installmentDates, splitInstallments } from "@/features/cards/installments";
+import { applySplit } from "@/features/splits/apply";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { ActionError, asUser, type Tx } from "@/lib/actions/as-user";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -43,43 +47,168 @@ async function setTags(tx: Tx, householdId: string, transactionId: string, names
   await tx.insert(transactionTags).values(rows.map((r) => ({ transactionId, tagId: r.id, householdId })));
 }
 
+export type CreatedEntry = {
+  id: string;
+  duplicate: boolean;
+  /** What quick entry created, so undo removes all of it. */
+  kind: "single" | "installments" | "rule";
+  budgetAlert: BudgetAlert | null;
+};
+
 /**
- * Creates a transaction. The id comes from the client, so a retry from the
- * offline queue is a no-op instead of a duplicate.
+ * Creates a transaction, an installment purchase or a repeating rule. The id
+ * comes from the client (it becomes the transaction, plan or rule id), so a
+ * retry from the offline queue is a no-op instead of a duplicate.
  */
-export async function createTransaction(input: unknown): Promise<ActionResult<{ id: string; duplicate: boolean }>> {
+export async function createTransaction(input: unknown): Promise<ActionResult<CreatedEntry>> {
   const parsed = createTransactionSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  const { tags: tagNames, ...values } = parsed.data;
-  const result = await asUser("transactions", async (tx) => {
+  const { tags: tagNames, split, installments, repeat, ...values } = parsed.data;
+  const result = await asUser("transactions", async (tx): Promise<CreatedEntry> => {
+    if (repeat) {
+      const inserted = await tx
+        .insert(recurringRules)
+        .values({
+          id: values.id,
+          householdId: values.householdId,
+          type: values.type,
+          amountMinor: values.amountMinor,
+          accountId: values.accountId,
+          toAccountId: values.toAccountId,
+          categoryId: values.categoryId,
+          description: values.description,
+          isPrivate: values.isPrivate,
+          frequency: repeat,
+          startOn: values.occurredOn,
+        })
+        .onConflictDoNothing({ target: recurringRules.id })
+        .returning({ id: recurringRules.id });
+      if (inserted.length > 0) await tx.execute(sql`select public.run_due_recurring(${values.householdId})`);
+      return { id: values.id, duplicate: inserted.length === 0, kind: "rule", budgetAlert: null };
+    }
+
+    if (installments > 1) {
+      const inserted = await tx
+        .insert(installmentPlans)
+        .values({
+          id: values.id,
+          householdId: values.householdId,
+          accountId: values.accountId,
+          totalMinor: values.amountMinor,
+          installments,
+          firstOn: values.occurredOn,
+          description: values.isPrivate ? null : values.description,
+        })
+        .onConflictDoNothing({ target: installmentPlans.id })
+        .returning({ id: installmentPlans.id });
+      if (inserted.length === 0) return { id: values.id, duplicate: true, kind: "installments", budgetAlert: null };
+      const amounts = splitInstallments(values.amountMinor, installments);
+      const dates = installmentDates(values.occurredOn, installments);
+      const rows = await tx
+        .insert(transactions)
+        .values(
+          amounts.map((amountMinor, i) => ({
+            ...values,
+            id: undefined,
+            amountMinor,
+            occurredOn: dates[i]!,
+            installmentPlanId: values.id,
+            installmentNumber: i + 1,
+          })),
+        )
+        .returning({ id: transactions.id });
+      for (const row of rows) await setTags(tx, values.householdId, row.id, tagNames);
+      const budgetAlert = await budgetAlertFor(tx, values.householdId, values.categoryId, dates[0]!, amounts[0]!);
+      return { id: values.id, duplicate: false, kind: "installments", budgetAlert };
+    }
+
     const inserted = await tx
       .insert(transactions)
       .values(values)
       .onConflictDoNothing({ target: transactions.id })
       .returning({ id: transactions.id });
-    if (inserted.length === 0) return { id: values.id, duplicate: true };
+    if (inserted.length === 0) return { id: values.id, duplicate: true, kind: "single", budgetAlert: null };
     await setTags(tx, values.householdId, values.id, tagNames);
-    return { id: values.id, duplicate: false };
+    if (split) await applySplit(tx, values.householdId, values.id, values.amountMinor, split);
+    const budgetAlert =
+      values.type === "expense"
+        ? await budgetAlertFor(tx, values.householdId, values.categoryId, values.occurredOn, values.amountMinor)
+        : null;
+    return { id: values.id, duplicate: false, kind: "single", budgetAlert };
   });
   if (result.ok) refresh();
   return result;
 }
 
-export async function updateTransaction(input: unknown): Promise<ActionResult> {
-  const parsed = updateTransactionSchema.safeParse(input);
+const undoSchema = z.object({ id: z.uuid(), kind: z.enum(["single", "installments", "rule"]) });
+
+/** Undo of a quick entry: removes the transaction, every installment, or the rule and what it posted. */
+export async function undoQuickEntry(input: unknown): Promise<ActionResult> {
+  const parsed = undoSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  const { id, tags: tagNames, ...values } = parsed.data;
+  const { id, kind } = parsed.data;
   const result = await asUser("transactions", async (tx) => {
+    const now = new Date();
+    if (kind === "rule") {
+      const rule = await tx
+        .update(recurringRules)
+        .set({ deletedAt: now })
+        .where(eq(recurringRules.id, id))
+        .returning({ id: recurringRules.id });
+      if (rule.length === 0) throw new ActionError("forbidden");
+    }
+    const column =
+      kind === "single"
+        ? transactions.id
+        : kind === "installments"
+          ? transactions.installmentPlanId
+          : transactions.recurringRuleId;
     const updated = await tx
       .update(transactions)
-      .set(values)
-      .where(eq(transactions.id, id))
-      .returning({ householdId: transactions.householdId });
-    if (!updated[0]) throw new ActionError("forbidden");
-    await setTags(tx, updated[0].householdId, id, tagNames);
+      .set({ deletedAt: now })
+      .where(and(eq(column, id), isNull(transactions.deletedAt)))
+      .returning({ id: transactions.id });
+    if (kind !== "rule" && updated.length === 0) throw new ActionError("forbidden");
   });
   if (result.ok) refresh();
   return result.ok ? ok() : result;
+}
+
+export async function updateTransaction(input: unknown): Promise<ActionResult<{ budgetAlert: BudgetAlert | null }>> {
+  const parsed = updateTransactionSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input");
+  const { id, tags: tagNames, split, ...values } = parsed.data;
+  const result = await asUser("transactions", async (tx) => {
+    const [before] = await tx
+      .select({
+        amountMinor: transactions.amountMinor,
+        categoryId: transactions.categoryId,
+        occurredOn: transactions.occurredOn,
+      })
+      .from(transactions)
+      .where(eq(transactions.id, id));
+    if (!before) throw new ActionError("not_found");
+    // Clear the split first so the new amount is never checked against old shares.
+    const updated = await tx
+      .update(transactions)
+      .set({ ...values, splitMode: null })
+      .where(eq(transactions.id, id))
+      .returning({ householdId: transactions.householdId });
+    if (!updated[0]) throw new ActionError("forbidden");
+    const householdId = updated[0].householdId;
+    await setTags(tx, householdId, id, tagNames);
+    await applySplit(tx, householdId, id, values.amountMinor, split);
+    const sameBucket =
+      before.categoryId === values.categoryId && before.occurredOn.slice(0, 7) === values.occurredOn.slice(0, 7);
+    const added = sameBucket ? values.amountMinor - before.amountMinor : values.amountMinor;
+    const budgetAlert =
+      values.type === "expense"
+        ? await budgetAlertFor(tx, householdId, values.categoryId, values.occurredOn, added)
+        : null;
+    return { budgetAlert };
+  });
+  if (result.ok) refresh();
+  return result;
 }
 
 async function setDeleted(input: unknown, deleted: boolean): Promise<ActionResult> {

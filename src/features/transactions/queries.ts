@@ -18,6 +18,10 @@ export type TransactionListItem = {
   createdBy: { id: string | null; name: string | null };
   tags: string[];
   attachmentCount: number;
+  isPrivate: boolean;
+  split: boolean;
+  installment: { number: number; count: number } | null;
+  recurring: boolean;
 };
 
 export type TransactionPage = { items: TransactionListItem[]; nextCursor: string | null };
@@ -41,6 +45,11 @@ type ListRow = {
   created_by_name: string | null;
   tags: string[] | null;
   attachment_count: string;
+  is_private: boolean;
+  split_mode: string | null;
+  installment_number: number | null;
+  installment_count: number | null;
+  recurring_rule_id: string | null;
 };
 
 function encodeCursor(row: ListRow) {
@@ -62,6 +71,11 @@ function decodeCursor(cursor: string | null | undefined): [string, string, strin
 
 function filterSql(householdId: string, f: TransactionFilters): SQL {
   const parts: SQL[] = [sql`t.household_id = ${householdId}`, sql`t.deleted_at is null`];
+  // Future installments stay out of the list unless a date range asks for them.
+  if (!f.to)
+    parts.push(
+      sql`t.occurred_on <= (select (now() at time zone h.timezone)::date from public.households h where h.id = ${householdId})`,
+    );
   if (f.type) parts.push(sql`t.type = ${f.type}`);
   if (f.accountId) parts.push(sql`(t.account_id = ${f.accountId} or t.to_account_id = ${f.accountId})`);
   if (f.categoryId) {
@@ -107,8 +121,10 @@ export async function listTransactions(
              t.created_by, coalesce(p.display_name, p.email) as created_by_name,
              (select array_agg(g.name order by g.name) from public.transaction_tags tt
                 join public.tags g on g.id = tt.tag_id where tt.transaction_id = t.id) as tags,
-             (select count(*) from public.attachments at where at.transaction_id = t.id) as attachment_count
+             (select count(*) from public.attachments at where at.transaction_id = t.id) as attachment_count,
+             t.is_private, t.split_mode, t.installment_number, ip.installments as installment_count, t.recurring_rule_id
       from public.transactions t
+      left join public.installment_plans ip on ip.id = t.installment_plan_id
       join public.accounts a on a.id = t.account_id
       left join public.accounts ta on ta.id = t.to_account_id
       left join public.categories c on c.id = t.category_id
@@ -142,6 +158,13 @@ function toListItem(r: ListRow): TransactionListItem {
     createdBy: { id: r.created_by, name: r.created_by_name },
     tags: r.tags ?? [],
     attachmentCount: Number(r.attachment_count),
+    isPrivate: r.is_private,
+    split: r.split_mode !== null,
+    installment:
+      r.installment_number !== null && r.installment_count !== null
+        ? { number: r.installment_number, count: r.installment_count }
+        : null,
+    recurring: r.recurring_rule_id !== null,
   };
 }
 
@@ -160,6 +183,13 @@ export type TransactionDetail = {
   createdByName: string | null;
   createdAt: string;
   deletedAt: string | null;
+  isPrivate: boolean;
+  paidBy: string | null;
+  splitMode: "equal" | "percentage" | "fixed" | null;
+  splits: Array<{ userId: string; shareMinor: number }>;
+  installment: { planId: string; number: number; count: number; totalMinor: number } | null;
+  recurringRuleId: string | null;
+  invoiceMonth: string | null;
   tags: string[];
   attachments: Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number }>;
   events: Array<{
@@ -188,15 +218,30 @@ export async function getTransaction(claims: JwtClaims, id: string): Promise<Tra
       created_by_name: string | null;
       created_at: string;
       deleted_at: string | null;
+      is_private: boolean;
+      paid_by: string | null;
+      split_mode: TransactionDetail["splitMode"];
+      installment_plan_id: string | null;
+      installment_number: number | null;
+      installment_count: number | null;
+      installment_total: string | null;
+      recurring_rule_id: string | null;
+      invoice_month: string | null;
     }>(sql`
       select t.id, t.household_id, t.type, t.amount_minor, t.account_id, t.to_account_id, t.category_id,
              t.occurred_on::text as occurred_on, t.description, t.notes, t.created_by,
-             coalesce(p.display_name, p.email) as created_by_name, t.created_at::text as created_at, t.deleted_at::text as deleted_at
+             coalesce(p.display_name, p.email) as created_by_name, t.created_at::text as created_at, t.deleted_at::text as deleted_at,
+             t.is_private, t.paid_by, t.split_mode, t.installment_plan_id, t.installment_number,
+             ip.installments as installment_count, ip.total_minor as installment_total,
+             t.recurring_rule_id, t.invoice_month::text as invoice_month
       from public.transactions t
       left join public.profiles p on p.id = t.created_by
+      left join public.installment_plans ip on ip.id = t.installment_plan_id
       where t.id = ${id}
     `);
     if (!row) return null;
+    const splitRows = await tx.execute<{ user_id: string; share_minor: string }>(sql`
+      select user_id, share_minor from public.transaction_splits where transaction_id = ${id} order by share_minor desc, user_id`);
     const [tagRows, attachmentRows, eventRows] = await Promise.all([
       tx.execute<{ name: string }>(sql`
         select g.name from public.transaction_tags tt join public.tags g on g.id = tt.tag_id
@@ -230,6 +275,21 @@ export async function getTransaction(claims: JwtClaims, id: string): Promise<Tra
       createdByName: row.created_by_name,
       createdAt: row.created_at,
       deletedAt: row.deleted_at,
+      isPrivate: row.is_private,
+      paidBy: row.paid_by,
+      splitMode: row.split_mode,
+      splits: splitRows.map((r) => ({ userId: r.user_id, shareMinor: Number(r.share_minor) })),
+      installment:
+        row.installment_plan_id && row.installment_number && row.installment_count
+          ? {
+              planId: row.installment_plan_id,
+              number: row.installment_number,
+              count: row.installment_count,
+              totalMinor: Number(row.installment_total),
+            }
+          : null,
+      recurringRuleId: row.recurring_rule_id,
+      invoiceMonth: row.invoice_month,
       tags: tagRows.map((t) => t.name),
       attachments: attachmentRows.map((a) => ({
         id: a.id,

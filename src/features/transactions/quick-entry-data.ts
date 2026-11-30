@@ -1,6 +1,7 @@
 import "server-only";
 import { listAccounts, usableAccounts } from "@/features/accounts/queries";
 import { listCategories } from "@/features/categories/queries";
+import { memberOptions } from "@/features/households/members";
 import { getCurrentHousehold } from "@/features/households/queries";
 import type { CurrentUser } from "@/lib/auth/session";
 import { can } from "@/lib/permissions/capabilities";
@@ -11,10 +12,11 @@ export async function loadQuickEntryData(user: CurrentUser): Promise<QuickEntryD
   const { current } = await getCurrentHousehold(user);
   if (!current) return { state: "no_household" };
   if (!can(current.role, "transactions.create")) return { state: "read_only" };
-  const [accounts, categories, lastAccountId] = await Promise.all([
+  const [accounts, categories, lastAccountId, members] = await Promise.all([
     listAccounts(user.claims, current.id),
     listCategories(user.claims, current.id),
     lastUsedAccountId(user.claims, current.id),
+    memberOptions(user, current.id),
   ]);
   return {
     state: "ready",
@@ -34,5 +36,7 @@ export async function loadQuickEntryData(user: CurrentUser): Promise<QuickEntryD
         recentUses,
       })),
     lastAccountId,
+    userId: user.id,
+    members,
   };
 }
