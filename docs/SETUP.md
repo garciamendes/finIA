@@ -41,7 +41,7 @@ No app env var: the key lives only in Supabase.
 
 1. Import `garciamendes/finIA` in Vercel (framework: Next.js; install `pnpm install`; build `pnpm build`).
 2. Add a **custom domain** before anyone registers a passkey (it is the WebAuthn RP ID).
-3. Env vars (Production + Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL` (= `https://<custom domain>`).
+3. Env vars (Production + Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL` (= `https://<custom domain>`), `CRON_SECRET` (Production only; `openssl rand -hex 32`). The cron schedule is in `vercel.json`.
 4. Preview deployments use `*.vercel.app` hosts, so passkeys will not work there (different RP ID); email codes do.
 
 ### 4. GitHub repository settings

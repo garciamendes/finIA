@@ -55,9 +55,9 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | 1   | Foundation: scaffold, tooling, CI, Supabase + Drizzle, i18n, theme/tokens, PWA shell, OTP login, passkeys (Face ID), profile                                        | Done (#1)   |
 | 2   | Households, roles, `can(role, action)` map mirrored in RLS, invite links (hashed tokens), members screen, audit log. Seed script with demo household.               | Done (#2)   |
-| 3   | Accounts, categories (per-locale defaults), quick-entry sheet (≤ 3 taps), transactions list/filters, soft delete + undo, attachments (Storage + RLS), offline queue | **This PR** |
-| 4   | Recurring rules + Vercel Cron, credit cards/invoices/installments, budgets + alerts, splits + settle up, private transactions                                       | Next        |
-| 5   | Dashboard, health score (`docs/SCORING.md`), forecast, action plan, goals                                                                                           |             |
+| 3   | Accounts, categories (per-locale defaults), quick-entry sheet (≤ 3 taps), transactions list/filters, soft delete + undo, attachments (Storage + RLS), offline queue | Done (#3)   |
+| 4   | Recurring rules + Vercel Cron, credit cards/invoices/installments, budgets + alerts, splits + settle up, private transactions                                       | **This PR** |
+| 5   | Dashboard, health score (`docs/SCORING.md`), forecast, action plan, goals                                                                                           | Next        |
 | 6   | CSV/OFX import, exports, web push (VAPID)                                                                                                                           |             |
 | 7   | AI features (Anthropic, server-side, typed read-only tools, usage caps)                                                                                             |             |
 | 8   | Hardening: TOTP UI + recovery codes, a11y audit, Lighthouse ≥ 90, security review, full e2e, docs                                                                   |             |

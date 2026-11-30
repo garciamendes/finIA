@@ -2,12 +2,12 @@
 
 ## Free-tier constraints
 
-| Service                    | Limit that affects us                                                               | Mitigation                                                                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase Free              | Projects **pause after ~7 days without activity**; 500 MB DB; 1 GB storage; 50k MAU | Phase 4 cron touches the DB daily (keeps it awake). Receipt images will be compressed client-side (Phase 3). If paused: Dashboard → Restore. |
-| Supabase Auth default SMTP | A few emails/hour, team members only                                                | Use Resend custom SMTP (docs/SETUP.md §2).                                                                                                   |
-| Resend Free                | 3,000 emails/month, 100/day                                                         | Only login codes are emailed (invites are links).                                                                                            |
-| Vercel Hobby               | Cron jobs run at most once per day; 10 s default function duration                  | Recurring generation is idempotent and daily (Phase 4).                                                                                      |
+| Service                    | Limit that affects us                                                               | Mitigation                                                                                                                                         |
+| -------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supabase Free              | Projects **pause after ~7 days without activity**; 500 MB DB; 1 GB storage; 50k MAU | The daily recurring cron touches the DB (keeps it awake). Receipt images will be compressed client-side (Phase 3). If paused: Dashboard → Restore. |
+| Supabase Auth default SMTP | A few emails/hour, team members only                                                | Use Resend custom SMTP (docs/SETUP.md §2).                                                                                                         |
+| Resend Free                | 3,000 emails/month, 100/day                                                         | Only login codes are emailed (invites are links).                                                                                                  |
+| Vercel Hobby               | Cron jobs run at most once per day; 10 s default function duration                  | Recurring generation is idempotent and daily; it also runs when a rule is created or resumed.                                                      |
 
 ## Passkeys (Face ID / Touch ID)
 

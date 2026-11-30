@@ -110,3 +110,32 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 
 **Context.** A toast can outlive the page that showed it (delete on the detail page, then navigate to the list). A Server Action can only be called from a route whose module graph includes it, so an undo callback defined in the detail page silently did nothing after navigating.
 **Decision.** Undo actions that survive navigation (`notifyDeleted`) are provided by the quick-entry provider in the `(app)` layout, which every app route includes.
+
+## ADR-019 Card invoices are derived, not stored
+
+**Context.** A card bill needs its total, payments, status and due date, and purchases can be edited or deleted after the fact.
+**Decision.** There is no invoices table. Each card entry gets `invoice_month` (the month the bill closes, `YYYY-MM-01`) from a trigger: a purchase on or after the closing day goes to the next bill, and short months clamp the day. Paying a bill is a transfer into the card with the `invoice_month` the app chose. Totals come from `public.invoice_totals`; status (open, closed, paid, overdue) and due date are computed in `src/features/cards/invoice.ts`. An open bill stays "open" even when fully paid in advance, because it can still receive purchases.
+**Consequences.** Changing a card's closing day only affects new or edited entries; old entries keep their bill.
+
+## ADR-020 Installments are dated transactions
+
+**Decision.** An installment purchase creates an `installment_plans` row and N expense entries dated one month apart (the remainder of the division goes to the first). Future-dated entries are hidden from the list and from "balance today", but count in the committed balance and in the card's limit usage. Entries keep their plan id and number (immutable), so the UI shows "2/6".
+**Consequences.** Editing one installment does not change the others; deleting the plan means deleting its entries.
+
+## ADR-021 Private entries: RLS hides details, definer functions give totals
+
+**Context.** Members want to keep some purchases to themselves while household totals stay right.
+**Decision.** `is_private` entries are visible only to their author through RLS (`private.can_see_transaction`); child rows (tags, splits, attachments, history, files) inherit that through `EXISTS` on the transaction. Balances, category totals and bill totals come from `SECURITY DEFINER` functions (`account_balances`, `category_totals`, `invoice_totals`) that count every entry but return only sums, plus a count of hidden entries on card bills. Only the author can change the flag. Transfers and split entries cannot be private.
+
+## ADR-022 Recurring generation
+
+**Decision.** A recurring rule stores its start date, frequency, interval and how many entries it has posted. The n-th date is always computed from the start (`private.recurrence_date`), so the 31st stays the 31st (clamped in short months). `private.generate_recurring` posts what is due with `ON CONFLICT (recurring_rule_id, occurred_on) DO NOTHING`, so runs are idempotent. It runs from Vercel Cron once a day (`/api/cron/recurring`, `Authorization: Bearer CRON_SECRET`), and also right after a rule is created or resumed, so the first entry shows up immediately. A rule that fails (for example, its account was archived) is paused with `last_error` instead of failing the whole run. Deleting a rule is a soft delete; entries it posted stay.
+
+## ADR-023 Budgets carry forward
+
+**Decision.** One row per household, top-level expense category and month. The budget for a month is the latest row on or before it, so setting it once applies to the following months; 0 removes it. Spending includes subcategories and other members' private entries (as amounts). Alerts are shown when an entry makes a category cross 80% or 100% of its budget, as a toast after saving and as a banner on the home page. Only the owner manages budgets (`budgets.manage`).
+
+## ADR-024 Splits and settlements
+
+**Decision.** A split expense keeps its payer (`paid_by`) and one share per member in `transaction_splits`; a deferred constraint trigger checks that there are at least two shares and that they add up to the amount. The server recomputes shares from the mode (equal, percentage, fixed) so rounding is consistent. Settling up is a `settlements` row (who paid whom, how much), not a transfer between accounts, because members often pay each other outside the app's accounts. Balances and the simplified "who owes whom" list are computed in `src/features/splits/settle.ts`.
+**Consequences.** Splits are not offered together with installments, repeating entries or private entries in the quick-entry sheet.

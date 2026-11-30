@@ -63,7 +63,7 @@ Pre-commit (Husky): lint-staged, typecheck, unit tests. Commit messages follow C
 
 Step-by-step: [docs/SETUP.md](docs/SETUP.md). Operations, free-tier limits and the iPhone test script: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-Cron (Phase 4) and web push VAPID keys (Phase 6) are documented in SETUP.md and will be wired in those phases.
+Recurring entries are posted by Vercel Cron (`vercel.json`, daily at 09:00 UTC) calling `/api/cron/recurring`. Set `CRON_SECRET` (at least 32 random characters, e.g. `openssl rand -hex 32`) in Vercel; Vercel sends it as a bearer token. To run it by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/recurring`. Web push VAPID keys (Phase 6) are documented in SETUP.md.
 
 ## Docs
 
