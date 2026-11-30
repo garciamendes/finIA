@@ -1,0 +1,198 @@
+{
+  "app": {
+    "name": "FinIA",
+    "tagline": "Finanças da casa, juntos.",
+    "description": "Acompanhe gastos, orçamentos e metas em conjunto."
+  },
+  "nav": {
+    "label": "Navegação principal",
+    "home": "Início",
+    "transactions": "Lançamentos",
+    "add": "Adicionar lançamento",
+    "goals": "Metas",
+    "more": "Mais",
+    "settings": "Configurações",
+    "skipToContent": "Pular para o conteúdo"
+  },
+  "common": {
+    "loading": "Carregando…",
+    "save": "Salvar",
+    "saving": "Salvando…",
+    "saved": "Salvo",
+    "cancel": "Cancelar",
+    "retry": "Tentar novamente",
+    "back": "Voltar",
+    "close": "Fechar",
+    "continue": "Continuar",
+    "delete": "Excluir",
+    "rename": "Renomear",
+    "signOut": "Sair",
+    "notNow": "Agora não",
+    "comingSoon": "Em breve"
+  },
+  "errors": {
+    "invalid_input": "Confira os campos destacados.",
+    "rate_limited": "Muitas tentativas. Tente de novo em {seconds, plural, one {# segundo} other {# segundos}}.",
+    "unauthorized": "Sua sessão expirou. Entre novamente.",
+    "invalid_code": "Código inválido. Confira o e-mail e tente de novo.",
+    "code_expired": "Esse código expirou. Peça um novo.",
+    "passkey_failed": "O Face ID / Touch ID não funcionou. Tente de novo ou use um código por e-mail.",
+    "passkey_challenge_expired": "A solicitação expirou. Tente novamente.",
+    "passkey_not_supported": "Este navegador não permite entrar com Face ID / Touch ID.",
+    "last_login_method": "Você não pode remover sua última forma de entrar.",
+    "unexpected": "Algo deu errado. Tente novamente.",
+    "offline": "Você está offline. Algumas ações ficam disponíveis quando a conexão voltar.",
+    "notFoundTitle": "Página não encontrada",
+    "notFoundDescription": "A página que você procura não existe ou foi movida.",
+    "goHome": "Ir para o início"
+  },
+  "validation": {
+    "emailInvalid": "Digite um e-mail válido.",
+    "codeInvalid": "Digite o código de 6 dígitos.",
+    "displayNameTooLong": "Use no máximo 80 caracteres.",
+    "nameRequired": "Digite um nome."
+  },
+  "login": {
+    "title": "Boas-vindas",
+    "subtitle": "Entre sem senha.",
+    "passkeyButton": "Entrar com Face ID / Touch ID",
+    "passkeyWorking": "Aguardando Face ID / Touch ID…",
+    "useEmailCode": "Usar código por e-mail",
+    "or": "ou",
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "voce@exemplo.com",
+    "sendCode": "Enviar código",
+    "sending": "Enviando…",
+    "codeTitle": "Confira seu e-mail",
+    "codeSentTo": "Enviamos um código de 6 dígitos para {email}.",
+    "codeLabel": "Código de 6 dígitos",
+    "verify": "Entrar",
+    "verifying": "Entrando…",
+    "resend": "Reenviar código",
+    "resendIn": "Reenviar em {seconds}s",
+    "codeResent": "Um novo código está a caminho.",
+    "changeEmail": "Usar outro e-mail",
+    "privacyNote": "Usamos seu e-mail apenas para enviar códigos de acesso."
+  },
+  "passkeyPrompt": {
+    "title": "Usar Face ID da próxima vez?",
+    "description": "Entre com Face ID, Touch ID ou o bloqueio de tela do aparelho em vez de esperar um código por e-mail. O código por e-mail continua disponível.",
+    "enable": "Usar Face ID / Touch ID",
+    "enabling": "Aguardando o aparelho…",
+    "success": "Pronto! Da próxima vez, é só usar Face ID / Touch ID.",
+    "unsupported": "Este navegador não consegue salvar uma passkey. Você ainda pode entrar com códigos por e-mail."
+  },
+  "home": {
+    "greeting": "Olá, {name}",
+    "greetingNoName": "Olá",
+    "emptyTitle": "Suas finanças vão aparecer aqui",
+    "emptyDescription": "Casas, contas e lançamentos chegam nas próximas atualizações. Por enquanto, configure seu perfil e o Face ID.",
+    "setupProfile": "Configurar perfil",
+    "setupPasskey": "Configurar Face ID / Touch ID"
+  },
+  "transactions": {
+    "title": "Lançamentos",
+    "emptyTitle": "Nenhum lançamento ainda",
+    "emptyDescription": "Toque em + para adicionar seu primeiro gasto ou receita em três toques."
+  },
+  "goals": {
+    "title": "Metas",
+    "emptyTitle": "Nenhuma meta ainda",
+    "emptyDescription": "Crie caixinhas para uma viagem, uma reserva de emergência ou o que você quiser."
+  },
+  "quickEntry": {
+    "comingSoon": "O lançamento rápido chega junto com contas e categorias."
+  },
+  "more": {
+    "title": "Mais",
+    "settings": "Configurações",
+    "security": "Segurança",
+    "install": "Instalar o app",
+    "styleguide": "Guia de estilo (dev)"
+  },
+  "settings": {
+    "title": "Configurações",
+    "profile": "Perfil",
+    "profileDescription": "Como você aparece para os outros membros da casa.",
+    "displayName": "Nome",
+    "displayNamePlaceholder": "Seu nome",
+    "email": "E-mail",
+    "preferences": "Preferências",
+    "language": "Idioma",
+    "languages": {
+      "en": "English",
+      "pt-BR": "Português"
+    },
+    "theme": "Tema",
+    "themes": {
+      "light": "Claro",
+      "dark": "Escuro",
+      "system": "Sistema"
+    },
+    "saved": "Configurações salvas",
+    "security": "Segurança",
+    "securityDescription": "Face ID / Touch ID e formas de entrar.",
+    "install": "Instalar o app",
+    "installDescription": "Adicione o app à tela de início."
+  },
+  "security": {
+    "title": "Segurança",
+    "passkeys": "Face ID / Touch ID (passkeys)",
+    "passkeysDescription": "Passkeys permitem entrar com o rosto, a digital ou o bloqueio de tela. Elas ficam vinculadas ao endereço deste app.",
+    "addPasskey": "Adicionar Face ID / Touch ID",
+    "noPasskeys": "Nenhuma passkey ainda. Adicione uma para entrar mais rápido.",
+    "created": "Adicionada em {date}",
+    "lastUsed": "Último uso em {date}",
+    "neverUsed": "Nunca usada",
+    "unnamed": "Passkey sem nome",
+    "nameLabel": "Nome da passkey",
+    "deleteConfirm": "Remover “{name}”? Você não poderá mais entrar com ela.",
+    "deleted": "Passkey removida",
+    "renamed": "Passkey renomeada",
+    "added": "Passkey adicionada",
+    "emailCode": "Código por e-mail",
+    "emailAlwaysAvailable": "Sempre disponível como forma reserva de entrar.",
+    "signOutDescription": "Sair deste aparelho."
+  },
+  "install": {
+    "title": "Instalar o app",
+    "description": "Instale na tela de início para usar em tela cheia, entrar com Face ID e receber notificações.",
+    "alreadyInstalled": "O app já está instalado neste aparelho.",
+    "iosTitle": "iPhone e iPad",
+    "iosStep1": "Abra esta página no Safari.",
+    "iosStep2": "Toque no botão Compartilhar.",
+    "iosStep3": "Escolha “Adicionar à Tela de Início” e toque em “Adicionar”.",
+    "androidTitle": "Android",
+    "androidStep1": "Abra esta página no Chrome.",
+    "androidStep2": "Toque em “Instalar app” no menu ou use o botão abaixo.",
+    "installButton": "Instalar agora",
+    "desktopTitle": "Computador",
+    "desktopStep1": "No Chrome ou Edge, clique no ícone de instalar na barra de endereço."
+  },
+  "offline": {
+    "title": "Você está offline",
+    "description": "Confira sua conexão. As páginas visitadas recentemente continuam disponíveis.",
+    "retry": "Tentar novamente"
+  },
+  "styleguide": {
+    "title": "Guia de estilo",
+    "description": "Tokens de design e componentes principais. Disponível apenas em desenvolvimento.",
+    "colors": "Cores",
+    "typography": "Tipografia",
+    "buttons": "Botões",
+    "badges": "Selos",
+    "inputs": "Campos",
+    "cards": "Cartões",
+    "feedback": "Feedback",
+    "money": "Valores",
+    "income": "Receita",
+    "expense": "Despesa",
+    "warning": "Atenção",
+    "sampleCardTitle": "Título do cartão",
+    "sampleCardDescription": "Cartões usam raio de 12px e a cor de superfície."
+  },
+  "metadata": {
+    "loginTitle": "Entrar",
+    "settingsTitle": "Configurações"
+  }
+}
