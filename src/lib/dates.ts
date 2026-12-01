@@ -67,3 +67,8 @@ export function monthEnd(day: string): string {
 }
 
 export const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Whole days from `from` to `to` (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((dayToDate(to).getTime() - dayToDate(from).getTime()) / 86_400_000);
+}
