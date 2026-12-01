@@ -2,7 +2,9 @@
 
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { households, profiles } from "@/db/schema";
+import { notifyInviteAccepted } from "@/features/notifications/events";
 import { asUser as runAsUser, type Tx } from "@/lib/actions/as-user";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
@@ -134,6 +136,10 @@ export async function acceptInvite(input: {
     );
     return { status: row!.status, householdId: row!.household_id };
   });
+  if (result.ok && result.data.status === "joined" && result.data.householdId) {
+    const householdId = result.data.householdId;
+    after(() => notifyInviteAccepted(householdId, user.id));
+  }
   if (result.ok && (result.data.status === "joined" || result.data.status === "already_member")) {
     if (result.data.status === "already_member" && result.data.householdId) {
       await switchHousehold({ householdId: result.data.householdId });

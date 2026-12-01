@@ -1,4 +1,4 @@
-import { ChevronRight, Download, ShieldCheck } from "lucide-react";
+import { Bell, ChevronRight, Database, Download, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/layout/page-header";
@@ -49,6 +49,13 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
             description: t("securityDescription"),
             icon: ShieldCheck,
           },
+          {
+            href: "/settings/notifications" as const,
+            title: t("notifications"),
+            description: t("notificationsDescription"),
+            icon: Bell,
+          },
+          { href: "/settings/data" as const, title: t("data"), description: t("dataDescription"), icon: Database },
           { href: "/install" as const, title: t("install"), description: t("installDescription"), icon: Download },
         ].map(({ href, title, description, icon: Icon }) => (
           <li key={href}>
