@@ -202,7 +202,8 @@
     "badgeRecurring": "Recorrente",
     "badgeInvoice": "Fatura de {month}",
     "installmentOf": "Parcela {number} de {count}",
-    "isSplit": "Dividido entre membros"
+    "isSplit": "Dividido entre membros",
+    "import": "Importar"
   },
   "goals": {
     "title": "Metas",
@@ -336,7 +337,8 @@
     "recurring": "Recorrências e próximas contas",
     "budgets": "Orçamentos",
     "splits": "Dividir e acertar contas",
-    "insights": "Análise e saúde financeira"
+    "insights": "Análise e saúde financeira",
+    "import": "Importar extrato"
   },
   "settings": {
     "title": "Configurações",
@@ -361,7 +363,11 @@
     "security": "Segurança",
     "securityDescription": "Face ID / Touch ID e formas de entrar.",
     "install": "Instalar o app",
-    "installDescription": "Adicione o app à tela de início."
+    "installDescription": "Adicione o app à tela de início.",
+    "notifications": "Notificações",
+    "notificationsDescription": "Contas, orçamentos, metas e convites neste aparelho.",
+    "data": "Exportar dados",
+    "dataDescription": "Baixe os lançamentos em CSV ou um backup completo."
   },
   "security": {
     "title": "Segurança",
@@ -875,5 +881,159 @@
     "expense": "Despesas",
     "month": "Mês",
     "categoriesTitle": "Gastos por categoria (90 dias)"
+  },
+  "import": {
+    "title": "Importar extrato",
+    "description": "Traga lançamentos do arquivo CSV ou OFX do seu banco. Você revisa tudo antes de salvar.",
+    "account": "Na conta",
+    "file": "Arquivo do extrato",
+    "chooseFile": "Escolha um arquivo CSV ou OFX",
+    "fileHint": "Até 2 MB e 2.000 linhas. O arquivo fica neste aparelho até você confirmar.",
+    "fileTooBig": "Este arquivo tem mais de 2 MB.",
+    "unreadable": "Não conseguimos ler este arquivo. Confira se é um extrato CSV ou OFX.",
+    "noRows": "Nenhum lançamento encontrado neste arquivo.",
+    "tooManyRows": "Este arquivo tem mais de {max} linhas. Divida em períodos menores.",
+    "noAccounts": "Crie uma conta antes de importar.",
+    "currencyMismatch": "Este arquivo está em {file}, mas a casa usa {household}. Os valores são importados como estão.",
+    "mappingTitle": "Confira as colunas",
+    "mappingDescription": "Tentamos adivinhar qual coluna é qual. Confira a prévia abaixo.",
+    "column": "Coluna {n}",
+    "none": "Nenhuma",
+    "hasHeader": "A primeira linha é o cabeçalho",
+    "dateColumn": "Data",
+    "dateFormat": "Formato da data",
+    "formats": {
+      "dmy": "Dia/mês/ano",
+      "mdy": "Mês/dia/ano",
+      "ymd": "Ano-mês-dia"
+    },
+    "descriptionColumn": "Descrição",
+    "amountMode": "Valores",
+    "amountSingle": "Uma coluna (negativo = saída)",
+    "amountSplit": "Colunas separadas de débito e crédito",
+    "amountColumn": "Valor",
+    "debitColumn": "Débito (saída)",
+    "creditColumn": "Crédito (entrada)",
+    "invert": "Inverter sinais",
+    "invertHint": "Para faturas de cartão que mostram as compras como valores positivos.",
+    "readLines": "{count, plural, =0 {Nenhuma linha lida ainda} one {# linha lida} other {# linhas lidas}}",
+    "skippedLines": "{count, plural, one {# linha ignorada} other {# linhas ignoradas}} (linha {lines}).",
+    "continue": "Continuar",
+    "back": "Voltar",
+    "reviewTitle": "Revisão",
+    "reviewSummary": "{new} novos · {possible} possíveis duplicados · {exact} já importados",
+    "invalidCount": "{count, plural, one {# linha não pôde ser lida} other {# linhas não puderam ser lidas}}.",
+    "selectAll": "Selecionar todos",
+    "noDescription": "Sem descrição",
+    "alreadyImported": "Já importado",
+    "possibleDuplicate": "Possível duplicado",
+    "categoryFor": "Categoria de {description}",
+    "noCategory": "Sem categoria",
+    "source": {
+      "learned": "Aprendida",
+      "history": "Do seu histórico",
+      "keyword": "Sugerida"
+    },
+    "showMore": "Mostrar mais {count}",
+    "importCount": "{count, plural, =0 {Importar} one {Importar # lançamento} other {Importar # lançamentos}}",
+    "imported": "{count, plural, one {# lançamento importado} other {# lançamentos importados}}",
+    "doneTitle": "{count, plural, one {# lançamento importado} other {# lançamentos importados}}",
+    "doneSkipped": "{count, plural, one {# linha já estava na conta e foi ignorada.} other {# linhas já estavam na conta e foram ignoradas.}}",
+    "seeEntries": "Ver lançamentos",
+    "undo": "Desfazer importação",
+    "undone": "{count, plural, one {# lançamento removido} other {# lançamentos removidos}}",
+    "historyTitle": "Importações recentes",
+    "noHistory": "Nenhuma importação ainda.",
+    "historyLine": "{account} · {count, plural, one {# lançamento} other {# lançamentos}} · {date} · {who}",
+    "undoneBadge": "Desfeita"
+  },
+  "export": {
+    "title": "Exportar dados",
+    "description": "Baixe o que está em {household}.",
+    "csvTitle": "Lançamentos (CSV)",
+    "csvDescription": "Abre no Excel, Numbers ou Planilhas Google. Lançamentos privados de outros membros não entram.",
+    "period": "Período",
+    "periods": {
+      "all": "Tudo",
+      "year": "Este ano",
+      "12m": "Últimos 12 meses",
+      "custom": "Personalizado"
+    },
+    "from": "De",
+    "to": "Até",
+    "downloadCsv": "Baixar CSV",
+    "backupTitle": "Backup completo (JSON)",
+    "backupDescription": "Todas as contas, categorias, lançamentos, recorrências, orçamentos e metas, para guardar. As imagens dos comprovantes não entram.",
+    "backupOwnersOnly": "Só os donos podem baixar o backup completo.",
+    "downloadBackup": "Baixar backup",
+    "fileTransactions": "lancamentos",
+    "columns": {
+      "date": "Data",
+      "type": "Tipo",
+      "amount": "Valor",
+      "currency": "Moeda",
+      "account": "Conta",
+      "toAccount": "Conta de destino",
+      "category": "Categoria",
+      "description": "Descrição",
+      "notes": "Observações",
+      "tags": "Etiquetas",
+      "author": "Lançado por",
+      "installment": "Parcela"
+    },
+    "types": {
+      "expense": "Despesa",
+      "income": "Receita",
+      "transfer": "Transferência"
+    }
+  },
+  "notifications": {
+    "title": "Notificações",
+    "description": "Receba avisos sobre contas, orçamentos e metas.",
+    "deviceTitle": "Este aparelho",
+    "checking": "Verificando…",
+    "notConfigured": "As notificações ainda não foram configuradas neste servidor.",
+    "needsInstall": "No iPhone e no iPad, as notificações funcionam depois que você adiciona o FinIA à Tela de Início (iOS 16.4 ou mais recente).",
+    "howToInstall": "Como instalar",
+    "unsupported": "Este navegador não tem suporte a notificações.",
+    "blocked": "As notificações estão bloqueadas para este site. Libere nas configurações do navegador ou do sistema e volte aqui.",
+    "onThisDevice": "Ativadas neste aparelho.",
+    "offThisDevice": "Desativadas neste aparelho.",
+    "turnOn": "Ativar notificações",
+    "turnOff": "Desativar neste aparelho",
+    "sendTest": "Enviar um teste",
+    "enabled": "Notificações ativadas",
+    "disabled": "Notificações desativadas neste aparelho",
+    "denied": "A permissão não foi concedida.",
+    "enableFailed": "Não foi possível ativar as notificações. Tente de novo.",
+    "testSent": "Teste enviado. Deve chegar em alguns segundos.",
+    "kindsTitle": "O que avisar",
+    "kindsDescription": "Vale para todos os seus aparelhos.",
+    "kinds": {
+      "bills": "Contas a vencer",
+      "budgets": "Alertas de orçamento",
+      "goals": "Marcos das metas",
+      "invites": "Novos membros"
+    },
+    "kindHints": {
+      "bills": "Na véspera do vencimento de uma conta ou fatura.",
+      "budgets": "Quando uma categoria chega a 80% ou 100% do orçamento.",
+      "goals": "Quando uma meta chega à metade ou é concluída.",
+      "invites": "Quando alguém entra por um convite (donos)."
+    }
+  },
+  "push": {
+    "budgetWarningTitle": "{category} está perto do orçamento",
+    "budgetOverTitle": "{category} passou do orçamento",
+    "budgetBody": "{percent}% do orçamento do mês usado.",
+    "inviteTitle": "{name} entrou",
+    "inviteBody": "Agora faz parte de {household}.",
+    "goalHalfTitle": "“{goal}” chegou na metade",
+    "goalHalfBody": "{percent}% guardado. Continue assim!",
+    "goalDoneTitle": "“{goal}” foi concluída!",
+    "goalDoneBody": "O valor da meta foi alcançado.",
+    "billsTitle": "{count, plural, one {# conta vence amanhã} other {# contas vencem amanhã}} · {amount}",
+    "testTitle": "As notificações estão funcionando",
+    "testBody": "Você vai receber avisos como este neste aparelho."
   }
 }
