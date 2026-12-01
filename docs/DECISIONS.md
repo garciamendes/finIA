@@ -139,3 +139,19 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 
 **Decision.** A split expense keeps its payer (`paid_by`) and one share per member in `transaction_splits`; a deferred constraint trigger checks that there are at least two shares and that they add up to the amount. The server recomputes shares from the mode (equal, percentage, fixed) so rounding is consistent. Settling up is a `settlements` row (who paid whom, how much), not a transfer between accounts, because members often pay each other outside the app's accounts. Balances and the simplified "who owes whom" list are computed in `src/features/splits/settle.ts`.
 **Consequences.** Splits are not offered together with installments, repeating entries or private entries in the quick-entry sheet.
+
+## ADR-025 Goals are tracked contributions, not accounts
+
+**Context.** Households want savings pots ("caixinhas") without moving money between banks inside the app.
+**Decision.** A goal (`goals`) has a target, an optional deadline and an optional linked savings account for reference. Progress is the sum of `goal_contributions` (positive to add, negative to withdraw); the money itself stays in the household's accounts, so goals never change balances. Triggers set the author and dates, block withdrawals beyond what the goal holds, block contributions to archived goals, and recompute `completed_at` whenever the saved amount changes. Owners manage goals (`goals.manage`); owners and members contribute (`goals.contribute`), and members can only remove their own contributions.
+**Consequences.** Totals per member come for free from the contributions. A goal linked to an account does not check that the account really holds the money.
+
+## ADR-026 Insights are computed per request from daily flows
+
+**Decision.** `public.daily_flows` (SECURITY DEFINER, members only, at most 800 days) returns per-day income and expense, split into scheduled (recurring or installment) and variable, counting private entries as amounts only. `loadInsights` combines it with balances, rules, budgets, card limits and goals, and the pure functions in `src/features/insights` compute the score, forecast and action plan (`docs/SCORING.md`). The result is cached per request with React `cache`, so the dashboard and its children share one load. Nothing is stored.
+**Consequences.** Numbers are always current and easy to test; the cost is a few queries per dashboard view, fine at household scale. Wording lives in the message files; the engine returns only numbers and kinds.
+
+## ADR-027 Charts are plain SVG with checked colors
+
+**Decision.** The forecast line (with an 80% band) and the income-vs-expense columns are small client components that draw SVG by hand: one y-axis, recessive grid, 2px lines, columns at most 24px with rounded tops, a tap/hover readout and a table view in `<details>`. Income and expense use green and violet (`--chart-income`, `--chart-expense`), chosen per theme and checked for color-vision deficiency and contrast with a palette validator; red/green failed that check. Category spending uses ranked bars in the brand color.
+**Consequences.** No chart dependency in the bundle; new chart types need hand-written code.

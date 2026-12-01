@@ -2,7 +2,7 @@
 
 Household finance management for couples and families: a mobile-first PWA (installable on iOS and Android) built with Next.js, Supabase and Drizzle. UI in English and Brazilian Portuguese.
 
-> Status: **Phase 1 (foundation)**. Passwordless login (6-digit email code), Face ID / Touch ID passkeys, profile and preferences, PWA shell. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+> Status: **Phase 5 (intelligence)**. Passwordless login and passkeys, shared households with roles, accounts, quick entry, cards and installments, recurring bills, budgets, splits, savings goals, a health score, a balance forecast and an action plan. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
 ## Stack
 
@@ -69,5 +69,6 @@ Recurring entries are posted by Vercel Cron (`vercel.json`, daily at 09:00 UTC) 
 
 - [docs/PLAN.md](docs/PLAN.md): architecture and phases
 - [docs/DECISIONS.md](docs/DECISIONS.md): decision records
+- [docs/SCORING.md](docs/SCORING.md): health score, forecast and action plan rules
 - [docs/SETUP.md](docs/SETUP.md): external services checklist
 - [docs/OPERATIONS.md](docs/OPERATIONS.md): operations, passkey notes, manual tests
