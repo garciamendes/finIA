@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft, CloudOff, Paperclip } from "lucide-react";
+import { ArrowRightLeft, CloudOff, Lock, Paperclip, Repeat, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { ColorIcon } from "@/components/ui/color-dot";
 import { categoryIcon } from "@/features/categories/icons";
@@ -70,7 +70,21 @@ export function TransactionRow({ item, currency }: { item: TransactionListItem; 
             ) : null}
           </span>
         </span>
-        <SignedAmount type={item.type} amountMinor={item.amountMinor} currency={currency} />
+        <span className="flex flex-col items-end gap-0.5">
+          <SignedAmount type={item.type} amountMinor={item.amountMinor} currency={currency} />
+          {item.isPrivate || item.split || item.installment || item.recurring ? (
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              {item.installment ? (
+                <span className="tabular-nums" aria-label={t("installmentOf", item.installment)}>
+                  {item.installment.number}/{item.installment.count}
+                </span>
+              ) : null}
+              {item.recurring ? <Repeat className="size-3.5" aria-label={t("badgeRecurring")} /> : null}
+              {item.split ? <Users className="size-3.5" aria-label={t("isSplit")} /> : null}
+              {item.isPrivate ? <Lock className="size-3.5" aria-label={t("badgePrivate")} /> : null}
+            </span>
+          ) : null}
+        </span>
       </Link>
     </li>
   );

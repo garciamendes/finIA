@@ -15,6 +15,9 @@ import { minorToInput, parseAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { deleteTransaction, restoreTransaction, updateTransaction } from "../actions";
 import type { TransactionDetail } from "../queries";
+import { Switch } from "@/components/ui/switch";
+import { initialSplitState, SplitEditor, splitFromState } from "@/features/splits/components/split-editor";
+import { useBudgetAlertToast } from "./budget-alert";
 import { useQuickEntry } from "./quick-entry/quick-entry-provider";
 
 type Option = { id: string; name: string };
@@ -27,6 +30,8 @@ export function TransactionEditor({
   tagSuggestions,
   currency,
   canEdit,
+  members,
+  userId,
 }: {
   transaction: TransactionDetail;
   accounts: Option[];
@@ -34,6 +39,8 @@ export function TransactionEditor({
   tagSuggestions: string[];
   currency: string;
   canEdit: boolean;
+  members: Option[];
+  userId: string;
 }) {
   const t = useTranslations("transactions");
   const tq = useTranslations("quickEntry");
@@ -54,20 +61,29 @@ export function TransactionEditor({
   const [description, setDescription] = useState(transaction.description ?? "");
   const [notes, setNotes] = useState(transaction.notes ?? "");
   const [tagsText, setTagsText] = useState(transaction.tags.join(", "));
+  const [isPrivate, setIsPrivate] = useState(transaction.isPrivate);
+  const [paidBy, setPaidBy] = useState(transaction.paidBy ?? transaction.createdBy ?? "");
+  const [splitState, setSplitState] = useState(() =>
+    initialSplitState(transaction.splitMode, transaction.splits, transaction.amountMinor, currency, locale),
+  );
+  const showBudgetAlert = useBudgetAlertToast();
   const amountMinor = parseAmount(amount, currency);
+  const isAuthor = transaction.createdBy === userId;
+  const canSplit = type === "expense" && !isPrivate && members.length > 1;
+  const split = canSplit ? splitFromState(splitState, amountMinor ?? 0, currency) : { split: null, error: null };
   const deleted = transaction.deletedAt !== null;
   const kindCategories = type === "transfer" ? [] : categories.filter((c) => c.kind === type);
   const parents = kindCategories.filter((c) => !c.parentId);
 
   async function run<T>(
     action: () => Promise<{ ok: true; data: T } | { ok: false; error: Parameters<typeof errorMessage>[0] }>,
-    onOk: () => void,
+    onOk: (data: T) => void,
   ) {
     setSaving(true);
     try {
       const result = await action();
       if (!result.ok) toast.error(errorMessage(result.error));
-      else onOk();
+      else onOk(result.data);
     } catch {
       toast.error(tErrors("offline"));
     } finally {
@@ -117,7 +133,7 @@ export function TransactionEditor({
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (amountMinor === null || amountMinor <= 0) return;
+        if (amountMinor === null || amountMinor <= 0 || split.error) return;
         void run(
           () =>
             updateTransaction({
@@ -134,8 +150,12 @@ export function TransactionEditor({
                 .split(",")
                 .map((s) => s.trim())
                 .filter(Boolean),
+              isPrivate: type !== "transfer" && isPrivate,
+              paidBy: paidBy || null,
+              split: split.split,
             }),
-          () => {
+          (data) => {
+            showBudgetAlert(data?.budgetAlert);
             toast.success(t("saved"));
             router.refresh();
           },
@@ -277,10 +297,48 @@ export function TransactionEditor({
             className="min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
           />
         </div>
+        {type !== "transfer" ? (
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col">
+              <Label htmlFor="tx-private">{tq("private")}</Label>
+              <span id="tx-private-hint" className="text-xs text-muted-foreground">
+                {isAuthor ? tq("privateHint") : t("privateAuthorOnly")}
+              </span>
+            </div>
+            <Switch
+              id="tx-private"
+              checked={isPrivate}
+              onCheckedChange={setIsPrivate}
+              disabled={!isAuthor}
+              aria-describedby="tx-private-hint"
+            />
+          </div>
+        ) : null}
+        {members.length > 1 && type === "expense" ? (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="tx-paid-by">{t("paidBy")}</Label>
+            <NativeSelect id="tx-paid-by" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        ) : null}
+        {canSplit ? (
+          <SplitEditor
+            state={splitState}
+            onChange={setSplitState}
+            members={members}
+            amountMinor={amountMinor ?? 0}
+            currency={currency}
+          />
+        ) : null}
       </fieldset>
       {canEdit ? (
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={saving || amountMinor === null || amountMinor <= 0}>
+          <Button type="submit" disabled={saving || amountMinor === null || amountMinor <= 0 || split.error !== null}>
             {saving ? <Loader2 className="animate-spin" aria-hidden /> : null}
             {saving ? tc("saving") : tc("save")}
           </Button>

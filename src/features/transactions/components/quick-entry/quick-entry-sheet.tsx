@@ -8,14 +8,18 @@ import { Button } from "@/components/ui/button";
 import { ColorIcon } from "@/components/ui/color-dot";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { categoryIcon } from "@/features/categories/icons";
 import { useRouter } from "@/i18n/navigation";
 import { todayIn } from "@/lib/dates";
 import { formatMoney, keypadToMinor, pressKeypad } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { createTransaction, deleteTransaction } from "../../actions";
+import { MAX_INSTALLMENTS } from "@/features/cards/installments";
+import { createTransaction, undoQuickEntry } from "../../actions";
+import { useBudgetAlertToast } from "../budget-alert";
 import { enqueue, isNetworkError, removePending, type PendingTransaction } from "../../offline-queue";
 import type { TransactionInput } from "../../schemas";
 import { Keypad } from "./keypad";
@@ -23,6 +27,7 @@ import type { QuickEntryCategory, QuickEntryData } from "./types";
 
 type Ready = Extract<QuickEntryData, { state: "ready" }>;
 type EntryType = "expense" | "income" | "transfer";
+type Repeat = "" | "weekly" | "monthly" | "yearly";
 
 export function QuickEntrySheet({
   open,
@@ -76,6 +81,11 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
   const [description, setDescription] = useState("");
   const [notes, setNotes] = useState("");
   const [tagsText, setTagsText] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [repeat, setRepeat] = useState<Repeat>("");
+  const [installments, setInstallments] = useState(1);
+  const [splitEqually, setSplitEqually] = useState(false);
+  const showBudgetAlert = useBudgetAlertToast();
   const [step, setStep] = useState<"amount" | "pick">("amount");
   const [saving, setSaving] = useState(false);
 
@@ -84,6 +94,11 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
   const canTransfer = data.accounts.length >= 2;
   const grid = useMemo(() => (type === "transfer" ? [] : sortForGrid(data.categories, type)), [data.categories, type]);
   const account = data.accounts.find((a) => a.id === accountId);
+  // Options that do not apply to the current choices are hidden and ignored.
+  const canPrivate = type !== "transfer";
+  const canInstall = type === "expense" && account?.type === "credit_card" && !repeat;
+  const canSplit = type === "expense" && data.members.length > 1 && !isPrivate && !repeat && installments <= 1;
+  const effectiveInstallments = canInstall ? installments : 1;
 
   if (data.accounts.length === 0) {
     return (
@@ -124,6 +139,13 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         .map((s) => s.trim())
         .filter(Boolean)
         .slice(0, 10),
+      isPrivate: canPrivate && isPrivate,
+      repeat: repeat || null,
+      installments: effectiveInstallments,
+      split:
+        canSplit && splitEqually
+          ? { mode: "equal", members: data.members.map((m) => ({ userId: m.id, value: 0 })) }
+          : null,
     };
     const pending: Omit<PendingTransaction, "queuedAt"> = {
       ...entry,
@@ -147,13 +169,18 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
 
     // Optimistic: confirm right away, report a failure if the server disagrees.
     const request = createTransaction(entry);
-    const toastId = toast.success(t("saved", { amount: amountLabel }), {
+    const savedLabel = repeat
+      ? t("savedRepeating", { amount: amountLabel })
+      : effectiveInstallments > 1
+        ? t("savedInstallments", { count: effectiveInstallments, amount: amountLabel })
+        : t("saved", { amount: amountLabel });
+    const toastId = toast.success(savedLabel, {
       action: {
         label: t("undo"),
         onClick: async () => {
           const created = await request.catch(() => null);
           if (!created?.ok) return;
-          const undone = await deleteTransaction({ id: entry.id });
+          const undone = await undoQuickEntry({ id: entry.id, kind: created.data.kind });
           if (undone.ok) {
             toast(t("undone"));
             router.refresh();
@@ -168,6 +195,7 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         toast.error(errorMessage(result.error, result.retryAfterSeconds));
         return;
       }
+      showBudgetAlert(result.data.budgetAlert);
       router.refresh();
     } catch (error) {
       toast.dismiss(toastId);
@@ -366,6 +394,54 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
               className="min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             />
           </div>
+          {canPrivate ? (
+            <SwitchRow
+              id="qe-private"
+              label={t("private")}
+              hint={t("privateHint")}
+              checked={isPrivate}
+              onChange={setIsPrivate}
+            />
+          ) : null}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="qe-repeat">{t("repeat")}</Label>
+            <NativeSelect id="qe-repeat" value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}>
+              <option value="">{t("repeatNone")}</option>
+              <option value="weekly">{t("repeatWeekly")}</option>
+              <option value="monthly">{t("repeatMonthly")}</option>
+              <option value="yearly">{t("repeatYearly")}</option>
+            </NativeSelect>
+          </div>
+          {canInstall ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="qe-installments">{t("installments")}</Label>
+              <NativeSelect
+                id="qe-installments"
+                value={String(installments)}
+                onChange={(e) => setInstallments(Number(e.target.value))}
+              >
+                {Array.from({ length: MAX_INSTALLMENTS }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1
+                      ? t("installmentsNone")
+                      : t("installmentsOption", {
+                          count: n,
+                          amount: formatMoney(Math.floor(amountMinor / n), data.currency, locale),
+                        })}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          ) : null}
+          {canSplit ? (
+            <SwitchRow
+              id="qe-split"
+              label={t("splitEqually")}
+              hint={t("splitEquallyHint", { count: data.members.length })}
+              checked={splitEqually}
+              onChange={setSplitEqually}
+            />
+          ) : null}
           <p className="text-xs text-muted-foreground">{t("attachmentsHint")}</p>
         </div>
       ) : null}
@@ -375,5 +451,31 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         {type === "transfer" ? t("nextDestination") : t("nextCategory")}
       </Button>
     </form>
+  );
+}
+
+function SwitchRow({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col">
+        <Label htmlFor={id}>{label}</Label>
+        <span id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </span>
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} aria-describedby={`${id}-hint`} />
+    </div>
   );
 }

@@ -2,10 +2,12 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/layout/page-header";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { listAccounts, usableAccounts } from "@/features/accounts/queries";
 import { listCategories } from "@/features/categories/queries";
+import { memberOptions } from "@/features/households/members";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { AttachmentList } from "@/features/transactions/components/attachment-list";
 import { SignedAmount } from "@/features/transactions/components/transaction-row";
@@ -15,7 +17,10 @@ import { getTransaction, listTags } from "@/features/transactions/queries";
 import { Link, redirect } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/session";
+import { dayToDate } from "@/lib/dates";
+import { currencyDigits } from "@/lib/money";
 import { can } from "@/lib/permissions/capabilities";
+import { cn } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,10 +43,11 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
   const household = all.find((h) => h.id === transaction.householdId);
   if (!household) return redirect({ href: "/transactions", locale });
 
-  const [accounts, categories, tags] = await Promise.all([
+  const [accounts, categories, tags, members] = await Promise.all([
     listAccounts(user.claims, household.id),
     listCategories(user.claims, household.id),
     listTags(user.claims, household.id),
+    memberOptions(user, household.id),
   ]);
   const canEdit =
     can(household.role, "transactions.edit_any") ||
@@ -73,6 +79,40 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
           currency={household.currency}
           className="text-[40px] leading-none"
         />
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          {transaction.isPrivate ? <Badge variant="outline">{t("badgePrivate")}</Badge> : null}
+          {transaction.installment ? (
+            <Badge variant="outline">
+              {t("badgeInstallment", {
+                number: transaction.installment.number,
+                count: transaction.installment.count,
+                total: format.number(transaction.installment.totalMinor / 10 ** currencyDigits(household.currency), {
+                  style: "currency",
+                  currency: household.currency,
+                }),
+              })}
+            </Badge>
+          ) : null}
+          {transaction.recurringRuleId ? (
+            <Link className={cn(badgeVariants(), "min-h-8")} href={`/recurring/${transaction.recurringRuleId}`}>
+              {t("badgeRecurring")}
+            </Link>
+          ) : null}
+          {transaction.invoiceMonth ? (
+            <Link
+              className={cn(badgeVariants(), "min-h-8")}
+              href={`/accounts/${transaction.toAccountId && !transaction.categoryId && transaction.type === "transfer" ? transaction.toAccountId : transaction.accountId}/invoices?month=${transaction.invoiceMonth.slice(0, 7)}`}
+            >
+              {t("badgeInvoice", {
+                month: format.dateTime(dayToDate(transaction.invoiceMonth), {
+                  month: "short",
+                  year: "numeric",
+                  timeZone: "UTC",
+                }),
+              })}
+            </Link>
+          ) : null}
+        </div>
       </div>
       <Card>
         <CardContent>
@@ -89,6 +129,8 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
             tagSuggestions={tags.map((g) => g.name)}
             currency={household.currency}
             canEdit={canEdit}
+            members={members}
+            userId={user.id}
           />
         </CardContent>
       </Card>

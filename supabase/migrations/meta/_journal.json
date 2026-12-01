@@ -43,6 +43,20 @@
       "when": 1796062090538,
       "tag": "20261130180810_core_finance_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796068174434,
+      "tag": "20261130194934_money_logic",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796068176147,
+      "tag": "20261130194936_money_logic_rls",
+      "breakpoints": true
     }
   ]
 }

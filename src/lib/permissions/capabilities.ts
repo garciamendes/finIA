@@ -39,6 +39,8 @@ export const CAPABILITIES = {
   "transactions.create": ["owner", "member"],
   "transactions.edit_own": ["owner", "member"],
   "transactions.edit_any": ["owner"],
+  "recurring.manage": ["owner", "member"],
+  "settlements.record": ["owner", "member"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Action = keyof typeof CAPABILITIES;

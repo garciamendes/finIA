@@ -99,8 +99,19 @@ async function AccountList({
                 ) : null}
               </span>
             </span>
-            <span className={cn("font-semibold whitespace-nowrap tabular-nums", a.balanceMinor < 0 && "text-expense")}>
-              {formatMoney(a.balanceMinor, currency, locale)}
+            <span className="flex flex-col items-end">
+              <span
+                className={cn("font-semibold whitespace-nowrap tabular-nums", a.balanceMinor < 0 && "text-expense")}
+              >
+                {formatMoney(a.balanceMinor, currency, locale)}
+              </span>
+              {a.creditCard?.limitMinor ? (
+                <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                  {t("available", {
+                    amount: formatMoney(a.creditCard.limitMinor + Math.min(0, a.committedMinor), currency, locale),
+                  })}
+                </span>
+              ) : null}
             </span>
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           </Link>

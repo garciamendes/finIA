@@ -1,8 +1,43 @@
-import { Home, Menu, PiggyBank, ReceiptText, Settings, Shapes, Users, Wallet, type LucideIcon } from "lucide-react";
+import {
+  Gauge,
+  HandCoins,
+  Home,
+  Menu,
+  PiggyBank,
+  ReceiptText,
+  Repeat,
+  Settings,
+  Shapes,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
 export type NavItem = {
-  href: "/" | "/transactions" | "/goals" | "/more" | "/settings" | "/household" | "/accounts" | "/categories";
-  labelKey: "home" | "transactions" | "goals" | "more" | "settings" | "household" | "accounts" | "categories";
+  href:
+    | "/"
+    | "/transactions"
+    | "/goals"
+    | "/more"
+    | "/settings"
+    | "/household"
+    | "/accounts"
+    | "/categories"
+    | "/recurring"
+    | "/budgets"
+    | "/splits";
+  labelKey:
+    | "home"
+    | "transactions"
+    | "goals"
+    | "more"
+    | "settings"
+    | "household"
+    | "accounts"
+    | "categories"
+    | "recurring"
+    | "budgets"
+    | "splits";
   icon: LucideIcon;
 };
 
@@ -15,6 +50,9 @@ export const PRIMARY_NAV: NavItem[] = [
 
 export const SIDEBAR_EXTRA: NavItem[] = [
   { href: "/accounts", labelKey: "accounts", icon: Wallet },
+  { href: "/budgets", labelKey: "budgets", icon: Gauge },
+  { href: "/recurring", labelKey: "recurring", icon: Repeat },
+  { href: "/splits", labelKey: "splits", icon: HandCoins },
   { href: "/categories", labelKey: "categories", icon: Shapes },
   { href: "/household", labelKey: "household", icon: Users },
   { href: "/settings", labelKey: "settings", icon: Settings },

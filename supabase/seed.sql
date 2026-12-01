@@ -165,3 +165,71 @@ FROM public.transactions t
 JOIN public.tags g ON g.household_id = t.household_id AND g.name = 'casa'
 WHERE t.household_id = 'b0000000-0000-4000-8000-000000000001' AND t.description IN ('Aluguel', 'Conta de luz', 'Internet fibra')
 ON CONFLICT DO NOTHING;
+
+-- Money logic demo data (Phase 4) ----------------------------------------------
+-- Ids are fixed so the seed can run twice. Every write is one statement: split
+-- totals are checked at the end of each statement.
+
+-- A TV bought 40 days ago on the card, in 6 installments.
+INSERT INTO public.installment_plans (id, household_id, account_id, total_minor, installments, first_on, description, created_by)
+VALUES ('e0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000003',
+        360000, 6, current_date - 40, 'TV da sala', 'a0000000-0000-4000-8000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.transactions (household_id, type, amount_minor, account_id, category_id, occurred_on, description, created_by,
+                                 installment_plan_id, installment_number)
+SELECT 'b0000000-0000-4000-8000-000000000001', 'expense', 60000, 'd0000000-0000-4000-8000-000000000003',
+       (SELECT id FROM public.categories WHERE household_id = 'b0000000-0000-4000-8000-000000000001' AND name = 'Compras' AND parent_id IS NULL),
+       (current_date - 40 + make_interval(months => n - 1))::date, 'TV da sala', 'a0000000-0000-4000-8000-000000000001',
+       'e0000000-0000-4000-8000-000000000001', n
+FROM generate_series(1, 6) AS n
+WHERE NOT EXISTS (SELECT 1 FROM public.transactions WHERE installment_plan_id = 'e0000000-0000-4000-8000-000000000001');
+
+-- Recurring entries that start in the coming days (the cron posts them).
+INSERT INTO public.recurring_rules (id, household_id, type, amount_minor, account_id, category_id, description, frequency, start_on, created_by)
+SELECT v.id, 'b0000000-0000-4000-8000-000000000001', 'expense', v.amount,
+       (SELECT id FROM public.accounts WHERE household_id = 'b0000000-0000-4000-8000-000000000001' AND name = 'Conta principal'),
+       (SELECT id FROM public.categories WHERE household_id = 'b0000000-0000-4000-8000-000000000001' AND name = v.category),
+       v.description, 'monthly', current_date + v.days, 'a0000000-0000-4000-8000-000000000001'
+FROM (VALUES
+  ('e1000000-0000-4000-8000-000000000001'::uuid, 280000, 'Aluguel', 'Aluguel', 8),
+  ('e1000000-0000-4000-8000-000000000002'::uuid, 12990, 'Saúde', 'Academia', 3)
+) AS v(id, amount, category, description, days)
+ON CONFLICT (id) DO NOTHING;
+
+-- Budgets from this month on: groceries near the limit, restaurants over it.
+INSERT INTO public.budgets (household_id, category_id, month, amount_minor, updated_by)
+SELECT 'b0000000-0000-4000-8000-000000000001', c.id, date_trunc('month', current_date)::date, v.amount,
+       'a0000000-0000-4000-8000-000000000001'
+FROM (VALUES ('Mercado', 90000), ('Restaurantes', 15000), ('Lazer', 30000)) AS v(category, amount)
+JOIN public.categories c ON c.household_id = 'b0000000-0000-4000-8000-000000000001' AND c.name = v.category AND c.parent_id IS NULL
+ON CONFLICT DO NOTHING;
+
+-- A dinner Bruno paid, split equally with Ana, and a partial settle-up.
+WITH t AS (
+  INSERT INTO public.transactions (id, household_id, type, amount_minor, account_id, category_id, occurred_on, description,
+                                   created_by, paid_by, split_mode)
+  SELECT 'e2000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'expense', 24000,
+         'd0000000-0000-4000-8000-000000000003',
+         (SELECT id FROM public.categories WHERE household_id = 'b0000000-0000-4000-8000-000000000001' AND name = 'Restaurantes' AND parent_id IS NULL),
+         current_date - 3, 'Jantar de aniversário', 'a0000000-0000-4000-8000-000000000002',
+         'a0000000-0000-4000-8000-000000000002', 'equal'
+  WHERE NOT EXISTS (SELECT 1 FROM public.transactions WHERE id = 'e2000000-0000-4000-8000-000000000001')
+  RETURNING id, household_id
+)
+INSERT INTO public.transaction_splits (transaction_id, household_id, user_id, share_minor)
+SELECT t.id, t.household_id, u.id, 12000
+FROM t CROSS JOIN (VALUES ('a0000000-0000-4000-8000-000000000001'::uuid), ('a0000000-0000-4000-8000-000000000002'::uuid)) AS u(id);
+
+INSERT INTO public.settlements (id, household_id, from_user_id, to_user_id, amount_minor, settled_on, note, created_by)
+VALUES ('e3000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001',
+        'a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 5000, current_date - 1, 'Pix',
+        'a0000000-0000-4000-8000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+-- A private purchase by Bruno: Ana sees only its amount inside totals.
+INSERT INTO public.transactions (id, household_id, type, amount_minor, account_id, category_id, occurred_on, description, created_by, is_private)
+SELECT 'e2000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000001', 'expense', 15000,
+       'd0000000-0000-4000-8000-000000000003',
+       (SELECT id FROM public.categories WHERE household_id = 'b0000000-0000-4000-8000-000000000001' AND name = 'Presentes e doações' AND parent_id IS NULL),
+       current_date - 5, 'Presente surpresa', 'a0000000-0000-4000-8000-000000000002', true
+WHERE NOT EXISTS (SELECT 1 FROM public.transactions WHERE id = 'e2000000-0000-4000-8000-000000000002');

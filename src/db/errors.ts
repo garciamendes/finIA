@@ -29,6 +29,8 @@ export function dbErrorCode(error: unknown): ActionErrorCode {
     case "not_a_credit_card":
     case "account_archived":
     case "category_archived":
+    case "invalid_member":
+    case "invalid_split":
       return "invalid_input";
   }
   if (code === "42501") return "forbidden"; // insufficient_privilege / RLS

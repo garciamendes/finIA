@@ -42,6 +42,11 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
           </Button>
         }
       />
+      {account.creditCard ? (
+        <Button asChild variant="outline" className="self-start">
+          <Link href={`/accounts/${account.id}/invoices`}>{t("viewInvoices")}</Link>
+        </Button>
+      ) : null}
       {canManage ? (
         <Card>
           <CardContent>

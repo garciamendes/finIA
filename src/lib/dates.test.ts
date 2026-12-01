@@ -13,3 +13,16 @@ describe("dates", () => {
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
   });
 });
+
+describe("month helpers", () => {
+  it("adds months with clamping", async () => {
+    const { addMonths, monthEnd, monthStart, daysInMonth } = await import("./dates");
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2024-01-31", 1)).toBe("2024-02-29");
+    expect(addMonths("2026-12-15", 1)).toBe("2027-01-15");
+    expect(addMonths("2026-01-15", -1)).toBe("2025-12-15");
+    expect(monthStart("2026-11-30")).toBe("2026-11-01");
+    expect(monthEnd("2026-02-10")).toBe("2026-02-28");
+    expect(daysInMonth(2028, 2)).toBe(29);
+  });
+});
