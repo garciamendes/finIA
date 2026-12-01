@@ -18,7 +18,8 @@
     "categories": "Categorias",
     "recurring": "Recorrências",
     "budgets": "Orçamentos",
-    "splits": "Dividir e acertar"
+    "splits": "Dividir e acertar",
+    "insights": "Análise"
   },
   "common": {
     "loading": "Carregando…",
@@ -115,7 +116,14 @@
     "seeAll": "Ver tudo",
     "upcoming": "Vence nos próximos 7 dias",
     "budgetWarningTitle": "{count, plural, one {Um orçamento precisa de atenção} other {# orçamentos precisam de atenção}}",
-    "budgetWarningItem": "{category} {percent}%"
+    "budgetWarningItem": "{category} {percent}%",
+    "forecastTitle": "Previsão",
+    "forecastEndOfMonth": "Previsto para o fim do mês: {amount}",
+    "goals": "Metas",
+    "budgetsTitle": "Orçamentos do mês",
+    "budgetLine": "{spent} de {budget}",
+    "spendingTitle": "Gastos por categoria (90 dias)",
+    "monthsTitle": "Receitas x despesas"
   },
   "transactions": {
     "title": "Lançamentos",
@@ -199,7 +207,73 @@
   "goals": {
     "title": "Metas",
     "emptyTitle": "Nenhuma meta ainda",
-    "emptyDescription": "Crie caixinhas para uma viagem, uma reserva de emergência ou o que você quiser."
+    "emptyDescription": "Crie caixinhas para uma viagem, uma reserva de emergência ou o que você quiser.",
+    "new": "Nova meta",
+    "newTitle": "Nova meta",
+    "newDescription": "O dinheiro continua nas suas contas. A meta acompanha o que você separou para ela.",
+    "detailTitle": "Meta",
+    "totalSaved": "{amount} guardados nas metas",
+    "emptyMember": "Só os donos criam metas. Peça a um deles para criar a primeira.",
+    "archivedCount": "{count, plural, one {# meta arquivada} other {# metas arquivadas}}",
+    "name": "Nome",
+    "namePlaceholder": "ex.: Viagem para Lisboa",
+    "target": "Valor da meta",
+    "targetDate": "Data alvo",
+    "targetDateHint": "Opcional. Usada para sugerir um valor mensal.",
+    "account": "Conta de reserva",
+    "noAccount": "Nenhuma conta específica",
+    "icon": "Ícone",
+    "color": "Cor",
+    "create": "Criar meta",
+    "created": "Meta criada",
+    "saved": "Meta salva",
+    "keptIn": "Guardado em {account}",
+    "by": "até {date}",
+    "noDate": "Sem prazo",
+    "ofTarget": "de {target} · {percent}%",
+    "status": {
+      "active": "Ativa",
+      "paused": "Pausada",
+      "completed": "Concluída",
+      "archived": "Arquivada",
+      "overdue": "Atrasada"
+    },
+    "remaining": "Falta",
+    "suggested": "Sugerido por mês",
+    "contributeTitle": "Guardar ou retirar",
+    "direction": "Tipo",
+    "addMoney": "Guardar",
+    "withdraw": "Retirar",
+    "amount": "Valor",
+    "amountHint": "Mova o dinheiro para a conta você mesmo; aqui só fica o registro.",
+    "suggestedHint": "Sugerido: {amount} por mês",
+    "withdrawTooMuch": "Você pode retirar no máximo {amount}.",
+    "date": "Data",
+    "note": "Observação (opcional)",
+    "added": "{amount} guardados",
+    "withdrawn": "{amount} retirados",
+    "byMember": "Por pessoa",
+    "you": "Você",
+    "formerMember": "Ex-membro",
+    "history": "Histórico",
+    "noContributions": "Nenhum aporte ainda.",
+    "deleteContribution": "Excluir aporte",
+    "contributionDeleted": "Aporte excluído",
+    "edit": "Editar meta",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "pausedToast": "Meta pausada",
+    "resumed": "Meta retomada",
+    "archive": "Arquivar",
+    "restore": "Restaurar",
+    "archivedToast": "Meta arquivada",
+    "restored": "Meta restaurada",
+    "savedOf": "{saved} de {target}",
+    "perMonth": "{amount}/mês",
+    "progressLabel": "Progresso de {name}",
+    "celebrateTitle": "Meta alcançada!",
+    "celebrateBody": "Você guardou tudo para “{name}”. Mandou bem.",
+    "celebrateClose": "Fechar"
   },
   "quickEntry": {
     "title": "Novo lançamento",
@@ -261,7 +335,8 @@
     "categories": "Categorias",
     "recurring": "Recorrências e próximas contas",
     "budgets": "Orçamentos",
-    "splits": "Dividir e acertar contas"
+    "splits": "Dividir e acertar contas",
+    "insights": "Análise e saúde financeira"
   },
   "settings": {
     "title": "Configurações",
@@ -731,5 +806,74 @@
     "delete": "Excluir",
     "confirmDelete": "Sim, excluir",
     "deleted": "Recorrência excluída. Os lançamentos já feitos continuam."
+  },
+  "insights": {
+    "title": "Análise",
+    "description": "Como está a casa, para onde ela vai e o que fazer agora.",
+    "scoreTitle": "Saúde financeira",
+    "scoreNotEnough": "Registre pelo menos duas semanas de lançamentos para ver sua nota.",
+    "band": {
+      "great": "Ótima",
+      "good": "Boa",
+      "fair": "Regular",
+      "low": "Precisa de atenção"
+    },
+    "noData": "Dados insuficientes",
+    "measured": {
+      "savingsRate": "Poupando {percent} da renda",
+      "fixedCosts": "Custos fixos consomem {percent} da renda",
+      "emergencyFund": "{months} meses de despesas guardados",
+      "budgetAdherence": "{percent} dos orçamentos dentro do limite",
+      "creditUsage": "{percent} do limite do cartão em uso"
+    },
+    "weight": "peso {weight}",
+    "components": {
+      "savingsRate": "Taxa de poupança",
+      "fixedCosts": "Custos fixos",
+      "emergencyFund": "Reserva de emergência",
+      "budgetAdherence": "Respeito ao orçamento",
+      "creditUsage": "Uso do cartão de crédito"
+    },
+    "explain": {
+      "savingsRate": "20% ou mais vale nota máxima.",
+      "fixedCosts": "Até 50% da renda vale nota máxima.",
+      "emergencyFund": "6 meses de despesas em contas líquidas vale nota máxima.",
+      "budgetAdherence": "Parte das categorias com orçamento que ficaram dentro do limite.",
+      "creditUsage": "Usar até 30% do limite vale nota máxima."
+    },
+    "monthlyBasis": "Com base numa média mensal de {income} de receitas e {expense} de despesas.",
+    "noActions": "Nada urgente. Continue assim!",
+    "actions": {
+      "forecastNegative": "Seu saldo pode ficar negativo este mês. Libere cerca de {amount} ou use dinheiro guardado.",
+      "overBudget": "{category} passou {amount} do orçamento. Segure esses gastos até o fim do mês.",
+      "emergencyFund": "Guarde {amount} por mês para formar uma reserva de {months} meses ({target}).",
+      "goalFaster": "Cortar {amount} por mês em {category} faz você chegar em “{goal}” {months} meses antes.",
+      "goalPace": "Guarde {amount} por mês para alcançar “{goal}” até {date}.",
+      "lowSavings": "Guarde mais {amount} por mês para chegar a {rate}% de poupança.",
+      "cardUsage": "Você está usando {percent}% do limite do cartão. Antecipar {amount} leva o uso para {targetPercent}%."
+    },
+    "noSpending": "Nenhum gasto nos últimos 90 dias.",
+    "other": "Outros",
+    "actionsTitle": "Plano de ação",
+    "forecastTitle": "Previsão de saldo",
+    "endOfMonth": "Previsto para o fim do mês: {amount}",
+    "expected": "Previsto",
+    "range": "Faixa provável",
+    "showTable": "Ver como tabela",
+    "date": "Data",
+    "assumptionsTitle": "Premissas",
+    "assumptions": {
+      "balance": "Parte do saldo de hoje, {amount}, nas contas que não são cartão.",
+      "scheduled": "{count, plural, =0 {Nenhum item agendado} one {# item agendado} other {# itens agendados}} (contas recorrentes e parcelas).",
+      "variable": "Os demais lançamentos somam em média {income} de receitas e {expense} de despesas por mês, desde {from} ({days} dias).",
+      "band": "A faixa cobre cerca de 80% dos cenários e se abre com o tempo.",
+      "excluded": "Transferências entre contas e contas arquivadas ficam de fora."
+    },
+    "breakdownTitle": "Composição da nota",
+    "monthsTitle": "Receitas x despesas",
+    "income": "Receitas",
+    "expense": "Despesas",
+    "month": "Mês",
+    "categoriesTitle": "Gastos por categoria (90 dias)"
   }
 }

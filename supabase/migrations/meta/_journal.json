@@ -57,6 +57,20 @@
       "when": 1796068176147,
       "tag": "20261130194936_money_logic_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796088992661,
+      "tag": "20261201013632_intelligence",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796088994971,
+      "tag": "20261201013634_intelligence_rls",
+      "breakpoints": true
     }
   ]
 }

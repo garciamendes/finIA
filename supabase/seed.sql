@@ -233,3 +233,24 @@ SELECT 'e2000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-00000000
        (SELECT id FROM public.categories WHERE household_id = 'b0000000-0000-4000-8000-000000000001' AND name = 'Presentes e doações' AND parent_id IS NULL),
        current_date - 5, 'Presente surpresa', 'a0000000-0000-4000-8000-000000000002', true
 WHERE NOT EXISTS (SELECT 1 FROM public.transactions WHERE id = 'e2000000-0000-4000-8000-000000000002');
+
+-- Intelligence demo data (Phase 5) ---------------------------------------------
+-- Two goals: an emergency fund kept in the savings account, and a trip with a
+-- deadline. Contributions by Ana and Bruno; the goal rows recompute completion.
+INSERT INTO public.goals (id, household_id, name, icon, color, target_minor, target_date, account_id, created_by) VALUES
+  ('e4000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'Reserva de emergência', 'shield-plus', 'green',
+   2400000, NULL, 'd0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001'),
+  ('e4000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000001', 'Viagem para Lisboa', 'plane', 'sky',
+   1200000, (date_trunc('month', current_date) + interval '10 months')::date, NULL, 'a0000000-0000-4000-8000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.goal_contributions (id, household_id, goal_id, user_id, amount_minor, contributed_on, note) VALUES
+  ('e5000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'e4000000-0000-4000-8000-000000000001',
+   'a0000000-0000-4000-8000-000000000001', 1000000, current_date - 50, 'Saldo inicial'),
+  ('e5000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000001', 'e4000000-0000-4000-8000-000000000001',
+   'a0000000-0000-4000-8000-000000000002', 200000, current_date - 20, NULL),
+  ('e5000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', 'e4000000-0000-4000-8000-000000000002',
+   'a0000000-0000-4000-8000-000000000001', 150000, current_date - 35, NULL),
+  ('e5000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000001', 'e4000000-0000-4000-8000-000000000002',
+   'a0000000-0000-4000-8000-000000000002', 100000, current_date - 6, 'Bônus')
+ON CONFLICT (id) DO NOTHING;

@@ -640,6 +640,74 @@ export const budgets = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * Savings goals ("caixinhas"). Progress is the sum of contributions; the money
+ * itself stays in the household's accounts (optionally a linked savings account).
+ */
+export const goals = pgTable(
+  "goals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    icon: text("icon").notNull().default("piggy-bank"),
+    color: text("color", { enum: COLOR_KEYS }).notNull().default("indigo"),
+    targetMinor: bigint("target_minor", { mode: "number" }).notNull(),
+    targetDate: date("target_date", { mode: "string" }),
+    /** Optional savings account where the money for this goal is kept. */
+    accountId: uuid("account_id"),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    /** Set when contributions first reach the target (server-owned). */
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("goals_household_idx").on(t.householdId),
+    uniqueIndex("goals_id_household_key").on(t.id, t.householdId),
+    foreignKey({
+      columns: [t.accountId, t.householdId],
+      foreignColumns: [accounts.id, accounts.householdId],
+      name: "goals_account_fk",
+    }),
+    check("goals_name_length", sql`char_length(${t.name}) between 1 and 60`),
+    check("goals_icon_format", sql`${t.icon} ~ '^[a-z0-9-]{1,40}$'`),
+    check("goals_color_format", sql`${t.color} ~ '^[a-z]{3,10}$'`),
+    check("goals_target", sql`${t.targetMinor} > 0 and ${t.targetMinor} < 100000000000000`),
+  ],
+).enableRLS();
+
+/** Money put into (positive) or taken out of (negative) a goal, per member. */
+export const goalContributions = pgTable(
+  "goal_contributions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    goalId: uuid("goal_id").notNull(),
+    userId: uuid("user_id").references(() => authUsers.id, { onDelete: "set null" }),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    contributedOn: date("contributed_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("goal_contributions_goal_idx").on(t.goalId, t.contributedOn),
+    foreignKey({
+      columns: [t.goalId, t.householdId],
+      foreignColumns: [goals.id, goals.householdId],
+      name: "goal_contributions_goal_fk",
+    }).onDelete("cascade"),
+    check("goal_contributions_amount", sql`${t.amountMinor} <> 0 and abs(${t.amountMinor}) < 100000000000000`),
+    check("goal_contributions_note_length", sql`${t.note} is null or char_length(${t.note}) <= 120`),
+  ],
+).enableRLS();
+
 export type Profile = typeof profiles.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type HouseholdMember = typeof householdMembers.$inferSelect;
@@ -656,3 +724,5 @@ export type InstallmentPlan = typeof installmentPlans.$inferSelect;
 export type TransactionSplit = typeof transactionSplits.$inferSelect;
 export type SettlementRow = typeof settlements.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
+export type Goal = typeof goals.$inferSelect;
+export type GoalContribution = typeof goalContributions.$inferSelect;

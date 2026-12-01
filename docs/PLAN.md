@@ -56,9 +56,9 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 | 1   | Foundation: scaffold, tooling, CI, Supabase + Drizzle, i18n, theme/tokens, PWA shell, OTP login, passkeys (Face ID), profile                                        | Done (#1)   |
 | 2   | Households, roles, `can(role, action)` map mirrored in RLS, invite links (hashed tokens), members screen, audit log. Seed script with demo household.               | Done (#2)   |
 | 3   | Accounts, categories (per-locale defaults), quick-entry sheet (≤ 3 taps), transactions list/filters, soft delete + undo, attachments (Storage + RLS), offline queue | Done (#3)   |
-| 4   | Recurring rules + Vercel Cron, credit cards/invoices/installments, budgets + alerts, splits + settle up, private transactions                                       | **This PR** |
-| 5   | Dashboard, health score (`docs/SCORING.md`), forecast, action plan, goals                                                                                           | Next        |
-| 6   | CSV/OFX import, exports, web push (VAPID)                                                                                                                           |             |
+| 4   | Recurring rules + Vercel Cron, credit cards/invoices/installments, budgets + alerts, splits + settle up, private transactions                                       | Done (#4)   |
+| 5   | Dashboard, health score (`docs/SCORING.md`), forecast, action plan, goals                                                                                           | **This PR** |
+| 6   | CSV/OFX import, exports, web push (VAPID)                                                                                                                           | Next        |
 | 7   | AI features (Anthropic, server-side, typed read-only tools, usage caps)                                                                                             |             |
 | 8   | Hardening: TOTP UI + recovery codes, a11y audit, Lighthouse ≥ 90, security review, full e2e, docs                                                                   |             |
 
@@ -69,3 +69,5 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 - **shadcn/ui components are vendored by hand** in `src/components/ui` (the shadcn registry was unreachable from the build sandbox). They follow the shadcn source layout and `components.json` is present, so `pnpm dlx shadcn add <component>` works on a normal machine.
 - **RLS tests are plain SQL** (assert helpers, run in a rolled-back transaction) instead of pgTAP, so they run on any Postgres: CI uses a `postgres:17` service plus a tiny shim of the Supabase-managed objects (`supabase/tests/supabase-shim.sql`). Locally you can also run them against `supabase start` with `RLS_SUPABASE=1`.
 - **TOTP 2FA** stays in Phase 8 as planned (enabled in `config.jsonc` already); passkeys are the Phase 1 priority.
+- **Spending by category uses ranked bars, not a donut.** Bars compare amounts more accurately than angles, stay readable at 360px and need no color per category (top 5 plus "Other").
+- **Charts are hand-written SVG** (no chart library) to keep the bundle small; each has a hover/tap readout and a table view (ADR-027).
