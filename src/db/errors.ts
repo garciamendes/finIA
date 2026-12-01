@@ -31,6 +31,10 @@ export function dbErrorCode(error: unknown): ActionErrorCode {
     case "category_archived":
     case "invalid_member":
     case "invalid_split":
+    case "invalid_account":
+    case "goal_archived":
+    case "insufficient_goal_balance":
+    case "invalid_range":
       return "invalid_input";
   }
   if (code === "42501") return "forbidden"; // insufficient_privilege / RLS
