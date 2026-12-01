@@ -107,9 +107,13 @@ test("notification preferences are saved", async ({ page }) => {
   await expect(page.getByTestId("push-status")).toBeVisible();
   const budgets = page.getByRole("switch", { name: "Budget alerts" });
   await expect(budgets).toHaveAttribute("aria-checked", "true");
+  // Wait for the Server Action that saves the change before reloading.
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().includes("/settings/notifications"),
+  );
   await budgets.click();
   await expect(budgets).toHaveAttribute("aria-checked", "false");
-  await page.waitForLoadState("networkidle");
+  expect((await saved).ok()).toBe(true);
   await page.reload();
   await expect(page.getByRole("switch", { name: "Budget alerts" })).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("switch", { name: "Upcoming bills" })).toHaveAttribute("aria-checked", "true");
