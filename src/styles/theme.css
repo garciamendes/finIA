@@ -13,6 +13,10 @@
   --primary: #4f46e5;
   --primary-foreground: #ffffff;
   --income: #16a34a;
+  /* Chart series (validated for color-vision deficiency with each other). */
+  --chart-income: #16a34a;
+  --chart-expense: #6a4ce2;
+  --chart-grid: #e5e7eb;
   --expense: #e11d48;
   --warning: #f59e0b;
   --border: #e2e8f0;
@@ -61,6 +65,9 @@
   --primary: #818cf8;
   --primary-foreground: #0e1116;
   --income: #4ade80;
+  --chart-income: #0aac23;
+  --chart-expense: #9887ef;
+  --chart-grid: #2a303a;
   --expense: #fb7185;
   --warning: #fbbf24;
   --border: #2a303b;

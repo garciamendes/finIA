@@ -1,10 +1,16 @@
 import { AlertTriangle, Fingerprint, Users, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { ForecastChart } from "@/components/charts/forecast-chart";
+import { MonthBars } from "@/components/charts/month-bars";
 import { EmptyState } from "@/components/layout/empty-state";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { listAccounts } from "@/features/accounts/queries";
-import { monthBudgets } from "@/features/budgets/queries";
+import { GoalCard } from "@/features/goals/components/goal-card";
 import { getCurrentHousehold } from "@/features/households/queries";
+import { CategoryBars } from "@/features/insights/components/category-bars";
+import { ScoreCard } from "@/features/insights/components/score-card";
+import { loadInsights } from "@/features/insights/queries";
 import { UpcomingList } from "@/features/recurring/components/upcoming-list";
 import { upcomingBills } from "@/features/recurring/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
@@ -14,8 +20,8 @@ import { getMyProfile } from "@/features/profile/queries";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { initLocale } from "@/i18n/server";
-import { monthStart, todayIn } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
+import { todayIn } from "@/lib/dates";
+import { currencyDigits, formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -44,12 +50,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   }
 
   const today = todayIn(current.timezone);
-  const [accounts, recent, bills, budgets] = await Promise.all([
+  const [accounts, recent, bills, insights] = await Promise.all([
     listAccounts(user.claims, current.id),
     listTransactions(user.claims, current.id, {}, null, 5),
     upcomingBills(user.claims, current.id, today, 7),
-    monthBudgets(user.claims, current.id, monthStart(today)),
+    loadInsights(user.claims, current, today),
   ]);
+  const budgets = insights.budgets;
+  const budgeted = budgets.filter((b) => b.budgetMinor !== null);
+  const activeGoals = insights.goals.filter((g) => g.status === "active" || g.status === "overdue");
+  const hasData = recent.items.length > 0;
+  const fmt = (minor: number) => formatMoney(minor, current.currency, locale);
+  const digits = currencyDigits(current.currency);
+  const tInsights = await getTranslations("insights");
   const budgetWarnings = budgets.filter((b) => b.budgetMinor !== null && b.level !== "ok");
   const total = accounts.filter((a) => !a.archived).reduce((sum, a) => sum + a.balanceMinor, 0);
 
@@ -80,6 +93,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </span>
         </Link>
       ) : null}
+      {hasData ? <ScoreCard score={insights.score} href="/insights" /> : null}
       {bills.length ? (
         <section className="flex flex-col gap-2" aria-labelledby="upcoming-heading">
           <div className="flex items-center justify-between px-1">
@@ -92,6 +106,119 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
           <UpcomingList bills={bills.slice(0, 5)} currency={current.currency} today={today} />
         </section>
+      ) : null}
+      {hasData ? (
+        <>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle>{t("forecastTitle")}</CardTitle>
+              <Link href="/insights" className="text-sm font-medium text-primary">
+                {t("seeAll")}
+              </Link>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              <p className="text-sm" data-testid="forecast-eom">
+                {t("forecastEndOfMonth", { amount: fmt(insights.forecast.endOfMonth.expectedMinor) })}
+              </p>
+              <ForecastChart
+                points={insights.forecast.points.slice(0, 4)}
+                currency={current.currency}
+                digits={digits}
+                labels={{
+                  title: t("forecastTitle"),
+                  expected: tInsights("expected"),
+                  range: tInsights("range"),
+                  table: tInsights("showTable"),
+                  date: tInsights("date"),
+                }}
+              />
+            </CardContent>
+          </Card>
+          {activeGoals.length ? (
+            <section className="flex flex-col gap-2" aria-labelledby="goals-heading">
+              <div className="flex items-center justify-between px-1">
+                <h2 id="goals-heading" className="text-sm font-medium text-muted-foreground">
+                  {t("goals")}
+                </h2>
+                <Link href="/goals" className="text-sm font-medium text-primary">
+                  {t("seeAll")}
+                </Link>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                {activeGoals.slice(0, 2).map((g) => (
+                  <GoalCard key={g.id} goal={g} currency={current.currency} locale={locale} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {budgeted.length ? (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <CardTitle>{t("budgetsTitle")}</CardTitle>
+                <Link href="/budgets" className="text-sm font-medium text-primary">
+                  {t("seeAll")}
+                </Link>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col gap-3">
+                  {budgeted.slice(0, 4).map((b) => (
+                    <li key={b.categoryId} className="flex flex-col gap-1">
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="truncate">{b.name}</span>
+                        <span className="shrink-0 tabular-nums">
+                          {t("budgetLine", { spent: fmt(b.spentMinor), budget: fmt(b.budgetMinor ?? 0) })}
+                        </span>
+                      </div>
+                      <div
+                        className="h-1.5 overflow-hidden rounded-pill bg-surface-muted"
+                        role="meter"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.min(100, b.percent)}
+                        aria-label={b.name}
+                      >
+                        <div
+                          className={cn(
+                            "h-full rounded-pill",
+                            b.level === "over" ? "bg-expense" : b.level === "warning" ? "bg-warning" : "bg-primary",
+                          )}
+                          style={{ width: `${Math.min(100, b.percent)}%` }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("spendingTitle")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CategoryBars categories={insights.categories} currency={current.currency} locale={locale} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("monthsTitle")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MonthBars
+                months={insights.months}
+                currency={current.currency}
+                digits={digits}
+                labels={{
+                  title: t("monthsTitle"),
+                  income: tInsights("income"),
+                  expense: tInsights("expense"),
+                  table: tInsights("showTable"),
+                  month: tInsights("month"),
+                }}
+              />
+            </CardContent>
+          </Card>
+        </>
       ) : null}
       {recent.items.length === 0 ? (
         <EmptyState

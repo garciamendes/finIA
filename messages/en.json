@@ -18,7 +18,8 @@
     "categories": "Categories",
     "recurring": "Recurring",
     "budgets": "Budgets",
-    "splits": "Split & settle"
+    "splits": "Split & settle",
+    "insights": "Insights"
   },
   "common": {
     "loading": "Loading…",
@@ -115,7 +116,14 @@
     "seeAll": "See all",
     "upcoming": "Due in the next 7 days",
     "budgetWarningTitle": "{count, plural, one {A budget needs attention} other {# budgets need attention}}",
-    "budgetWarningItem": "{category} {percent}%"
+    "budgetWarningItem": "{category} {percent}%",
+    "forecastTitle": "Forecast",
+    "forecastEndOfMonth": "Expected at the end of the month: {amount}",
+    "goals": "Goals",
+    "budgetsTitle": "Budgets this month",
+    "budgetLine": "{spent} of {budget}",
+    "spendingTitle": "Spending by category (90 days)",
+    "monthsTitle": "Income vs. expenses"
   },
   "transactions": {
     "title": "Transactions",
@@ -199,7 +207,73 @@
   "goals": {
     "title": "Goals",
     "emptyTitle": "No goals yet",
-    "emptyDescription": "Create savings pots for a trip, an emergency fund or anything you're saving for."
+    "emptyDescription": "Create savings pots for a trip, an emergency fund or anything you're saving for.",
+    "new": "New goal",
+    "newTitle": "New goal",
+    "newDescription": "Money stays in your accounts. A goal tracks what you set aside for it.",
+    "detailTitle": "Goal",
+    "totalSaved": "{amount} saved across goals",
+    "emptyMember": "Only owners can create goals. Ask one to add the first.",
+    "archivedCount": "{count, plural, one {# archived goal} other {# archived goals}}",
+    "name": "Name",
+    "namePlaceholder": "e.g. Trip to Lisbon",
+    "target": "Target amount",
+    "targetDate": "Target date",
+    "targetDateHint": "Optional. Used to suggest a monthly amount.",
+    "account": "Savings account",
+    "noAccount": "No specific account",
+    "icon": "Icon",
+    "color": "Color",
+    "create": "Create goal",
+    "created": "Goal created",
+    "saved": "Goal saved",
+    "keptIn": "Kept in {account}",
+    "by": "by {date}",
+    "noDate": "No deadline",
+    "ofTarget": "of {target} · {percent}%",
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "completed": "Completed",
+      "archived": "Archived",
+      "overdue": "Overdue"
+    },
+    "remaining": "Remaining",
+    "suggested": "Suggested per month",
+    "contributeTitle": "Add or withdraw",
+    "direction": "Direction",
+    "addMoney": "Add",
+    "withdraw": "Withdraw",
+    "amount": "Amount",
+    "amountHint": "Move the money into the account yourself; this only records it.",
+    "suggestedHint": "Suggested: {amount} a month",
+    "withdrawTooMuch": "You can withdraw at most {amount}.",
+    "date": "Date",
+    "note": "Note (optional)",
+    "added": "{amount} added",
+    "withdrawn": "{amount} withdrawn",
+    "byMember": "By member",
+    "you": "You",
+    "formerMember": "Former member",
+    "history": "History",
+    "noContributions": "No contributions yet.",
+    "deleteContribution": "Delete contribution",
+    "contributionDeleted": "Contribution deleted",
+    "edit": "Edit goal",
+    "pause": "Pause",
+    "resume": "Resume",
+    "pausedToast": "Goal paused",
+    "resumed": "Goal resumed",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedToast": "Goal archived",
+    "restored": "Goal restored",
+    "savedOf": "{saved} of {target}",
+    "perMonth": "{amount}/month",
+    "progressLabel": "Progress of {name}",
+    "celebrateTitle": "Goal reached!",
+    "celebrateBody": "You saved everything for “{name}”. Nice work.",
+    "celebrateClose": "Close"
   },
   "quickEntry": {
     "title": "New entry",
@@ -261,7 +335,8 @@
     "categories": "Categories",
     "recurring": "Recurring and upcoming bills",
     "budgets": "Budgets",
-    "splits": "Split & settle up"
+    "splits": "Split & settle up",
+    "insights": "Insights and health score"
   },
   "settings": {
     "title": "Settings",
@@ -731,5 +806,74 @@
     "delete": "Delete",
     "confirmDelete": "Yes, delete",
     "deleted": "Recurring entry deleted. Entries already posted stay."
+  },
+  "insights": {
+    "title": "Insights",
+    "description": "How your household is doing, where it is heading and what to do next.",
+    "scoreTitle": "Financial health",
+    "scoreNotEnough": "Add at least two weeks of entries to see your score.",
+    "band": {
+      "great": "Great",
+      "good": "Good",
+      "fair": "Fair",
+      "low": "Needs attention"
+    },
+    "noData": "Not enough data",
+    "measured": {
+      "savingsRate": "Saving {percent} of income",
+      "fixedCosts": "Fixed costs take {percent} of income",
+      "emergencyFund": "{months} months of expenses saved",
+      "budgetAdherence": "{percent} of budgets within limit",
+      "creditUsage": "{percent} of the card limit in use"
+    },
+    "weight": "weight {weight}",
+    "components": {
+      "savingsRate": "Savings rate",
+      "fixedCosts": "Fixed costs",
+      "emergencyFund": "Emergency fund",
+      "budgetAdherence": "Budget adherence",
+      "creditUsage": "Credit card usage"
+    },
+    "explain": {
+      "savingsRate": "20% or more scores full marks.",
+      "fixedCosts": "50% or less of income scores full marks.",
+      "emergencyFund": "6 months of expenses in liquid accounts scores full marks.",
+      "budgetAdherence": "Share of budgeted categories that stayed within the limit.",
+      "creditUsage": "Using 30% or less of the limit scores full marks."
+    },
+    "monthlyBasis": "Based on a monthly average of {income} income and {expense} expenses.",
+    "noActions": "Nothing urgent. Keep it up!",
+    "actions": {
+      "forecastNegative": "Your balance may go below zero this month. Free up about {amount} or move money from savings.",
+      "overBudget": "{category} is {amount} over budget. Hold back on it until the month ends.",
+      "emergencyFund": "Set aside {amount} a month to build a {months}-month emergency fund ({target}).",
+      "goalFaster": "Cutting {category} by {amount} a month gets you to “{goal}” {months} months sooner.",
+      "goalPace": "Save {amount} a month to reach “{goal}” by {date}.",
+      "lowSavings": "Save {amount} more a month to reach a {rate}% savings rate.",
+      "cardUsage": "You are using {percent}% of your card limit. Paying down {amount} brings it to {targetPercent}%."
+    },
+    "noSpending": "No spending in the last 90 days.",
+    "other": "Other",
+    "actionsTitle": "Action plan",
+    "forecastTitle": "Balance forecast",
+    "endOfMonth": "Expected at the end of the month: {amount}",
+    "expected": "Expected",
+    "range": "Likely range",
+    "showTable": "Show as table",
+    "date": "Date",
+    "assumptionsTitle": "Assumptions",
+    "assumptions": {
+      "balance": "Starts from today's balance of {amount} in non-credit accounts.",
+      "scheduled": "{count, plural, =0 {No scheduled items} one {# scheduled item} other {# scheduled items}} (recurring bills and installments).",
+      "variable": "Other entries average {income} income and {expense} expenses a month, since {from} ({days} days).",
+      "band": "The range covers about 80% of outcomes and widens over time.",
+      "excluded": "Transfers between accounts and archived accounts are left out."
+    },
+    "breakdownTitle": "Score breakdown",
+    "monthsTitle": "Income vs. expenses",
+    "income": "Income",
+    "expense": "Expenses",
+    "month": "Month",
+    "categoriesTitle": "Spending by category (90 days)"
   }
 }

@@ -1,4 +1,5 @@
 import {
+  Activity,
   ChevronRight,
   Download,
   Gauge,
@@ -21,6 +22,7 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
   await initLocale(params);
   const t = await getTranslations("more");
   const links = [
+    { href: "/insights", label: t("insights"), icon: Activity },
     { href: "/accounts", label: t("accounts"), icon: Wallet },
     { href: "/budgets", label: t("budgets"), icon: Gauge },
     { href: "/recurring", label: t("recurring"), icon: Repeat },

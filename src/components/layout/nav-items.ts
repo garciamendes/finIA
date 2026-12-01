@@ -1,4 +1,5 @@
 import {
+  Activity,
   Gauge,
   HandCoins,
   Home,
@@ -25,7 +26,8 @@ export type NavItem = {
     | "/categories"
     | "/recurring"
     | "/budgets"
-    | "/splits";
+    | "/splits"
+    | "/insights";
   labelKey:
     | "home"
     | "transactions"
@@ -37,7 +39,8 @@ export type NavItem = {
     | "categories"
     | "recurring"
     | "budgets"
-    | "splits";
+    | "splits"
+    | "insights";
   icon: LucideIcon;
 };
 
@@ -49,6 +52,7 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const SIDEBAR_EXTRA: NavItem[] = [
+  { href: "/insights", labelKey: "insights", icon: Activity },
   { href: "/accounts", labelKey: "accounts", icon: Wallet },
   { href: "/budgets", labelKey: "budgets", icon: Gauge },
   { href: "/recurring", labelKey: "recurring", icon: Repeat },
