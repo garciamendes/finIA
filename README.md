@@ -2,7 +2,7 @@
 
 Household finance management for couples and families: a mobile-first PWA (installable on iOS and Android) built with Next.js, Supabase and Drizzle. UI in English and Brazilian Portuguese.
 
-> Status: **Phase 5 (intelligence)**. Passwordless login and passkeys, shared households with roles, accounts, quick entry, cards and installments, recurring bills, budgets, splits, savings goals, a health score, a balance forecast and an action plan. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+> Status: **Phase 6 (import, export, notifications)**. Passwordless login and passkeys, shared households with roles, accounts, quick entry, cards and installments, recurring bills, budgets, splits, savings goals, a health score, a balance forecast and an action plan, CSV/OFX statement import, CSV and JSON exports, and web push notifications. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
 ## Stack
 
@@ -63,7 +63,9 @@ Pre-commit (Husky): lint-staged, typecheck, unit tests. Commit messages follow C
 
 Step-by-step: [docs/SETUP.md](docs/SETUP.md). Operations, free-tier limits and the iPhone test script: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-Recurring entries are posted by Vercel Cron (`vercel.json`, daily at 09:00 UTC) calling `/api/cron/recurring`. Set `CRON_SECRET` (at least 32 random characters, e.g. `openssl rand -hex 32`) in Vercel; Vercel sends it as a bearer token. To run it by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/recurring`. Web push VAPID keys (Phase 6) are documented in SETUP.md.
+Recurring entries are posted by Vercel Cron (`vercel.json`, daily at 09:00 UTC) calling `/api/cron/recurring`. Set `CRON_SECRET` (at least 32 random characters, e.g. `openssl rand -hex 32`) in Vercel; Vercel sends it as a bearer token. To run it by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/recurring`. The same job sends the "bills due tomorrow" push notifications.
+
+Web push needs VAPID keys. Generate them once with `pnpm dlx web-push generate-vapid-keys` and set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (server only, never commit it) and `VAPID_SUBJECT` (`mailto:you@example.com`) in Vercel. Without them the app works and the Notifications screen says push is not set up. Keep the same keys forever: changing them invalidates every device that subscribed. On iPhone, push works only in the installed PWA (iOS 16.4+).
 
 ## Docs
 
