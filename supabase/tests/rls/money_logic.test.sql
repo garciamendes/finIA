@@ -161,7 +161,7 @@ SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
 INSERT INTO ids VALUES ('rule_rent', gen_random_uuid());
 INSERT INTO public.recurring_rules (id, household_id, type, amount_minor, account_id, category_id, description, frequency, start_on, generated_count, next_on)
 VALUES (pg_temp.id('rule_rent'), pg_temp.id('h1'), 'expense', 150000, pg_temp.id('acc_main'), pg_temp.id('cat_food'), 'Rent', 'monthly',
-  (current_date - interval '2 months')::date, 99, '2000-01-01');
+  ((now() AT TIME ZONE 'America/Sao_Paulo')::date - interval '2 months')::date, 99, '2000-01-01');
 SELECT pg_temp.assert(
   (SELECT generated_count = 0 AND next_on = start_on AND created_by = '00000000-0000-0000-0000-0000000000b2' FROM public.recurring_rules WHERE id = pg_temp.id('rule_rent')),
   'a new rule starts at its first occurrence (spoofed schedule ignored)'
@@ -213,7 +213,7 @@ SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 INSERT INTO ids VALUES ('old_acc', gen_random_uuid()), ('rule_old', gen_random_uuid());
 INSERT INTO public.accounts (id, household_id, name, type) VALUES (pg_temp.id('old_acc'), pg_temp.id('h1'), 'Old', 'checking');
 INSERT INTO public.recurring_rules (id, household_id, type, amount_minor, account_id, frequency, start_on)
-VALUES (pg_temp.id('rule_old'), pg_temp.id('h1'), 'expense', 100, pg_temp.id('old_acc'), 'weekly', current_date);
+VALUES (pg_temp.id('rule_old'), pg_temp.id('h1'), 'expense', 100, pg_temp.id('old_acc'), 'weekly', (now() AT TIME ZONE 'America/Sao_Paulo')::date);
 UPDATE public.accounts SET archived_at = now() WHERE id = pg_temp.id('old_acc');
 SELECT public.run_due_recurring(pg_temp.id('h1'));
 SELECT pg_temp.assert(
