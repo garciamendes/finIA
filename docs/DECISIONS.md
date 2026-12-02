@@ -196,7 +196,7 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 ## ADR-035 Future-dated entries show as "Scheduled"
 
 **Context.** Bills typed in ahead of time (rent dated the 15th) were hidden from the history, which only lists entries up to today, so they looked lost.
-**Decision.** The transactions page and the home page show a "Scheduled" section above the history with entries dated in the next 45 days, soonest first. Of an installment plan only the next installment shows. The history itself still stops at today; a date filter can reach further.
+**Decision.** The transactions page shows a "Scheduled" section above the history with entries dated in the next 45 days, soonest first. Of an installment plan only the next installment shows. The home page has one "Coming up in the next 30 days" list that merges recurring occurrences, card bills and scheduled entries (card purchases only through their bill, so nothing counts twice). The history itself still stops at today; a date filter can reach further.
 **Consequences.** The history and the balance stay about what already happened, and nothing typed in is invisible.
 
 ## ADR-036 Monthly rules that start on a month's last day stay on the last day

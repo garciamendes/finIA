@@ -122,7 +122,7 @@
     "totalBalance": "Saldo · {household}",
     "recent": "Recentes",
     "seeAll": "Ver tudo",
-    "upcoming": "Vence nos próximos 7 dias",
+    "upcoming": "Próximos 30 dias",
     "budgetWarningTitle": "{count, plural, one {Um orçamento precisa de atenção} other {# orçamentos precisam de atenção}}",
     "budgetWarningItem": "{category} {percent}%",
     "forecastTitle": "Previsão",

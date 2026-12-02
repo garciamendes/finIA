@@ -13,12 +13,15 @@ test("future entries show as scheduled and month-end rules stay on the last day"
   await page.getByLabel("Description").fill("Condo fee");
   await page.getByTestId("quick-entry").getByLabel("Date").fill(daysFromNow(10));
   await chooseCategory(page, "Housing");
+  await expect(page.getByText(/Saved/).first()).toBeVisible();
 
   await page.goto("/en/transactions");
   const scheduled = page.getByRole("region", { name: "Scheduled" });
   await expect(scheduled.getByTestId("transaction-row").filter({ hasText: "Condo fee" })).toHaveCount(1);
   await page.goto("/en");
-  await expect(page.getByRole("region", { name: "Scheduled" }).getByText("Condo fee")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Coming up in the next 30 days" }).getByText("Condo fee"),
+  ).toBeVisible();
 
   await page.goto("/en/recurring/new");
   await page.waitForLoadState("networkidle");
@@ -28,9 +31,15 @@ test("future entries show as scheduled and month-end rules stay on the last day"
   await page.getByLabel("First date").fill("2027-02-10");
   await expect(page.getByLabel("First date")).toHaveValue("2027-02-28");
   await expect(page.getByText("Always posts on the month's last day")).toBeVisible();
+  // Start this month so the first rent shows on the home page.
+  await page.getByLabel("First date").fill(daysFromNow(0));
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/en\/recurring$/);
-  await expect(page.getByRole("link", { name: /House rent/ })).toContainText("Last day of every month");
+  await expect(page.getByRole("link", { name: /House rent/ }).last()).toContainText("Last day of every month");
+  await page.goto("/en");
+  const comingUp = page.getByRole("region", { name: "Coming up in the next 30 days" });
+  await expect(comingUp.getByText("House rent")).toBeVisible();
+  await expect(comingUp.getByText("Condo fee")).toBeVisible();
 });
 
 test("entries another member adds show up live", async ({ page, browser }) => {
