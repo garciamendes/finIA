@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { occurrenceDate, occurrencesUntil, type Schedule } from "./schedule";
+import { dueDayOf, firstDueOn, occurrenceDate, occurrencesUntil, type Schedule } from "./schedule";
 
 const monthly: Schedule = { frequency: "monthly", intervalCount: 1, startOn: "2026-01-31", endOn: null };
 
@@ -40,5 +40,22 @@ describe("occurrencesUntil", () => {
   });
   it("respects the limit", () => {
     expect(occurrencesUntil({ ...monthly, frequency: "weekly" }, 0, "2030-01-01", 3)).toHaveLength(3);
+  });
+});
+
+describe("due days", () => {
+  it("maps dates to a due day, days after the 28th become end of month", () => {
+    expect(dueDayOf("2026-12-10")).toBe(10);
+    expect(dueDayOf("2026-12-28")).toBe(28);
+    expect(dueDayOf("2026-12-30")).toBe("end");
+    expect(dueDayOf("2027-02-28")).toBe("end");
+  });
+  it("finds the first due date on or after a day", () => {
+    expect(firstDueOn(10, "2026-12-02")).toBe("2026-12-10");
+    expect(firstDueOn(1, "2026-12-02")).toBe("2027-01-01");
+    expect(firstDueOn(2, "2026-12-02")).toBe("2026-12-02");
+    expect(firstDueOn("end", "2026-12-02")).toBe("2026-12-31");
+    // Feb 28 is a month end in 2027, so a "day 28" rule starts in March.
+    expect(firstDueOn(28, "2027-02-10")).toBe("2027-03-28");
   });
 });

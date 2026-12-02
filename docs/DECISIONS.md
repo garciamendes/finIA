@@ -196,12 +196,12 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 ## ADR-035 Future-dated entries show as "Scheduled"
 
 **Context.** Bills typed in ahead of time (rent dated the 15th) were hidden from the history, which only lists entries up to today, so they looked lost.
-**Decision.** The transactions page and the home page show a "Scheduled" section above the history with entries dated in the next 45 days, soonest first. Of an installment plan only the next installment shows. The history itself still stops at today; a date filter can reach further.
+**Decision.** The transactions page shows a "Scheduled" section above the history with entries dated in the next 45 days, soonest first. Of an installment plan only the next installment shows. The home page has one "Coming up in the next 30 days" list that merges recurring occurrences, card bills and scheduled entries (card purchases only through their bill, so nothing counts twice). The history itself still stops at today; a date filter can reach further.
 **Consequences.** The history and the balance stay about what already happened, and nothing typed in is invisible.
 
 ## ADR-036 Monthly rules that start on a month's last day stay on the last day
 
-**Decision.** `occurrenceDate` and `private.recurrence_date` treat a monthly rule whose start date is the last day of its month as a month-end rule: every occurrence falls on the last day of its month (Nov 30, Dec 31, Feb 28). Other start days keep the same day of the month, clamped in short months. The rule form offers presets ("Every month, same day", "Last day of every month", "Every week", "Every year", "Custom"); "Last day of every month" snaps the first date to its month's end. No new column: the start date carries the meaning.
+**Decision.** `occurrenceDate` and `private.recurrence_date` treat a monthly rule whose start date is the last day of its month as a month-end rule: every occurrence falls on the last day of its month (Nov 30, Dec 31, Feb 28). Other start days keep the same day of the month, clamped in short months. The rule form offers "Every month", "Every week", "Every year" and "Custom". Monthly rules ask for a due day: 1 to 28, or "End of month" (days after the 28th fall on a month's last day in some months, so they are not offered on their own). The due day sets the first due date, and editing that date updates the due day. A fixed day never starts on a month's last day (Feb 28 with "day 28" starts in March instead), so it cannot turn into a month-end rule by accident. No new column: the start date carries the meaning.
 **Consequences.** A rule meant for "every 30th" that happens to start on Nov 30 or Apr 30 becomes a month-end rule; the form explains the month-end preset, and "Custom" or a non-month-end start keeps the old behavior.
 
 ## ADR-037 Live updates poll a small API route

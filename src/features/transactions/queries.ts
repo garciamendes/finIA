@@ -137,12 +137,14 @@ export async function listUpcomingTransactions(
   claims: JwtClaims,
   householdId: string,
   limit = 20,
+  { excludeCards = false }: { excludeCards?: boolean } = {},
 ): Promise<TransactionListItem[]> {
   const today = sql`(select (now() at time zone h.timezone)::date from public.households h where h.id = ${householdId})`;
   const rows = await selectRows(
     claims,
     sql`t.household_id = ${householdId} and t.deleted_at is null
         and t.occurred_on > ${today} and t.occurred_on <= ${today} + ${UPCOMING_DAYS}::int
+        ${excludeCards ? sql`and a.type <> 'credit_card'` : sql``}
         and (t.installment_plan_id is null or t.id = (
           select n.id from public.transactions n
           where n.installment_plan_id = t.installment_plan_id and n.deleted_at is null and n.occurred_on > ${today}

@@ -70,7 +70,7 @@ export default async function RulePage({ params }: { params: Promise<{ locale: s
           className="text-[40px] leading-none"
         />
         <p className="text-sm text-muted-foreground">
-          {t(`every.${repeatKey(rule)}`, { count: rule.intervalCount })}
+          {t(`every.${repeatKey(rule)}`, { count: rule.intervalCount, day: Number(rule.startOn.slice(8, 10)) })}
           {" · "}
           {rule.paused ? t("pausedLabel") : rule.nextOn ? t("nextOn", { date: fmtDay(rule.nextOn) }) : t("ended")}
         </p>

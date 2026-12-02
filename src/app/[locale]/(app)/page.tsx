@@ -11,17 +11,20 @@ import { getCurrentHousehold } from "@/features/households/queries";
 import { CategoryBars } from "@/features/insights/components/category-bars";
 import { ScoreCard } from "@/features/insights/components/score-card";
 import { loadInsights } from "@/features/insights/queries";
-import { UpcomingList } from "@/features/recurring/components/upcoming-list";
+import { mergeUpcoming, UpcomingList } from "@/features/recurring/components/upcoming-list";
 import { upcomingBills } from "@/features/recurring/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
 import { TransactionRow } from "@/features/transactions/components/transaction-row";
-import { UpcomingTransactions } from "@/features/transactions/components/upcoming-list";
 import { listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
 import { getMyProfile } from "@/features/profile/queries";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { initLocale } from "@/i18n/server";
-import { todayIn } from "@/lib/dates";
+import { addDays, todayIn } from "@/lib/dates";
+
+/** Days ahead the "Coming up" list on the home page covers. */
+const UPCOMING_HOME_DAYS = 31;
+const UPCOMING_HOME_ROWS = 8;
 import { currencyDigits, formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -51,13 +54,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   }
 
   const today = todayIn(current.timezone);
-  const [accounts, recent, scheduled, bills, insights] = await Promise.all([
+  const [accounts, recent, scheduled, dueBills, insights] = await Promise.all([
     listAccounts(user.claims, current.id),
     listTransactions(user.claims, current.id, {}, null, 5),
-    listUpcomingTransactions(user.claims, current.id, 5),
-    upcomingBills(user.claims, current.id, today, 7),
+    // Card purchases are already in the card bill below.
+    listUpcomingTransactions(user.claims, current.id, 20, { excludeCards: true }),
+    upcomingBills(user.claims, current.id, today, UPCOMING_HOME_DAYS),
     loadInsights(user.claims, current, today),
   ]);
+  // Rule occurrences, card bills and entries already typed in with a future date.
+  const until = addDays(today, UPCOMING_HOME_DAYS);
+  const bills = mergeUpcoming(
+    dueBills,
+    scheduled.filter((e) => e.occurredOn <= until),
+  );
   const budgets = insights.budgets;
   const budgeted = budgets.filter((b) => b.budgetMinor !== null);
   const activeGoals = insights.goals.filter((g) => g.status === "active" || g.status === "overdue");
@@ -106,10 +116,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               {t("seeAll")}
             </Link>
           </div>
-          <UpcomingList bills={bills.slice(0, 5)} currency={current.currency} today={today} />
+          <UpcomingList bills={bills.slice(0, UPCOMING_HOME_ROWS)} currency={current.currency} today={today} />
         </section>
       ) : null}
-      <UpcomingTransactions items={scheduled} currency={current.currency} />
       {hasData ? (
         <>
           <Card>
@@ -224,7 +233,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </>
       ) : null}
       {recent.items.length === 0 ? (
-        scheduled.length > 0 ? null : (
+        bills.length > 0 ? null : (
           <EmptyState
             icon={Wallet}
             title={t("emptyTitle")}

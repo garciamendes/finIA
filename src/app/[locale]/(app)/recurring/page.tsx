@@ -85,7 +85,10 @@ export default async function RecurringPage({ params }: { params: Promise<{ loca
                       {rule.isPrivate ? <Lock className="size-3.5 shrink-0" aria-label={t("private")} /> : null}
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {t(`every.${repeatKey(rule)}`, { count: rule.intervalCount })}
+                      {t(`every.${repeatKey(rule)}`, {
+                        count: rule.intervalCount,
+                        day: Number(rule.startOn.slice(8, 10)),
+                      })}
                       {" · "}
                       {rule.paused
                         ? t("pausedLabel")

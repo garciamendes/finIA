@@ -122,7 +122,7 @@
     "totalBalance": "Balance · {household}",
     "recent": "Recent",
     "seeAll": "See all",
-    "upcoming": "Due in the next 7 days",
+    "upcoming": "Coming up in the next 30 days",
     "budgetWarningTitle": "{count, plural, one {A budget needs attention} other {# budgets need attention}}",
     "budgetWarningItem": "{category} {percent}%",
     "forecastTitle": "Forecast",
@@ -784,7 +784,8 @@
       "weekly": "{count, plural, one {Every week} other {Every # weeks}}",
       "monthly": "{count, plural, one {Every month} other {Every # months}}",
       "yearly": "{count, plural, one {Every year} other {Every # years}}",
-      "monthEnd": "{count, plural, one {Last day of every month} other {Every # months, on the last day}}"
+      "monthEnd": "{count, plural, one {Every month on the last day} other {Every # months on the last day}}",
+      "monthlyOn": "{count, plural, one {Every month on day {day}} other {Every # months on day {day}}}"
     },
     "unit": {
       "weekly": "{count, plural, one {week} other {weeks}}",
@@ -810,8 +811,7 @@
     "descriptionPlaceholder": "e.g. Rent",
     "repeat": "Repeats",
     "repeats": {
-      "monthly": "Every month, same day",
-      "monthEnd": "Last day of every month",
+      "monthly": "Every month",
       "weekly": "Every week",
       "yearly": "Every year",
       "custom": "Custom"
@@ -819,7 +819,11 @@
     "frequency": "Repeats every",
     "intervalLabel": "How many",
     "startOn": "First date",
-    "monthEndHint": "Always posts on the month's last day, whether it is the 28th, 29th, 30th or 31st.",
+    "dueDay": "Due day",
+    "dueDayOption": "Day {day}",
+    "dueDayEnd": "End of month (28th, 29th, 30th or 31st)",
+    "firstDue": "First due date",
+    "monthEndHint": "Due on the last day of each month. The first one is on {date}.",
     "endOn": "Last date (optional)",
     "endHint": "Leave empty to repeat until you stop it.",
     "endBeforeStart": "The last date must be on or after the first one.",

@@ -19,13 +19,10 @@ test("card installments, limit, bill and payment", async ({ page }) => {
   await page.getByLabel("Installments").selectOption("3");
   await chooseCategory(page, "Shopping");
   await expect(page.getByText("Saved $300.00 in 3 installments")).toBeVisible();
-  // The installment dated today is in the history; of the future ones only the
-  // next shows, under "Scheduled".
-  const scheduled = page.getByRole("region", { name: "Scheduled" });
-  await expect(scheduled.getByTestId("transaction-row")).toHaveCount(1);
-  await expect(scheduled.getByTestId("transaction-row")).toContainText("2/3");
-  await expect(page.getByTestId("transaction-row")).toHaveCount(2);
-  await expect(page.getByTestId("transaction-row").last()).toContainText("1/3");
+  // Only the installment dated today is in the history; the next ones are
+  // part of the card's coming bills, not listed again on their own.
+  await expect(page.getByTestId("transaction-row")).toHaveCount(1);
+  await expect(page.getByTestId("transaction-row").first()).toContainText("1/3");
 
   await page.goto("/en/accounts");
   const card = page.getByTestId("account-row").filter({ hasText: "Green card" });
