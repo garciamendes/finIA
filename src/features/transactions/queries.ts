@@ -155,6 +155,24 @@ export async function listUpcomingTransactions(
   return rows.map(toListItem);
 }
 
+/** Expenses that recurring rules already posted between `from` and `to`, oldest first. */
+export async function listPostedRecurring(
+  claims: JwtClaims,
+  householdId: string,
+  from: string,
+  to: string,
+  limit = 10,
+): Promise<TransactionListItem[]> {
+  const rows = await selectRows(
+    claims,
+    sql`t.household_id = ${householdId} and t.deleted_at is null and t.type = 'expense'
+        and t.recurring_rule_id is not null and t.occurred_on between ${from}::date and ${to}::date`,
+    sql`t.occurred_on asc, t.created_at asc, t.id asc`,
+    limit,
+  );
+  return rows.map(toListItem);
+}
+
 export async function listTransactions(
   claims: JwtClaims,
   householdId: string,
