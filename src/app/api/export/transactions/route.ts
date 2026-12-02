@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
         r.installment,
       ];
     });
-    const name = `finia-${t("fileTransactions")}-${new Date().toISOString().slice(0, 10)}.csv`;
+    const name = `byemoney-${t("fileTransactions")}-${new Date().toISOString().slice(0, 10)}.csv`;
     return new NextResponse(toCsv(header, body, delimiter), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

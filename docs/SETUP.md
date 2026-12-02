@@ -10,7 +10,7 @@ Everything the owner must create or provide. Local development works **without a
 2. **Auth → Providers → Email**: enabled; "Confirm email" on; OTP length **6**; OTP expiry **600** s.
 3. **Auth → Email templates** → "Magic link" and "Confirm signup": paste `supabase/templates/login-code.html` (it shows `{{ .Token }}`, no link). Subject: "Your sign-in code".
 4. **Auth → URL configuration**: Site URL = your production URL (custom domain, see §3). Add `http://localhost:3000` to redirect URLs if you want to test against the cloud project locally.
-5. **Auth → Passkeys** (beta): enable passkeys. **WebAuthn**: RP ID = your custom domain without scheme (e.g. `finia.example.com`), RP display name = `FinIA`, origins = `https://finia.example.com`. ⚠️ Set this only after the domain is final: changing the RP ID invalidates every passkey.
+5. **Auth → Passkeys** (beta): enable passkeys. **WebAuthn**: RP ID = your custom domain without scheme (e.g. `byemoney.example.com`), RP display name = `ByeMoney`, origins = `https://byemoney.example.com`. ⚠️ Set this only after the domain is final: changing the RP ID invalidates every passkey.
 6. **Auth → Rate limits**: keep defaults (the app also rate-limits).
 7. Link and push migrations from your machine:
    ```bash
@@ -30,9 +30,9 @@ Everything the owner must create or provide. Local development works **without a
 
 Supabase's built-in email sender is limited to a few emails per hour and only to team addresses, so production needs custom SMTP.
 
-1. Create a Resend account, add and verify a sending domain (DNS: SPF, DKIM; DMARC recommended), e.g. `mail.finia.example.com`.
+1. Create a Resend account, add and verify a sending domain (DNS: SPF, DKIM; DMARC recommended), e.g. `mail.byemoney.example.com`.
 2. Create an API key with "Sending access".
-3. Supabase → **Auth → SMTP settings**: enable custom SMTP. Host `smtp.resend.com`, port `465`, user `resend`, password = the Resend API key, sender `no-reply@mail.finia.example.com`, name `FinIA`.
+3. Supabase → **Auth → SMTP settings**: enable custom SMTP. Host `smtp.resend.com`, port `465`, user `resend`, password = the Resend API key, sender `no-reply@mail.byemoney.example.com`, name `ByeMoney`.
 4. Supabase → Auth → Rate limits → raise "emails sent per hour" (e.g. 30).
 
 No app env var: the key lives only in Supabase.

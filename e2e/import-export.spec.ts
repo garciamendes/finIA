@@ -91,7 +91,7 @@ test("export entries as CSV and a JSON backup", async ({ page }) => {
     page.getByTestId("export-backup").click(),
   ]);
   const backup = JSON.parse(readFileSync(await backupDownload.path(), "utf8"));
-  expect(backup.format).toBe("finia-backup");
+  expect(backup.format).toBe("byemoney-backup");
   expect(backup.household.name).toBe("export home");
   expect(backup.tables.transactions).toHaveLength(3);
   expect(backup.tables.import_batches).toHaveLength(1);

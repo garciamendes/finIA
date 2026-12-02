@@ -46,7 +46,7 @@ export async function exportTransactions(tx: Tx, householdId: string, from: stri
   `);
 }
 
-export const BACKUP_FORMAT = "finia-backup";
+export const BACKUP_FORMAT = "byemoney-backup";
 export const BACKUP_VERSION = 1;
 
 /** Household tables in a backup, in restore order. All have `household_id`. */

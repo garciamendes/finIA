@@ -213,7 +213,7 @@
     // (no scheme/port, never an IP). In production this is the stable custom domain;
     // changing it invalidates every registered passkey (see docs/OPERATIONS.md).
     "webauthn": {
-      "rp_display_name": "FinIA",
+      "rp_display_name": "ByeMoney",
       "rp_id": "localhost",
       "rp_origins": ["http://localhost:3000"],
     },

@@ -19,9 +19,9 @@ export type PendingTransaction = TransactionInput & {
   };
 };
 
-const DB_NAME = "finia";
+const DB_NAME = "byemoney";
 const STORE = "pending-transactions";
-export const QUEUE_EVENT = "finia:queue-changed";
+export const QUEUE_EVENT = "byemoney:queue-changed";
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

@@ -16,7 +16,7 @@ import {
  * tap handler (iOS Safari requires a user gesture for credentials.create/get).
  */
 
-const DEVICE_FLAG = "finia.passkey-on-device";
+const DEVICE_FLAG = "byemoney.passkey-on-device";
 
 export function rememberPasskeyOnDevice() {
   try {

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "FinIA",
+    "name": "ByeMoney",
     "tagline": "Household finance, shared.",
     "description": "Track spending, budgets and goals together."
   },
@@ -1006,7 +1006,7 @@
     "deviceTitle": "This device",
     "checking": "Checking…",
     "notConfigured": "Notifications are not set up on this server yet.",
-    "needsInstall": "On iPhone and iPad, notifications work after you add FinIA to the Home Screen (iOS 16.4 or later).",
+    "needsInstall": "On iPhone and iPad, notifications work after you add ByeMoney to the Home Screen (iOS 16.4 or later).",
     "howToInstall": "How to install",
     "unsupported": "This browser does not support notifications.",
     "blocked": "Notifications are blocked for this site. Allow them in your browser or system settings, then come back.",

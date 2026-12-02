@@ -1,4 +1,4 @@
-# FinIA
+# ByeMoney
 
 Household finance management for couples and families: a mobile-first PWA (installable on iOS and Android) built with Next.js, Supabase and Drizzle. UI in English and Brazilian Portuguese.
 
