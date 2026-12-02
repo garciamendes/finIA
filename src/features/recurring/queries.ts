@@ -106,6 +106,9 @@ export type UpcomingBill =
       title: string | null;
       category: RuleSummary["category"];
       accountName: string;
+      frequency: RuleSummary["frequency"];
+      intervalCount: number;
+      startOn: string;
     }
   | {
       kind: "invoice";
@@ -168,6 +171,9 @@ export async function upcomingBills(
         title: rule.description,
         category: rule.category,
         accountName: rule.account.name,
+        frequency: rule.frequency,
+        intervalCount: rule.intervalCount,
+        startOn: rule.startOn,
       });
     }
   }

@@ -1,0 +1,136 @@
+import { ChevronRight } from "lucide-react";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { dayToDate } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { summaryBar, type MonthSummary } from "../month-summary";
+
+/** Striped fill for money that is committed but not paid yet. */
+const TO_PAY_FILL =
+  "repeating-linear-gradient(135deg, var(--palette-violet) 0 5px, color-mix(in oklab, var(--palette-violet) 55%, transparent) 5px 10px)";
+
+/** Home hero: balance, end-of-month forecast and where this month's money goes. */
+export async function MonthSummaryCard({
+  summary,
+  balanceMinor,
+  forecastMinor,
+  today,
+  currency,
+  locale,
+}: {
+  summary: MonthSummary;
+  balanceMinor: number;
+  forecastMinor: number | null;
+  today: string;
+  currency: string;
+  locale: string;
+}) {
+  const t = await getTranslations("home");
+  const format = await getFormatter();
+  const fmt = (minor: number) => formatMoney(minor, currency, locale);
+  const month = format.dateTime(dayToDate(today), { month: "long", timeZone: "UTC" });
+  const bar = summaryBar(summary);
+  const short = summary.leftMinor < 0;
+
+  return (
+    <section
+      aria-labelledby="month-summary-heading"
+      className="flex flex-col gap-4 rounded-card border bg-surface p-5 shadow-xs"
+      data-testid="month-summary"
+    >
+      <Link href="/accounts" className="-m-2 flex flex-col gap-1 rounded-md p-2 hover:bg-surface-muted">
+        <h2 id="month-summary-heading" className="text-sm text-muted-foreground first-letter:uppercase">
+          {t("balanceNow", { month })}
+        </h2>
+        <span
+          className={cn(
+            "text-[34px] leading-tight font-bold tracking-tight tabular-nums",
+            balanceMinor < 0 && "text-expense",
+          )}
+          data-testid="total-balance"
+        >
+          {fmt(balanceMinor)}
+        </span>
+      </Link>
+      {forecastMinor !== null ? (
+        <Link
+          href="/insights"
+          className="-mt-3 flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
+          data-testid="forecast-eom"
+        >
+          {t("forecastOn")}
+          <span className={cn("font-semibold tabular-nums", forecastMinor < 0 ? "text-expense" : "text-income")}>
+            {fmt(forecastMinor)}
+          </span>
+          <ChevronRight className="size-4" aria-hidden />
+        </Link>
+      ) : null}
+
+      <div
+        className="flex h-3 overflow-hidden rounded-pill bg-surface-muted"
+        role="img"
+        aria-label={t("barLabel", {
+          spent: fmt(summary.spentMinor),
+          toPay: fmt(summary.toPayMinor),
+          left: fmt(summary.leftMinor),
+        })}
+      >
+        <div className="h-full bg-expense" style={{ width: `${bar.spent}%` }} />
+        <div className="h-full" style={{ width: `${bar.toPay}%`, background: TO_PAY_FILL }} />
+        <div
+          className="h-full bg-[color-mix(in_oklab,var(--income)_40%,var(--surface-muted))]"
+          style={{ width: `${bar.left}%` }}
+        />
+      </div>
+
+      <dl className="grid grid-cols-3 gap-1.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="size-2 shrink-0 rounded-pill bg-expense" aria-hidden />
+            {t("spent")}
+          </dt>
+          <dd
+            className="text-[clamp(13px,3.9vw,16px)] font-semibold whitespace-nowrap tabular-nums"
+            data-testid="month-spent"
+          >
+            {fmt(summary.spentMinor)}
+          </dd>
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="size-2 shrink-0 rounded-pill bg-[var(--palette-violet)]" aria-hidden />
+            {t("toPay")}
+          </dt>
+          <dd
+            className="text-[clamp(13px,3.9vw,16px)] font-semibold whitespace-nowrap tabular-nums"
+            data-testid="month-to-pay"
+          >
+            {fmt(summary.toPayMinor)}
+          </dd>
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              className="size-2 shrink-0 rounded-pill bg-[color-mix(in_oklab,var(--income)_50%,var(--surface-muted))]"
+              aria-hidden
+            />
+            {short ? t("short") : t("left")}
+          </dt>
+          <dd
+            className={cn(
+              "text-[clamp(13px,3.9vw,16px)] font-semibold whitespace-nowrap tabular-nums",
+              short ? "text-expense" : "text-income",
+            )}
+            data-testid="month-left"
+          >
+            {fmt(Math.abs(summary.leftMinor))}
+          </dd>
+        </div>
+      </dl>
+      <p className="-mt-2 text-xs text-muted-foreground">
+        {summary.toReceiveMinor > 0 ? t("leftNoteWithIncome", { amount: fmt(summary.toReceiveMinor) }) : t("leftNote")}
+      </p>
+    </section>
+  );
+}

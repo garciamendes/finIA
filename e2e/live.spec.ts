@@ -24,9 +24,7 @@ test("future entries show as scheduled and month-end rules stay on the last day"
     });
   }).toPass({ timeout: 15_000 });
   await page.goto("/en");
-  await expect(
-    page.getByRole("region", { name: "Coming up in the next 30 days" }).getByText("Condo fee"),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "To pay this month" }).getByText("Condo fee")).toBeVisible();
 
   await page.goto("/en/recurring/new");
   await page.waitForLoadState("networkidle");
@@ -49,7 +47,7 @@ test("future entries show as scheduled and month-end rules stay on the last day"
   await expect(page).toHaveURL(/\/en\/recurring$/);
   await expect(page.getByRole("link", { name: /House rent/ }).last()).toContainText("Every month on the last day");
   await page.goto("/en");
-  const comingUp = page.getByRole("region", { name: "Coming up in the next 30 days" });
+  const comingUp = page.getByRole("region", { name: "To pay this month" });
   await expect(comingUp.getByText("House rent")).toBeVisible();
   await expect(comingUp.getByText("Condo fee")).toBeVisible();
 });

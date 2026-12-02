@@ -1,32 +1,29 @@
-import { AlertTriangle, Fingerprint, Users, Wallet } from "lucide-react";
+import { AlertTriangle, BarChart3, ChevronRight, Fingerprint, Users, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { ForecastChart } from "@/components/charts/forecast-chart";
-import { MonthBars } from "@/components/charts/month-bars";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { listAccounts } from "@/features/accounts/queries";
-import { GoalCard } from "@/features/goals/components/goal-card";
+import { MonthBills } from "@/features/home/components/month-bills";
+import { MonthSummaryCard } from "@/features/home/components/month-summary-card";
+import { monthSummary } from "@/features/home/month-summary";
 import { getCurrentHousehold } from "@/features/households/queries";
-import { CategoryBars } from "@/features/insights/components/category-bars";
-import { ScoreCard } from "@/features/insights/components/score-card";
 import { loadInsights } from "@/features/insights/queries";
-import { mergeUpcoming, UpcomingList } from "@/features/recurring/components/upcoming-list";
-import { upcomingBills } from "@/features/recurring/queries";
+import { mergeUpcoming, type UpcomingEntry } from "@/features/recurring/components/upcoming-list";
+import { upcomingBills, type UpcomingBill } from "@/features/recurring/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
 import { TransactionRow } from "@/features/transactions/components/transaction-row";
-import { listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
+import { listPostedRecurring, listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
 import { getMyProfile } from "@/features/profile/queries";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { initLocale } from "@/i18n/server";
-import { addDays, todayIn } from "@/lib/dates";
+import { addDays, monthEnd, monthStart, todayIn } from "@/lib/dates";
 
-/** Days ahead the "Coming up" list on the home page covers. */
+/** Days ahead the home page looks for bills (this month, plus a peek at the next). */
 const UPCOMING_HOME_DAYS = 31;
-const UPCOMING_HOME_ROWS = 8;
-import { currencyDigits, formatMoney } from "@/lib/money";
-import { cn } from "@/lib/utils";
+const DUE_HOME_ROWS = 8;
+const LATER_HOME_ROWS = 3;
+const PAID_HOME_ROWS = 4;
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await initLocale(params);
@@ -54,217 +51,123 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   }
 
   const today = todayIn(current.timezone);
-  const [accounts, recent, scheduled, dueBills, insights] = await Promise.all([
+  const lastDay = monthEnd(today);
+  const [accounts, recent, scheduled, dueBills, insights, paid] = await Promise.all([
     listAccounts(user.claims, current.id),
     listTransactions(user.claims, current.id, {}, null, 5),
     // Card purchases are already in the card bill below.
     listUpcomingTransactions(user.claims, current.id, 20, { excludeCards: true }),
     upcomingBills(user.claims, current.id, today, UPCOMING_HOME_DAYS),
     loadInsights(user.claims, current, today),
+    listPostedRecurring(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
   ]);
   // Rule occurrences, card bills and entries already typed in with a future date.
   const until = addDays(today, UPCOMING_HOME_DAYS);
-  const bills = mergeUpcoming(
+  const items = mergeUpcoming(
     dueBills,
     scheduled.filter((e) => e.occurredOn <= until),
-  );
-  const budgets = insights.budgets;
-  const budgeted = budgets.filter((b) => b.budgetMinor !== null);
-  const activeGoals = insights.goals.filter((g) => g.status === "active" || g.status === "overdue");
+  ).map((bill) => ({ bill, direction: direction(bill) }));
+  const outgoing = items.filter((i) => i.direction === "out").map((i) => i.bill);
+  const dueThisMonth = outgoing.filter((b) => b.dueOn <= lastDay);
+  const dueLater = outgoing.filter((b) => b.dueOn > lastDay);
+  const summary = monthSummary({
+    today,
+    liquidMinor: insights.liquidMinor,
+    spentMinor: insights.months.at(-1)?.expenseMinor ?? 0,
+    upcoming: items.map((i) => ({
+      dueOn: i.bill.dueOn,
+      amountMinor: i.bill.kind === "entry" ? i.bill.item.amountMinor : i.bill.amountMinor,
+      direction: i.direction,
+    })),
+  });
   const hasData = recent.items.length > 0;
-  const fmt = (minor: number) => formatMoney(minor, current.currency, locale);
-  const digits = currencyDigits(current.currency);
-  const tInsights = await getTranslations("insights");
-  const budgetWarnings = budgets.filter((b) => b.budgetMinor !== null && b.level !== "ok");
+  const hasAnything = hasData || items.length > 0 || paid.length > 0;
+  const budgetWarnings = insights.budgets.filter((b) => b.budgetMinor !== null && b.level !== "ok");
   const total = accounts.filter((a) => !a.archived).reduce((sum, a) => sum + a.balanceMinor, 0);
 
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">{name ? t("greeting", { name }) : t("greetingNoName")}</h1>
-      <Link href="/accounts" className="flex flex-col gap-1 rounded-card border bg-surface p-5 hover:bg-surface-muted">
-        <span className="text-sm text-muted-foreground">{t("totalBalance", { household: current.name })}</span>
-        <span
-          className={cn("text-[28px] leading-tight font-semibold tabular-nums", total < 0 && "text-expense")}
-          data-testid="total-balance"
-        >
-          {formatMoney(total, current.currency, locale)}
-        </span>
-      </Link>
+      <header className="flex flex-col">
+        <span className="text-sm text-muted-foreground">{current.name}</span>
+        <h1 className="text-2xl font-bold tracking-tight">{name ? t("greeting", { name }) : t("greetingNoName")}</h1>
+      </header>
+      <MonthSummaryCard
+        summary={summary}
+        balanceMinor={total}
+        forecastMinor={hasAnything ? insights.forecast.endOfMonth.expectedMinor : null}
+        today={today}
+        currency={current.currency}
+        locale={locale}
+      />
       <PendingList householdId={current.id} currency={current.currency} />
+      {hasAnything ? (
+        <MonthBills
+          due={dueThisMonth.slice(0, DUE_HOME_ROWS)}
+          later={dueLater.slice(0, LATER_HOME_ROWS)}
+          paid={paid}
+          today={today}
+          currency={current.currency}
+          locale={locale}
+        />
+      ) : null}
       {budgetWarnings.length ? (
         <Link
           href="/budgets"
-          className="flex items-start gap-3 rounded-card border border-warning/50 bg-warning/10 p-4 hover:bg-warning/15"
+          className="flex items-center gap-3 rounded-card border border-warning/50 bg-warning/10 p-4 hover:bg-warning/15"
         >
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
-          <span className="flex flex-col gap-0.5 text-sm">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-warning/20 text-warning">
+            <AlertTriangle className="size-5" aria-hidden />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
             <span className="font-medium">{t("budgetWarningTitle", { count: budgetWarnings.length })}</span>
             <span className="text-muted-foreground">
               {budgetWarnings.map((b) => t("budgetWarningItem", { category: b.name, percent: b.percent })).join(" · ")}
             </span>
           </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         </Link>
       ) : null}
-      {hasData ? <ScoreCard score={insights.score} href="/insights" /> : null}
-      {bills.length ? (
-        <section className="flex flex-col gap-2" aria-labelledby="upcoming-heading">
-          <div className="flex items-center justify-between px-1">
-            <h2 id="upcoming-heading" className="text-sm font-medium text-muted-foreground">
-              {t("upcoming")}
-            </h2>
-            <Link href="/recurring" className="text-sm font-medium text-primary">
-              {t("seeAll")}
-            </Link>
-          </div>
-          <UpcomingList bills={bills.slice(0, UPCOMING_HOME_ROWS)} currency={current.currency} today={today} />
-        </section>
-      ) : null}
-      {hasData ? (
-        <>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle>{t("forecastTitle")}</CardTitle>
-              <Link href="/insights" className="text-sm font-medium text-primary">
-                {t("seeAll")}
+      {!hasAnything ? (
+        <EmptyState
+          icon={Wallet}
+          title={t("emptyTitle")}
+          description={t("emptyDescription")}
+          action={
+            <Button asChild variant="outline">
+              <Link href="/settings/security">
+                <Fingerprint aria-hidden />
+                {t("setupPasskey")}
               </Link>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              <p className="text-sm" data-testid="forecast-eom">
-                {t("forecastEndOfMonth", { amount: fmt(insights.forecast.endOfMonth.expectedMinor) })}
-              </p>
-              <ForecastChart
-                points={insights.forecast.points.slice(0, 4)}
-                currency={current.currency}
-                digits={digits}
-                labels={{
-                  title: t("forecastTitle"),
-                  expected: tInsights("expected"),
-                  range: tInsights("range"),
-                  table: tInsights("showTable"),
-                  date: tInsights("date"),
-                }}
-              />
-            </CardContent>
-          </Card>
-          {activeGoals.length ? (
-            <section className="flex flex-col gap-2" aria-labelledby="goals-heading">
-              <div className="flex items-center justify-between px-1">
-                <h2 id="goals-heading" className="text-sm font-medium text-muted-foreground">
-                  {t("goals")}
-                </h2>
-                <Link href="/goals" className="text-sm font-medium text-primary">
-                  {t("seeAll")}
-                </Link>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                {activeGoals.slice(0, 2).map((g) => (
-                  <GoalCard key={g.id} goal={g} currency={current.currency} locale={locale} />
-                ))}
-              </div>
-            </section>
-          ) : null}
-          {budgeted.length ? (
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle>{t("budgetsTitle")}</CardTitle>
-                <Link href="/budgets" className="text-sm font-medium text-primary">
-                  {t("seeAll")}
-                </Link>
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-3">
-                  {budgeted.slice(0, 4).map((b) => (
-                    <li key={b.categoryId} className="flex flex-col gap-1">
-                      <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="truncate">{b.name}</span>
-                        <span className="shrink-0 tabular-nums">
-                          {t("budgetLine", { spent: fmt(b.spentMinor), budget: fmt(b.budgetMinor ?? 0) })}
-                        </span>
-                      </div>
-                      <div
-                        className="h-1.5 overflow-hidden rounded-pill bg-surface-muted"
-                        role="meter"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={Math.min(100, b.percent)}
-                        aria-label={b.name}
-                      >
-                        <div
-                          className={cn(
-                            "h-full rounded-pill",
-                            b.level === "over" ? "bg-expense" : b.level === "warning" ? "bg-warning" : "bg-primary",
-                          )}
-                          style={{ width: `${Math.min(100, b.percent)}%` }}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          ) : null}
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("spendingTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <CategoryBars categories={insights.categories} currency={current.currency} locale={locale} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("monthsTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <MonthBars
-                months={insights.months}
-                currency={current.currency}
-                digits={digits}
-                labels={{
-                  title: t("monthsTitle"),
-                  income: tInsights("income"),
-                  expense: tInsights("expense"),
-                  table: tInsights("showTable"),
-                  month: tInsights("month"),
-                }}
-              />
-            </CardContent>
-          </Card>
-        </>
-      ) : null}
-      {recent.items.length === 0 ? (
-        bills.length > 0 ? null : (
-          <EmptyState
-            icon={Wallet}
-            title={t("emptyTitle")}
-            description={t("emptyDescription")}
-            action={
-              <Button asChild variant="outline">
-                <Link href="/settings/security">
-                  <Fingerprint aria-hidden />
-                  {t("setupPasskey")}
-                </Link>
-              </Button>
-            }
-          />
-        )
-      ) : (
+            </Button>
+          }
+        />
+      ) : hasData ? (
         <section className="flex flex-col gap-2" aria-labelledby="recent-heading">
           <div className="flex items-center justify-between px-1">
-            <h2 id="recent-heading" className="text-sm font-medium text-muted-foreground">
+            <h2 id="recent-heading" className="text-base font-semibold">
               {t("recent")}
             </h2>
             <Link href="/transactions" className="text-sm font-medium text-primary">
               {t("seeAll")}
             </Link>
           </div>
-          <ul className="flex flex-col divide-y overflow-hidden rounded-card border bg-surface">
+          <ul className="flex flex-col divide-y overflow-hidden rounded-card border bg-surface shadow-xs">
             {recent.items.map((item) => (
               <TransactionRow key={item.id} item={item} currency={current.currency} />
             ))}
           </ul>
         </section>
-      )}
+      ) : null}
+      <Link href="/insights" className="flex items-center justify-center gap-1.5 py-2 text-sm font-medium text-primary">
+        <BarChart3 className="size-4" aria-hidden />
+        {t("moreInsights")}
+      </Link>
     </>
   );
+}
+
+/** Whether a coming item takes money out, brings it in, or just moves it. */
+function direction(bill: UpcomingBill | UpcomingEntry): "out" | "in" | "none" {
+  const type = bill.kind === "invoice" ? "expense" : bill.kind === "rule" ? bill.type : bill.item.type;
+  return type === "expense" ? "out" : type === "income" ? "in" : "none";
 }
