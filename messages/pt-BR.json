@@ -20,7 +20,10 @@
     "budgets": "Orçamentos",
     "splits": "Dividir e acertar",
     "insights": "Análise",
-    "assistant": "Assistente"
+    "assistant": "Assistente",
+    "pullToRefresh": "Puxe para atualizar",
+    "releaseToRefresh": "Solte para atualizar",
+    "refreshing": "Atualizando…"
   },
   "common": {
     "loading": "Carregando…",
@@ -162,6 +165,7 @@
     "hasAttachments": "Tem comprovante",
     "pendingSync": "Aguardando sincronizar",
     "pendingTitle": "Salvos offline",
+    "upcomingTitle": "Agendados",
     "saved": "Lançamento atualizado",
     "deleted": "Lançamento excluído",
     "restored": "Lançamento restaurado",
@@ -779,7 +783,8 @@
     "every": {
       "weekly": "{count, plural, one {Toda semana} other {A cada # semanas}}",
       "monthly": "{count, plural, one {Todo mês} other {A cada # meses}}",
-      "yearly": "{count, plural, one {Todo ano} other {A cada # anos}}"
+      "yearly": "{count, plural, one {Todo ano} other {A cada # anos}}",
+      "monthEnd": "{count, plural, one {Todo fim de mês} other {A cada # meses, no último dia}}"
     },
     "unit": {
       "weekly": "{count, plural, one {semana} other {semanas}}",
@@ -803,9 +808,18 @@
     "category": "Categoria",
     "uncategorized": "Sem categoria",
     "descriptionPlaceholder": "ex.: Aluguel",
+    "repeat": "Repete",
+    "repeats": {
+      "monthly": "Todo mês, no mesmo dia",
+      "monthEnd": "Todo fim de mês",
+      "weekly": "Toda semana",
+      "yearly": "Todo ano",
+      "custom": "Personalizado"
+    },
     "frequency": "Repete a cada",
     "intervalLabel": "Quantos",
     "startOn": "Primeira data",
+    "monthEndHint": "Lança sempre no último dia do mês, seja 28, 29, 30 ou 31.",
     "endOn": "Última data (opcional)",
     "endHint": "Deixe vazio para repetir até você parar.",
     "endBeforeStart": "A última data precisa ser igual ou depois da primeira.",
@@ -1183,5 +1197,11 @@
         "cap": "Cada casa tem um limite mensal de uso."
       }
     }
+  },
+  "live": {
+    "expenseAdded": "{name} adicionou uma despesa",
+    "incomeAdded": "{name} adicionou uma receita",
+    "someone": "Alguém",
+    "more": "{count, plural, one {E mais # lançamento} other {E mais # lançamentos}}"
   }
 }

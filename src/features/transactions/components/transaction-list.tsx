@@ -13,7 +13,7 @@ import type { TransactionListItem, TransactionPage } from "../queries";
 import type { TransactionFilters } from "../schemas";
 import { TransactionRow } from "./transaction-row";
 
-function groupByDay(items: TransactionListItem[]) {
+export function groupByDay(items: TransactionListItem[]) {
   const groups: Array<{ day: string; items: TransactionListItem[]; net: number }> = [];
   for (const item of items) {
     let group = groups[groups.length - 1];

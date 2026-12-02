@@ -12,11 +12,17 @@ import { Switch } from "@/components/ui/switch";
 import type { RECURRING_FREQUENCIES, TRANSACTION_TYPES } from "@/db/schema";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { useRouter } from "@/i18n/navigation";
+import { monthEnd } from "@/lib/dates";
 import { minorToInput, parseAmount } from "@/lib/money";
 import { createRule, updateRule } from "../actions";
+import { isMonthEnd } from "../schedule";
 
 type TxType = (typeof TRANSACTION_TYPES)[number];
 type Frequency = (typeof RECURRING_FREQUENCIES)[number];
+
+/** Presets that cover most bills; "custom" opens the every-N controls. */
+const REPEATS = ["monthly", "monthEnd", "weekly", "yearly", "custom"] as const;
+type Repeat = (typeof REPEATS)[number];
 
 export type RuleFormCategory = { id: string; name: string; parentId: string | null; kind: TxType };
 
@@ -70,9 +76,21 @@ export function RuleForm({
   const [categoryId, setCategoryId] = useState(rule?.categoryId ?? "");
   const [description, setDescription] = useState(rule?.description ?? "");
   const [isPrivate, setIsPrivate] = useState(rule?.isPrivate ?? false);
+  const [repeat, setRepeat] = useState<Repeat>("monthly");
   const [frequency, setFrequency] = useState<Frequency>(rule?.frequency ?? "monthly");
   const [intervalCount, setIntervalCount] = useState(String(rule?.intervalCount ?? 1));
   const [startOn, setStartOn] = useState(rule?.startOn ?? today);
+
+  function chooseRepeat(next: Repeat) {
+    setRepeat(next);
+    if (next === "custom") return;
+    setIntervalCount("1");
+    setFrequency(next === "monthEnd" ? "monthly" : next);
+    // Month-end rules start on the last day of the chosen month; the schedule
+    // then follows the last day of every month (28, 29, 30 or 31).
+    if (next === "monthEnd") setStartOn(monthEnd(startOn));
+    else if (repeat === "monthEnd" && startOn !== today && isMonthEnd(startOn)) setStartOn(today);
+  }
   const [endOn, setEndOn] = useState(rule?.endOn ?? "");
   const [saving, setSaving] = useState(false);
   const amountMinor = parseAmount(amount, currency);
@@ -231,32 +249,44 @@ export function RuleForm({
         {editing ? null : (
           <>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="rule-frequency">{t("frequency")}</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="rule-interval"
-                  aria-label={t("intervalLabel")}
-                  className="w-20"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={12}
-                  value={intervalCount}
-                  onChange={(e) => setIntervalCount(e.target.value)}
-                />
-                <NativeSelect
-                  id="rule-frequency"
-                  value={frequency}
-                  onChange={(e) => setFrequency(e.target.value as Frequency)}
-                >
-                  {(["weekly", "monthly", "yearly"] as const).map((f) => (
-                    <option key={f} value={f}>
-                      {t(`unit.${f}`, { count: interval || 1 })}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
+              <Label htmlFor="rule-repeat">{t("repeat")}</Label>
+              <NativeSelect id="rule-repeat" value={repeat} onChange={(e) => chooseRepeat(e.target.value as Repeat)}>
+                {REPEATS.map((r) => (
+                  <option key={r} value={r}>
+                    {t(`repeats.${r}`)}
+                  </option>
+                ))}
+              </NativeSelect>
             </div>
+            {repeat === "custom" ? (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="rule-frequency">{t("frequency")}</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="rule-interval"
+                    aria-label={t("intervalLabel")}
+                    className="w-20"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={12}
+                    value={intervalCount}
+                    onChange={(e) => setIntervalCount(e.target.value)}
+                  />
+                  <NativeSelect
+                    id="rule-frequency"
+                    value={frequency}
+                    onChange={(e) => setFrequency(e.target.value as Frequency)}
+                  >
+                    {(["weekly", "monthly", "yearly"] as const).map((f) => (
+                      <option key={f} value={f}>
+                        {t(`unit.${f}`, { count: interval || 1 })}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="rule-start">{t("startOn")}</Label>
               <Input
@@ -264,8 +294,17 @@ export function RuleForm({
                 type="date"
                 required
                 value={startOn}
-                onChange={(e) => setStartOn(e.target.value || today)}
+                aria-describedby={repeat === "monthEnd" ? "rule-start-hint" : undefined}
+                onChange={(e) => {
+                  const day = e.target.value || today;
+                  setStartOn(repeat === "monthEnd" ? monthEnd(day) : day);
+                }}
               />
+              {repeat === "monthEnd" ? (
+                <span id="rule-start-hint" className="text-xs text-muted-foreground">
+                  {t("monthEndHint")}
+                </span>
+              ) : null}
             </div>
           </>
         )}

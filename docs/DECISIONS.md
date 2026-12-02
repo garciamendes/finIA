@@ -192,3 +192,24 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 
 **Decision.** Choosing a category on a new entry (or changing it later) updates the household's `merchant_category_map`, like imports do; private entries and transfers are skipped. Category suggestions use, in order: the learned map, past entries for the same merchant, built-in keywords and, only then, the model (quick entry and the import review's "Suggest with AI" button, at most 50 lines per call). The proposal shows where the category came from.
 **Consequences.** The model is called less over time; a wrong correction is learned too, until the user changes it again.
+
+## ADR-035 Future-dated entries show as "Scheduled"
+
+**Context.** Bills typed in ahead of time (rent dated the 15th) were hidden from the history, which only lists entries up to today, so they looked lost.
+**Decision.** The transactions page and the home page show a "Scheduled" section above the history with entries dated in the next 45 days, soonest first. Of an installment plan only the next installment shows. The history itself still stops at today; a date filter can reach further.
+**Consequences.** The history and the balance stay about what already happened, and nothing typed in is invisible.
+
+## ADR-036 Monthly rules that start on a month's last day stay on the last day
+
+**Decision.** `occurrenceDate` and `private.recurrence_date` treat a monthly rule whose start date is the last day of its month as a month-end rule: every occurrence falls on the last day of its month (Nov 30, Dec 31, Feb 28). Other start days keep the same day of the month, clamped in short months. The rule form offers presets ("Every month, same day", "Last day of every month", "Every week", "Every year", "Custom"); "Last day of every month" snaps the first date to its month's end. No new column: the start date carries the meaning.
+**Consequences.** A rule meant for "every 30th" that happens to start on Nov 30 or Apr 30 becomes a month-end rule; the form explains the month-end preset, and "Custom" or a non-month-end start keeps the old behavior.
+
+## ADR-037 Live updates poll a small API route
+
+**Context.** The couple wants to see an expense or income the other adds without reloading. Sessions are in httpOnly cookies and the browser never talks to Supabase (CSP `connect-src 'self'`), so Supabase Realtime would need the access token in JavaScript.
+**Decision.** While the app is visible, `LiveUpdates` calls `GET /api/live?since=<cursor>` every 5 seconds (and right away when the app comes back to the foreground). The route reads, under RLS, expenses and income other members created after the cursor (with a 3-second overlap, deduplicated on the client, so slow commits are not missed), and returns a new cursor. New entries show a toast ("Ana added an expense") and refresh the page data. Hidden tabs do not poll.
+**Consequences.** Updates arrive within about 5 seconds, not instantly. Each open app makes about 12 small requests a minute; tokens stay out of reach of scripts. Switching to Supabase Realtime later would need a short-lived, narrowly scoped token for the browser.
+
+## ADR-038 Default categories use the language of the screen
+
+**Decision.** `create_household` takes the UI locale (`p_locale`) and seeds categories and the first account in that language; without it, the profile's locale is used as before. A one-off migration renamed the English defaults (still unchanged) of households created by Portuguese-speaking users. Pull-to-refresh is only enabled in the installed app, where browsers have no gesture of their own.

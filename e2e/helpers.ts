@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type CDPSession, type Page } from "@playwright/test";
+import { expect, type Browser, type CDPSession, type Page } from "@playwright/test";
 
 export function uniqueEmail(prefix = "e2e") {
   return `${prefix}+${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
@@ -96,4 +96,45 @@ export async function createHousehold(page: Page, name: string) {
   await page.getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Create household" }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+}
+
+export async function openQuickEntry(page: Page) {
+  await page.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByTestId("quick-entry")).toBeVisible();
+}
+
+export async function typeAmount(page: Page, digits: string) {
+  const sheet = page.getByTestId("quick-entry");
+  for (const d of digits) await sheet.getByRole("button", { name: d, exact: true }).click();
+}
+
+export async function chooseCategory(page: Page, name: string) {
+  await page.getByRole("button", { name: "Choose category" }).click();
+  await page.getByRole("button", { name, exact: true }).click();
+}
+
+export async function setUp(page: Page, name: string) {
+  await signIn(page, uniqueEmail(name));
+  await createHousehold(page, `${name} home`);
+  await page.goto("/en");
+}
+
+export async function joinAsMember(browser: Browser, owner: Page) {
+  await owner.goto("/en/household");
+  await owner.getByLabel("They join as").selectOption({ label: "Member" });
+  await owner.getByRole("button", { name: "Create invite link" }).click();
+  const url = await owner.getByTestId("invite-url").inputValue();
+  await owner.getByRole("button", { name: "Close" }).click();
+
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "en-US" });
+  const page = await context.newPage();
+  const email = uniqueEmail("partner");
+  await page.goto(new URL(url).pathname.replace(/^\/invite/, "/en/invite"));
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: /Send code|Use email code/ }).click();
+  await page.getByLabel("6-digit code").fill(await waitForLoginCode(email));
+  await skipPasskeyPrompt(page);
+  await page.getByRole("button", { name: "Accept invite" }).click();
+  await expect(page).toHaveURL(/\/en\/household$/);
+  return { context, page, email };
 }

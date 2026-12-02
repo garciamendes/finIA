@@ -325,3 +325,20 @@ SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000d4');
 SELECT pg_temp.assert((SELECT count(*) FROM public.installment_plans WHERE household_id = pg_temp.id('h1')) = 0, 'outsiders see no plans');
 SELECT pg_temp.logout();
+
+-- Month-end rules -------------------------------------------------------------
+SELECT pg_temp.assert(
+  ARRAY(SELECT private.recurrence_date('2026-11-30', 'monthly', 1, n) FROM generate_series(0, 4) n)
+    = ARRAY['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31']::date[],
+  'monthly rules starting on a month''s last day follow the last day of every month');
+SELECT pg_temp.assert(private.recurrence_date('2026-01-31', 'monthly', 1, 2) = '2026-03-31', 'Jan 31 still reaches Mar 31');
+SELECT pg_temp.assert(private.recurrence_date('2026-12-30', 'monthly', 1, 1) = '2027-01-30', 'other days keep the same day of the month');
+SELECT pg_temp.assert(private.recurrence_date('2027-02-28', 'monthly', 2, 1) = '2027-04-30', 'every-2-months month-end rules');
+
+-- Default categories follow the UI language passed at creation ----------------
+SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000d4');
+INSERT INTO ids VALUES ('h3', public.create_household('Casa nova', 'BRL', 'America/Sao_Paulo', 'pt-BR'));
+INSERT INTO ids VALUES ('h4', public.create_household('New home', 'USD', 'America/New_York', 'en'));
+SELECT pg_temp.assert(EXISTS (SELECT 1 FROM public.categories WHERE household_id = pg_temp.id('h3') AND name = 'Mercado'), 'pt-BR UI seeds Portuguese categories');
+SELECT pg_temp.assert(EXISTS (SELECT 1 FROM public.categories WHERE household_id = pg_temp.id('h4') AND name = 'Groceries'), 'en UI seeds English categories');
+SELECT pg_temp.logout();

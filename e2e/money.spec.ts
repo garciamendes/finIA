@@ -1,46 +1,5 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createHousehold, signIn, skipPasskeyPrompt, uniqueEmail, waitForLoginCode } from "./helpers";
-
-async function openQuickEntry(page: Page) {
-  await page.getByRole("button", { name: "Add" }).click();
-  await expect(page.getByTestId("quick-entry")).toBeVisible();
-}
-
-async function typeAmount(page: Page, digits: string) {
-  const sheet = page.getByTestId("quick-entry");
-  for (const d of digits) await sheet.getByRole("button", { name: d, exact: true }).click();
-}
-
-async function chooseCategory(page: Page, name: string) {
-  await page.getByRole("button", { name: "Choose category" }).click();
-  await page.getByRole("button", { name, exact: true }).click();
-}
-
-async function setUp(page: Page, name: string) {
-  await signIn(page, uniqueEmail(name));
-  await createHousehold(page, `${name} home`);
-  await page.goto("/en");
-}
-
-async function joinAsMember(browser: Browser, owner: Page) {
-  await owner.goto("/en/household");
-  await owner.getByLabel("They join as").selectOption({ label: "Member" });
-  await owner.getByRole("button", { name: "Create invite link" }).click();
-  const url = await owner.getByTestId("invite-url").inputValue();
-  await owner.getByRole("button", { name: "Close" }).click();
-
-  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "en-US" });
-  const page = await context.newPage();
-  const email = uniqueEmail("partner");
-  await page.goto(new URL(url).pathname.replace(/^\/invite/, "/en/invite"));
-  await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: /Send code|Use email code/ }).click();
-  await page.getByLabel("6-digit code").fill(await waitForLoginCode(email));
-  await skipPasskeyPrompt(page);
-  await page.getByRole("button", { name: "Accept invite" }).click();
-  await expect(page).toHaveURL(/\/en\/household$/);
-  return { context, page, email };
-}
+import { expect, test } from "@playwright/test";
+import { chooseCategory, joinAsMember, openQuickEntry, setUp, typeAmount } from "./helpers";
 
 test("card installments, limit, bill and payment", async ({ page }) => {
   await setUp(page, "card");
@@ -60,9 +19,13 @@ test("card installments, limit, bill and payment", async ({ page }) => {
   await page.getByLabel("Installments").selectOption("3");
   await chooseCategory(page, "Shopping");
   await expect(page.getByText("Saved $300.00 in 3 installments")).toBeVisible();
-  // Only the installment dated today shows; the next ones are future-dated.
-  await expect(page.getByTestId("transaction-row")).toHaveCount(1);
-  await expect(page.getByTestId("transaction-row").first()).toContainText("1/3");
+  // The installment dated today is in the history; of the future ones only the
+  // next shows, under "Scheduled".
+  const scheduled = page.getByRole("region", { name: "Scheduled" });
+  await expect(scheduled.getByTestId("transaction-row")).toHaveCount(1);
+  await expect(scheduled.getByTestId("transaction-row")).toContainText("2/3");
+  await expect(page.getByTestId("transaction-row")).toHaveCount(2);
+  await expect(page.getByTestId("transaction-row").last()).toContainText("1/3");
 
   await page.goto("/en/accounts");
   const card = page.getByTestId("account-row").filter({ hasText: "Green card" });

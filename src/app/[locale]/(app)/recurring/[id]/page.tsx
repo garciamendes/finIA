@@ -18,6 +18,7 @@ import { initLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/session";
 import { dayToDate, todayIn } from "@/lib/dates";
 import { can } from "@/lib/permissions/capabilities";
+import { repeatKey } from "@/features/recurring/schedule";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -69,7 +70,7 @@ export default async function RulePage({ params }: { params: Promise<{ locale: s
           className="text-[40px] leading-none"
         />
         <p className="text-sm text-muted-foreground">
-          {t(`every.${rule.frequency}`, { count: rule.intervalCount })}
+          {t(`every.${repeatKey(rule)}`, { count: rule.intervalCount })}
           {" · "}
           {rule.paused ? t("pausedLabel") : rule.nextOn ? t("nextOn", { date: fmtDay(rule.nextOn) }) : t("ended")}
         </p>

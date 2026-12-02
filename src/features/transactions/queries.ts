@@ -99,19 +99,8 @@ function filterSql(householdId: string, f: TransactionFilters): SQL {
   return sql.join(parts, sql` and `);
 }
 
-export async function listTransactions(
-  claims: JwtClaims,
-  householdId: string,
-  filters: TransactionFilters,
-  cursor?: string | null,
-  limit = PAGE_SIZE,
-): Promise<TransactionPage> {
-  const after = decodeCursor(cursor);
-  const where = after
-    ? sql`${filterSql(householdId, filters)} and (t.occurred_on, t.created_at, t.id) < (${after[0]}::date, ${after[1]}::timestamptz, ${after[2]}::uuid)`
-    : filterSql(householdId, filters);
-
-  const rows = await withRls(claims, (tx) =>
+function selectRows(claims: JwtClaims, where: SQL, orderBy: SQL, limit: number) {
+  return withRls(claims, (tx) =>
     tx.execute<ListRow>(sql`
       select t.id, t.type, t.amount_minor, t.occurred_on::text as occurred_on, t.created_at::text as created_at_text,
              t.description,
@@ -130,10 +119,53 @@ export async function listTransactions(
       left join public.categories c on c.id = t.category_id
       left join public.profiles p on p.id = t.created_by
       where ${where}
-      order by t.occurred_on desc, t.created_at desc, t.id desc
-      limit ${limit + 1}
+      order by ${orderBy}
+      limit ${limit}
     `),
   );
+}
+
+/** Days ahead the "Scheduled" section looks at. */
+export const UPCOMING_DAYS = 45;
+
+/**
+ * Entries dated after the household's today (bills typed in ahead of time,
+ * the next installment), soonest first. Only the next installment of each
+ * plan is shown so a 12x purchase does not flood the section.
+ */
+export async function listUpcomingTransactions(
+  claims: JwtClaims,
+  householdId: string,
+  limit = 20,
+): Promise<TransactionListItem[]> {
+  const today = sql`(select (now() at time zone h.timezone)::date from public.households h where h.id = ${householdId})`;
+  const rows = await selectRows(
+    claims,
+    sql`t.household_id = ${householdId} and t.deleted_at is null
+        and t.occurred_on > ${today} and t.occurred_on <= ${today} + ${UPCOMING_DAYS}::int
+        and (t.installment_plan_id is null or t.id = (
+          select n.id from public.transactions n
+          where n.installment_plan_id = t.installment_plan_id and n.deleted_at is null and n.occurred_on > ${today}
+          order by n.occurred_on, n.installment_number limit 1))`,
+    sql`t.occurred_on asc, t.created_at asc, t.id asc`,
+    limit,
+  );
+  return rows.map(toListItem);
+}
+
+export async function listTransactions(
+  claims: JwtClaims,
+  householdId: string,
+  filters: TransactionFilters,
+  cursor?: string | null,
+  limit = PAGE_SIZE,
+): Promise<TransactionPage> {
+  const after = decodeCursor(cursor);
+  const where = after
+    ? sql`${filterSql(householdId, filters)} and (t.occurred_on, t.created_at, t.id) < (${after[0]}::date, ${after[1]}::timestamptz, ${after[2]}::uuid)`
+    : filterSql(householdId, filters);
+
+  const rows = await selectRows(claims, where, sql`t.occurred_on desc, t.created_at desc, t.id desc`, limit + 1);
 
   const page = rows.slice(0, limit);
   return {
