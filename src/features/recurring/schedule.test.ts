@@ -12,6 +12,19 @@ describe("occurrenceDate", () => {
       "2026-04-30",
     ]);
   });
+  it("follows the last day of every month when the rule starts on one", () => {
+    const fromNov30 = { ...monthly, startOn: "2026-11-30" };
+    expect([0, 1, 2, 3, 4].map((n) => occurrenceDate(fromNov30, n))).toEqual([
+      "2026-11-30",
+      "2026-12-31",
+      "2027-01-31",
+      "2027-02-28",
+      "2027-03-31",
+    ]);
+    expect(occurrenceDate({ ...monthly, startOn: "2027-02-28", intervalCount: 2 }, 1)).toBe("2027-04-30");
+    // A day that is not the month's last keeps the plain day of the month.
+    expect(occurrenceDate({ ...monthly, startOn: "2026-12-30" }, 1)).toBe("2027-01-30");
+  });
   it("supports weekly, every-N and yearly rules", () => {
     expect(occurrenceDate({ ...monthly, frequency: "weekly", startOn: "2026-11-30" }, 2)).toBe("2026-12-14");
     expect(occurrenceDate({ ...monthly, intervalCount: 3, startOn: "2026-01-10" }, 2)).toBe("2026-07-10");

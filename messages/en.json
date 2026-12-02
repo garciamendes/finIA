@@ -20,7 +20,10 @@
     "budgets": "Budgets",
     "splits": "Split & settle",
     "insights": "Insights",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "pullToRefresh": "Pull to refresh",
+    "releaseToRefresh": "Release to refresh",
+    "refreshing": "Refreshing…"
   },
   "common": {
     "loading": "Loading…",
@@ -162,6 +165,7 @@
     "hasAttachments": "Has receipt",
     "pendingSync": "Waiting to sync",
     "pendingTitle": "Saved offline",
+    "upcomingTitle": "Scheduled",
     "saved": "Transaction updated",
     "deleted": "Transaction deleted",
     "restored": "Transaction restored",
@@ -779,7 +783,8 @@
     "every": {
       "weekly": "{count, plural, one {Every week} other {Every # weeks}}",
       "monthly": "{count, plural, one {Every month} other {Every # months}}",
-      "yearly": "{count, plural, one {Every year} other {Every # years}}"
+      "yearly": "{count, plural, one {Every year} other {Every # years}}",
+      "monthEnd": "{count, plural, one {Last day of every month} other {Every # months, on the last day}}"
     },
     "unit": {
       "weekly": "{count, plural, one {week} other {weeks}}",
@@ -803,9 +808,18 @@
     "category": "Category",
     "uncategorized": "No category",
     "descriptionPlaceholder": "e.g. Rent",
+    "repeat": "Repeats",
+    "repeats": {
+      "monthly": "Every month, same day",
+      "monthEnd": "Last day of every month",
+      "weekly": "Every week",
+      "yearly": "Every year",
+      "custom": "Custom"
+    },
     "frequency": "Repeats every",
     "intervalLabel": "How many",
     "startOn": "First date",
+    "monthEndHint": "Always posts on the month's last day, whether it is the 28th, 29th, 30th or 31st.",
     "endOn": "Last date (optional)",
     "endHint": "Leave empty to repeat until you stop it.",
     "endBeforeStart": "The last date must be on or after the first one.",
@@ -1183,5 +1197,11 @@
         "cap": "Each household has a monthly usage limit."
       }
     }
+  },
+  "live": {
+    "expenseAdded": "{name} added an expense",
+    "incomeAdded": "{name} added income",
+    "someone": "Someone",
+    "more": "{count, plural, one {And # more entry} other {And # more entries}}"
   }
 }

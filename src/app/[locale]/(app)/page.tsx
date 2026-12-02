@@ -15,7 +15,8 @@ import { UpcomingList } from "@/features/recurring/components/upcoming-list";
 import { upcomingBills } from "@/features/recurring/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
 import { TransactionRow } from "@/features/transactions/components/transaction-row";
-import { listTransactions } from "@/features/transactions/queries";
+import { UpcomingTransactions } from "@/features/transactions/components/upcoming-list";
+import { listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
 import { getMyProfile } from "@/features/profile/queries";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth/session";
@@ -50,9 +51,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   }
 
   const today = todayIn(current.timezone);
-  const [accounts, recent, bills, insights] = await Promise.all([
+  const [accounts, recent, scheduled, bills, insights] = await Promise.all([
     listAccounts(user.claims, current.id),
     listTransactions(user.claims, current.id, {}, null, 5),
+    listUpcomingTransactions(user.claims, current.id, 5),
     upcomingBills(user.claims, current.id, today, 7),
     loadInsights(user.claims, current, today),
   ]);
@@ -107,6 +109,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <UpcomingList bills={bills.slice(0, 5)} currency={current.currency} today={today} />
         </section>
       ) : null}
+      <UpcomingTransactions items={scheduled} currency={current.currency} />
       {hasData ? (
         <>
           <Card>
@@ -221,19 +224,21 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </>
       ) : null}
       {recent.items.length === 0 ? (
-        <EmptyState
-          icon={Wallet}
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          action={
-            <Button asChild variant="outline">
-              <Link href="/settings/security">
-                <Fingerprint aria-hidden />
-                {t("setupPasskey")}
-              </Link>
-            </Button>
-          }
-        />
+        scheduled.length > 0 ? null : (
+          <EmptyState
+            icon={Wallet}
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button asChild variant="outline">
+                <Link href="/settings/security">
+                  <Fingerprint aria-hidden />
+                  {t("setupPasskey")}
+                </Link>
+              </Button>
+            }
+          />
+        )
       ) : (
         <section className="flex flex-col gap-2" aria-labelledby="recent-heading">
           <div className="flex items-center justify-between px-1">

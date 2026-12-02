@@ -2,6 +2,7 @@
 
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { getLocale } from "next-intl/server";
 import { after } from "next/server";
 import { households, profiles } from "@/db/schema";
 import { notifyInviteAccepted } from "@/features/notifications/events";
@@ -39,9 +40,11 @@ export async function createHousehold(input: {
   const parsed = householdFieldsSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
   const { name, currency, timezone } = parsed.data;
+  // Default categories are created in the language the person is using now.
+  const locale = await getLocale();
   const result = await asUser(async (tx) => {
     const [row] = await tx.execute<{ id: string }>(
-      sql`select public.create_household(${name}, ${currency}, ${timezone}) as id`,
+      sql`select public.create_household(${name}, ${currency}, ${timezone}, ${locale}) as id`,
     );
     return { householdId: row!.id };
   });

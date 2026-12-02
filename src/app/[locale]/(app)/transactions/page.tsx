@@ -11,7 +11,8 @@ import { getCurrentHousehold } from "@/features/households/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
 import { TransactionFiltersBar } from "@/features/transactions/components/transaction-filters";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
-import { listTags, listTransactions } from "@/features/transactions/queries";
+import { UpcomingTransactions } from "@/features/transactions/components/upcoming-list";
+import { listTags, listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
 import { activeFilterCount, parseFilters } from "@/features/transactions/schemas";
 import { Link, redirect } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
@@ -38,8 +39,9 @@ export default async function TransactionsPage({
 
   const filters = parseFilters(await searchParams);
   const filtered = activeFilterCount(filters) > 0 || !!filters.q;
-  const [page, accounts, categories, members, tags] = await Promise.all([
+  const [page, upcoming, accounts, categories, members, tags] = await Promise.all([
     listTransactions(user.claims, current.id, filters),
+    filtered ? Promise.resolve([]) : listUpcomingTransactions(user.claims, current.id),
     listAccounts(user.claims, current.id),
     listCategories(user.claims, current.id),
     memberOptions(user, current.id),
@@ -72,7 +74,8 @@ export default async function TransactionsPage({
         }}
       />
       {filtered ? null : <PendingList householdId={current.id} currency={current.currency} />}
-      {page.items.length === 0 ? (
+      <UpcomingTransactions items={upcoming} currency={current.currency} />
+      {page.items.length === 0 && upcoming.length > 0 ? null : page.items.length === 0 ? (
         filtered ? (
           <EmptyState icon={SearchX} title={t("noResultsTitle")} description={t("noResultsDescription")} />
         ) : (

@@ -1,4 +1,4 @@
-import { addDays, addMonths } from "@/lib/dates";
+import { addDays, addMonths, monthEnd } from "@/lib/dates";
 
 export const FREQUENCIES = ["weekly", "monthly", "yearly"] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -11,10 +11,17 @@ export type Schedule = {
   endOn: string | null;
 };
 
+/** True when a monthly rule starting on `startOn` follows the last day of each month. */
+export function isMonthEnd(startOn: string): boolean {
+  return monthEnd(startOn) === startOn;
+}
+
 /**
  * Date of the n-th occurrence (n = 0 is the start). Always computed from the
- * start date so month-end rules do not drift (Jan 31, Feb 28, Mar 31). The
- * Postgres function `private.recurrence_date` implements the same rule.
+ * start date so month-end rules do not drift (Jan 31, Feb 28, Mar 31). A
+ * monthly rule that starts on a month's last day stays on the last day
+ * (Nov 30, Dec 31, Feb 28). The Postgres function `private.recurrence_date`
+ * implements the same rule.
  */
 export function occurrenceDate(schedule: Schedule, n: number): string {
   const step = schedule.intervalCount * n;
@@ -22,7 +29,9 @@ export function occurrenceDate(schedule: Schedule, n: number): string {
     case "weekly":
       return addDays(schedule.startOn, 7 * step);
     case "monthly":
-      return addMonths(schedule.startOn, step);
+      return isMonthEnd(schedule.startOn)
+        ? monthEnd(addMonths(schedule.startOn.slice(0, 8) + "01", step))
+        : addMonths(schedule.startOn, step);
     case "yearly":
       return addMonths(schedule.startOn, 12 * step);
   }
@@ -40,4 +49,9 @@ export function occurrencesUntil(schedule: Schedule, fromIndex: number, until: s
     out.push(day);
   }
   return out;
+}
+
+/** Message key for how a rule repeats ("every.<key>"). */
+export function repeatKey(rule: Pick<Schedule, "frequency" | "startOn">): Frequency | "monthEnd" {
+  return rule.frequency === "monthly" && isMonthEnd(rule.startOn) ? "monthEnd" : rule.frequency;
 }

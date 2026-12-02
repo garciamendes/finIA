@@ -15,6 +15,7 @@ import { initLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/session";
 import { dayToDate, todayIn } from "@/lib/dates";
 import { can } from "@/lib/permissions/capabilities";
+import { repeatKey } from "@/features/recurring/schedule";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const t = await getTranslations({ locale: (await params).locale as "en", namespace: "recurring" });
@@ -84,7 +85,7 @@ export default async function RecurringPage({ params }: { params: Promise<{ loca
                       {rule.isPrivate ? <Lock className="size-3.5 shrink-0" aria-label={t("private")} /> : null}
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {t(`every.${rule.frequency}`, { count: rule.intervalCount })}
+                      {t(`every.${repeatKey(rule)}`, { count: rule.intervalCount })}
                       {" · "}
                       {rule.paused
                         ? t("pausedLabel")

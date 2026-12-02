@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { QuickEntryProvider } from "@/features/transactions/components/quick-entry/quick-entry-provider";
 import type { QuickEntryData } from "@/features/transactions/components/quick-entry/types";
 import { BottomNav } from "./bottom-nav";
+import { LiveUpdates } from "./live-updates";
+import { PullToRefresh } from "./pull-to-refresh";
 import { Sidebar } from "./sidebar";
 
 export function AppShell({ children, quickEntry }: { children: ReactNode; quickEntry: QuickEntryData }) {
@@ -16,6 +18,8 @@ export function AppShell({ children, quickEntry }: { children: ReactNode; quickE
         >
           {t("skipToContent")}
         </a>
+        <PullToRefresh />
+        <LiveUpdates />
         <Sidebar />
         <main
           id="main"
