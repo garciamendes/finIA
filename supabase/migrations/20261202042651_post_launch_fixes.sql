@@ -23,9 +23,9 @@ $$;
 -- 2. Default categories follow the language the household was created in (the
 --    UI language at that moment), not the profile's stored locale, which is
 --    'en' until the person changes it in Settings.
-DROP FUNCTION public.create_household(text, text, text);
-
-CREATE FUNCTION public.create_household(p_name text, p_currency text, p_timezone text, p_locale text DEFAULT NULL)
+-- A new four-argument overload; the three-argument version stays for older
+-- callers and keeps using the profile's locale.
+CREATE OR REPLACE FUNCTION public.create_household(p_name text, p_currency text, p_timezone text, p_locale text)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
