@@ -26,6 +26,7 @@
     "prepare": "husky || true"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@hookform/resolvers": "^7.0.10",
     "@serwist/turbopack": "^9.6.0",
     "@simplewebauthn/browser": "^14.0.0",

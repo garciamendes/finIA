@@ -26,4 +26,6 @@ export type QuickEntryData =
       userId: string;
       /** Other members, for "split equally". */
       members: Array<{ id: string; name: string }>;
+      /** AI is configured, on for this user and under the household's monthly cap. */
+      ai: boolean;
     };

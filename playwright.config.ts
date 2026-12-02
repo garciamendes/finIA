@@ -8,6 +8,8 @@ import { defineConfig, devices } from "@playwright/test";
  * Login codes are read from Mailpit (MAILPIT_URL, default http://127.0.0.1:54324)
  * or from a directory of .eml files (E2E_MAIL_DIR).
  * Set RATE_LIMIT_DISABLED=true for the app under test: all logins share one IP.
+ * AI flows need ANTHROPIC_API_KEY (any value) and ANTHROPIC_BASE_URL=http://127.0.0.1:4010
+ * for the app under test; the stub API on that port is started below.
  */
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const executablePath = process.env.CHROMIUM_PATH || undefined;
@@ -28,7 +30,16 @@ export default defineConfig({
     { name: "mobile-chromium", use: { ...devices["Pixel 7"], viewport: { width: 360, height: 780 } } },
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] }, testMatch: /.*\.desktop\.spec\.ts/ },
   ],
-  webServer: process.env.E2E_BASE_URL
-    ? undefined
-    : { command: "pnpm start", url: baseURL, reuseExistingServer: true, timeout: 120_000 },
+  webServer: [
+    // Stand-in for the Anthropic API (the app reads ANTHROPIC_BASE_URL); see e2e/support/anthropic-stub.mjs.
+    {
+      command: "node e2e/support/anthropic-stub.mjs",
+      url: "http://127.0.0.1:4010/health",
+      reuseExistingServer: true,
+      timeout: 10_000,
+    },
+    ...(process.env.E2E_BASE_URL
+      ? []
+      : [{ command: "pnpm start", url: baseURL, reuseExistingServer: true, timeout: 120_000 }]),
+  ],
 });

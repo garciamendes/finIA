@@ -16,6 +16,10 @@ export type ActionErrorCode =
   | "not_found"
   | "last_owner"
   | "confirmation_mismatch"
+  | "ai_disabled"
+  | "ai_unavailable"
+  | "ai_limit"
+  | "ai_failed"
   | "unexpected";
 
 export type ActionResult<T = undefined> =

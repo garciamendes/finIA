@@ -19,7 +19,8 @@
     "recurring": "Recorrências",
     "budgets": "Orçamentos",
     "splits": "Dividir e acertar",
-    "insights": "Análise"
+    "insights": "Análise",
+    "assistant": "Assistente"
   },
   "common": {
     "loading": "Carregando…",
@@ -55,7 +56,11 @@
     "forbidden": "Você não tem permissão para fazer isso.",
     "not_found": "Não encontramos isso. Pode ter sido removido.",
     "last_owner": "A casa precisa de pelo menos um dono. Transfira a posse antes.",
-    "confirmation_mismatch": "O nome digitado não confere."
+    "confirmation_mismatch": "O nome digitado não confere.",
+    "ai_disabled": "A IA está desligada. Você pode ligá-la em Configurações > IA.",
+    "ai_unavailable": "A IA não está disponível agora. O resto do app continua funcionando; tente mais tarde.",
+    "ai_limit": "Sua casa atingiu o limite de IA deste mês. Ele renova no dia 1º.",
+    "ai_failed": "A IA não conseguiu dar uma resposta confiável. Tente de novo ou faça manualmente."
   },
   "validation": {
     "emailInvalid": "Digite um e-mail válido.",
@@ -322,7 +327,9 @@
     "installmentsNone": "À vista",
     "installmentsOption": "{count}× de {amount}",
     "splitEqually": "Dividir igualmente",
-    "splitEquallyHint": "Entre os {count} membros. Ajuste as partes depois no lançamento."
+    "splitEquallyHint": "Entre os {count} membros. Ajuste as partes depois no lançamento.",
+    "suggested": "Sugerida",
+    "receiptNotAttached": "Salvo, mas não foi possível anexar a foto do recibo. Anexe pelo lançamento."
   },
   "more": {
     "title": "Mais",
@@ -338,7 +345,8 @@
     "budgets": "Orçamentos",
     "splits": "Dividir e acertar contas",
     "insights": "Análise e saúde financeira",
-    "import": "Importar extrato"
+    "import": "Importar extrato",
+    "assistant": "Assistente"
   },
   "settings": {
     "title": "Configurações",
@@ -367,7 +375,9 @@
     "notifications": "Notificações",
     "notificationsDescription": "Contas, orçamentos, metas e convites neste aparelho.",
     "data": "Exportar dados",
-    "dataDescription": "Baixe os lançamentos em CSV ou um backup completo."
+    "dataDescription": "Baixe os lançamentos em CSV ou um backup completo.",
+    "ai": "IA",
+    "aiDescription": "Ligue ou desligue os recursos de IA e veja o uso do mês"
   },
   "security": {
     "title": "Segurança",
@@ -932,7 +942,8 @@
     "source": {
       "learned": "Aprendida",
       "history": "Do seu histórico",
-      "keyword": "Sugerida"
+      "keyword": "Sugerida",
+      "ai": "Sugerida pela IA"
     },
     "showMore": "Mostrar mais {count}",
     "importCount": "{count, plural, =0 {Importar} one {Importar # lançamento} other {Importar # lançamentos}}",
@@ -945,7 +956,9 @@
     "historyTitle": "Importações recentes",
     "noHistory": "Nenhuma importação ainda.",
     "historyLine": "{account} · {count, plural, one {# lançamento} other {# lançamentos}} · {date} · {who}",
-    "undoneBadge": "Desfeita"
+    "undoneBadge": "Desfeita",
+    "aiSuggest": "{count, plural, one {Sugerir # categoria com IA} other {Sugerir # categorias com IA}}",
+    "aiSuggested": "{count, plural, =0 {A IA não teve uma sugestão confiável.} one {A IA sugeriu # categoria. Revise antes de importar.} other {A IA sugeriu # categorias. Revise antes de importar.}}"
   },
   "export": {
     "title": "Exportar dados",
@@ -1035,5 +1048,140 @@
     "billsTitle": "{count, plural, one {# conta vence amanhã} other {# contas vencem amanhã}} · {amount}",
     "testTitle": "As notificações estão funcionando",
     "testBody": "Você vai receber avisos como este neste aparelho."
+  },
+  "ai": {
+    "title": "Assistente",
+    "description": "Pergunte sobre o seu dinheiro, veja o resumo do mês e o que fugiu do normal.",
+    "explain": "Explicar com IA",
+    "writtenByAi": "Escrito pela IA a partir dos números acima",
+    "failed": "A IA não conseguiu dar uma resposta confiável. Tente de novo.",
+    "status": {
+      "unconfigured": "Os recursos de IA não estão configurados neste servidor. O resumo, os alertas e o simulador abaixo continuam funcionando.",
+      "off": "A IA está desligada para você. O resumo, os alertas e o simulador abaixo continuam funcionando.",
+      "limit": "Sua casa atingiu o limite de IA deste mês. Ele renova no dia 1º; o resto continua funcionando.",
+      "turnOn": "Ligar a IA"
+    },
+    "entry": {
+      "label": "Descreva ou fotografe um recibo",
+      "placeholder": "ex.: gastei 45 no mercado ontem",
+      "send": "Preencher com IA",
+      "receipt": "Ler foto de recibo",
+      "thinking": "Lendo sua anotação…",
+      "readingReceipt": "Lendo o recibo…",
+      "notUnderstood": "Não encontrei um valor nisso. Tente algo como “gastei 45 no mercado ontem”.",
+      "receiptUnreadable": "Não consegui ler um total nessa foto. Tente uma foto mais nítida e de perto.",
+      "receiptInvalid": "Use uma foto JPEG, PNG ou WebP de até 5 MB.",
+      "proposalTitle": "Está certo?",
+      "proposalHint": "Preenchido pela IA. Confira antes de salvar.",
+      "amount": "Valor",
+      "what": "Descrição",
+      "date": "Data",
+      "category": "Categoria",
+      "noCategory": "Escolha em Ajustar",
+      "account": "Conta",
+      "source": {
+        "learned": "Pelas suas escolhas anteriores",
+        "history": "Pelos seus lançamentos anteriores",
+        "keyword": "Correspondência comum",
+        "ai": "Sugerida pela IA"
+      },
+      "items": "{count, plural, one {# item} other {# itens}} no recibo",
+      "itemsDiffer": "Os itens somam {items}, não {total}. Confira o total antes de salvar.",
+      "receiptAttached": "A foto será anexada ao lançamento.",
+      "adjust": "Ajustar",
+      "confirm": "Salvar"
+    },
+    "chat": {
+      "title": "Pergunte sobre o seu dinheiro",
+      "intro": "Pergunte do seu jeito. Eu só leio seus dados; não consigo alterar nada.",
+      "label": "Sua pergunta",
+      "placeholder": "ex.: Quanto gastamos com alimentação no mês passado?",
+      "send": "Enviar",
+      "log": "Conversa",
+      "you": "Você",
+      "assistant": "Assistente",
+      "thinking": "Olhando seus dados…",
+      "failed": "Não consegui responder isso com segurança. Tente perguntar de outro jeito.",
+      "disclaimer": "As respostas usam só valores calculados pelo app. Lançamentos privados de outros membros entram apenas nos totais.",
+      "suggestions": {
+        "topCategories": "Para onde foi a maior parte do dinheiro este mês?",
+        "lastMonth": "Como o mês passado se compara ao anterior?",
+        "budgets": "Estouramos algum orçamento?",
+        "goals": "Como estão nossas metas?"
+      }
+    },
+    "summary": {
+      "title": "Resumo do mês",
+      "month": "Mês",
+      "empty": "Ainda não há receitas nem despesas neste mês.",
+      "partial": "Este mês ainda está em andamento.",
+      "totals": "Receitas {income}, despesas {spending}.",
+      "saved": "Sobraram {amount} ({rate}% da renda).",
+      "deficit": "Vocês gastaram {amount} a mais do que ganharam.",
+      "spendingUp": "As despesas subiram {percent}% em relação ao mês anterior ({previous}).",
+      "spendingDown": "As despesas caíram {percent}% em relação ao mês anterior ({previous}).",
+      "categoryUp": "{category}: {amount} a mais ({total} no total).",
+      "categoryDown": "{category}: {amount} a menos ({total} no total).",
+      "overBudget": "{category} passou {amount} do orçamento.",
+      "write": "Escrever resumo com IA"
+    },
+    "anomalies": {
+      "title": "Vale a pena olhar",
+      "description": "Encontrado comparando seus lançamentos com o seu padrão de sempre.",
+      "none": "Nada fora do comum nos últimos meses.",
+      "duplicate": {
+        "title": "Possível cobrança duplicada",
+        "body": "{description}: {amount} em {account}, em {first} e de novo em {second}.",
+        "review": "Revisar o lançamento"
+      },
+      "subscription": {
+        "title": "Cobrança que se repete",
+        "body": "{description} cobrou cerca de {amount} em cada um dos últimos {months} meses ({yearly} por ano), mas não está cadastrada como conta recorrente.",
+        "track": "Cadastrar como recorrente"
+      },
+      "spike": {
+        "title": "Gasto acima do normal",
+        "body": "{category} está em {amount} em {month}, {percent}% acima da média de {average}."
+      }
+    },
+    "whatIf": {
+      "title": "E se…",
+      "description": "Veja o efeito de guardar um pouco mais por mês, com as suas próprias médias.",
+      "label": "Guardar a mais por mês",
+      "hint": "Valor por mês. Os resultados mudam enquanto você digita.",
+      "in6Months": "A mais em 6 meses",
+      "in12Months": "A mais em 12 meses",
+      "surplus": "Sobra por mês",
+      "savingsRate": "Taxa de poupança",
+      "emergency": "Reserva de emergência",
+      "months": "{value} meses",
+      "from": "hoje {value}",
+      "goalSooner": "{goal}: alcançada até {date}, {count, plural, one {# mês} other {# meses}} antes.",
+      "goalReached": "{goal}: alcançada até {date} com esse valor.",
+      "assumptions": "Com base na média de receitas e despesas dos últimos 90 dias. As datas das metas supõem que o valor extra vai para aquela meta."
+    },
+    "usage": {
+      "title": "IA usada neste mês",
+      "percent": "{percent}%",
+      "detail": "{used} de {cap} tokens para a sua casa. Renova no dia 1º."
+    },
+    "settings": {
+      "title": "IA",
+      "description": "Lançamento por texto, leitura de recibos, resumos, explicações e o assistente.",
+      "switch": "Usar recursos de IA",
+      "switchHint": "Desligada, nada seu é enviado ao serviço de IA.",
+      "notConfigured": "A IA ainda não está configurada neste servidor.",
+      "turnedOn": "IA ligada.",
+      "turnedOff": "IA desligada.",
+      "privacyTitle": "Como seus dados são usados",
+      "privacy": {
+        "serverOnly": "Os pedidos vão do nosso servidor para o serviço de IA (Anthropic); seu navegador nunca fala com ele.",
+        "redacted": "E-mails e números de documento, cartão e telefone são removidos antes do envio, e só vai o que cada recurso precisa.",
+        "numbers": "Todo valor que você vê é calculado pelo app. A IA só lê, escolhe em listas e escreve o texto.",
+        "readOnly": "O assistente só usa perguntas fixas e somente leitura sobre seus dados. Ele não cria consultas próprias nem altera nada.",
+        "private": "Lançamentos privados de outros membros continuam ocultos, exceto nos totais, como no resto do app.",
+        "cap": "Cada casa tem um limite mensal de uso."
+      }
+    }
   }
 }

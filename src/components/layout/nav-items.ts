@@ -9,6 +9,7 @@ import {
   Repeat,
   Settings,
   Shapes,
+  Sparkles,
   Users,
   Wallet,
   type LucideIcon,
@@ -27,7 +28,8 @@ export type NavItem = {
     | "/recurring"
     | "/budgets"
     | "/splits"
-    | "/insights";
+    | "/insights"
+    | "/assistant";
   labelKey:
     | "home"
     | "transactions"
@@ -40,7 +42,8 @@ export type NavItem = {
     | "recurring"
     | "budgets"
     | "splits"
-    | "insights";
+    | "insights"
+    | "assistant";
   icon: LucideIcon;
 };
 
@@ -53,6 +56,7 @@ export const PRIMARY_NAV: NavItem[] = [
 
 export const SIDEBAR_EXTRA: NavItem[] = [
   { href: "/insights", labelKey: "insights", icon: Activity },
+  { href: "/assistant", labelKey: "assistant", icon: Sparkles },
   { href: "/accounts", labelKey: "accounts", icon: Wallet },
   { href: "/budgets", labelKey: "budgets", icon: Gauge },
   { href: "/recurring", labelKey: "recurring", icon: Repeat },

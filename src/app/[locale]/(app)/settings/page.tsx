@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Database, Download, ShieldCheck } from "lucide-react";
+import { Bell, ChevronRight, Database, Download, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/layout/page-header";
@@ -55,6 +55,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
             description: t("notificationsDescription"),
             icon: Bell,
           },
+          { href: "/settings/ai" as const, title: t("ai"), description: t("aiDescription"), icon: Sparkles },
           { href: "/settings/data" as const, title: t("data"), description: t("dataDescription"), icon: Database },
           { href: "/install" as const, title: t("install"), description: t("installDescription"), icon: Download },
         ].map(({ href, title, description, icon: Icon }) => (

@@ -7,6 +7,7 @@ import { listCategories } from "@/features/categories/queries";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { ImportHistory } from "@/features/import/components/import-history";
 import { ImportWizard } from "@/features/import/components/import-wizard";
+import { aiStatus } from "@/lib/ai/server";
 import { listImportBatches } from "@/features/import/queries";
 import { redirect } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
@@ -27,10 +28,11 @@ export default async function ImportPage({ params }: { params: Promise<{ locale:
   if (!current) return redirect({ href: "/households/new", locale });
   if (!can(current.role, "transactions.create")) return redirect({ href: "/transactions", locale });
 
-  const [accounts, categories, batches] = await Promise.all([
+  const [accounts, categories, batches, ai] = await Promise.all([
     listAccounts(user.claims, current.id),
     listCategories(user.claims, current.id),
     listImportBatches(user.claims, current.id),
+    aiStatus(user, current.id),
   ]);
   const active = categories.filter((c) => !c.archived);
   const byId = new Map(active.map((c) => [c.id, c]));
@@ -57,6 +59,7 @@ export default async function ImportPage({ params }: { params: Promise<{ locale:
               isCard: a.type === "credit_card",
             }))}
             categories={options}
+            ai={ai.status === "ready"}
           />
         </CardContent>
       </Card>

@@ -16,6 +16,16 @@ const serverSchema = z.object({
       .optional(),
   ),
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional()),
+  /** AI features are off when the key is missing. */
+  ANTHROPIC_API_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional()),
+  /** Only for tests or a gateway; the SDK default (api.anthropic.com) otherwise. */
+  ANTHROPIC_BASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().optional()),
+  ANTHROPIC_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).default("claude-haiku-5-5")),
+  /** Model tokens (input + output) each household may use per calendar month. 0 turns AI off. */
+  AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().min(0).default(500_000),
+  ),
   RATE_LIMIT_DISABLED: z
     .enum(["true", "false"])
     .default("false")

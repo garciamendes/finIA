@@ -75,6 +75,9 @@ jobs:
             echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000"
             # Every e2e login comes from one IP; the limiter itself is unit-tested.
             echo "RATE_LIMIT_DISABLED=true"
+            # AI flows run against the local stub API started by Playwright (e2e/support/anthropic-stub.mjs).
+            echo "ANTHROPIC_API_KEY=e2e-stub"
+            echo "ANTHROPIC_BASE_URL=http://127.0.0.1:4010"
           } > .env.local
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
