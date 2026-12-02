@@ -1,5 +1,6 @@
 import {
   Activity,
+  FileUp,
   ChevronRight,
   Download,
   Gauge,
@@ -24,6 +25,7 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
   const links = [
     { href: "/insights", label: t("insights"), icon: Activity },
     { href: "/accounts", label: t("accounts"), icon: Wallet },
+    { href: "/import", label: t("import"), icon: FileUp },
     { href: "/budgets", label: t("budgets"), icon: Gauge },
     { href: "/recurring", label: t("recurring"), icon: Repeat },
     { href: "/splits", label: t("splits"), icon: HandCoins },

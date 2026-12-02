@@ -1,11 +1,14 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { goalContributions, goals } from "@/db/schema";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
-import { ActionError, asUser } from "@/lib/actions/as-user";
+import { notifyGoalProgress } from "@/features/notifications/events";
+import { ActionError, asUser, type Tx } from "@/lib/actions/as-user";
+import { goalProgress } from "./plan";
 import { contributeSchema, createGoalSchema, goalFlagSchema, updateGoalSchema } from "./schemas";
 
 function refresh() {
@@ -64,21 +67,45 @@ async function setFlag(input: unknown, column: "pausedAt" | "archivedAt"): Promi
 export async function contribute(input: unknown): Promise<ActionResult<{ completed: boolean }>> {
   const parsed = contributeSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  const result = await asUser("goals", async (tx) => {
+  const goalId = parsed.data.goalId;
+  const saved = (tx: Tx) =>
+    tx
+      .select({ n: sql<string>`coalesce(sum(${goalContributions.amountMinor}), 0)` })
+      .from(goalContributions)
+      .where(eq(goalContributions.goalId, goalId))
+      .then((r) => Number(r[0]?.n ?? 0));
+  const result = await asUser("goals", async (tx, user) => {
     const [before] = await tx
-      .select({ completedAt: goals.completedAt })
+      .select({
+        completedAt: goals.completedAt,
+        householdId: goals.householdId,
+        name: goals.name,
+        targetMinor: goals.targetMinor,
+      })
       .from(goals)
-      .where(eq(goals.id, parsed.data.goalId));
+      .where(eq(goals.id, goalId));
     if (!before) throw new ActionError("not_found");
+    const savedBefore = await saved(tx);
     await tx.insert(goalContributions).values(parsed.data).onConflictDoNothing({ target: goalContributions.id });
-    const [after] = await tx
-      .select({ completedAt: goals.completedAt })
-      .from(goals)
-      .where(eq(goals.id, parsed.data.goalId));
-    return { completed: !before.completedAt && !!after?.completedAt };
+    const savedAfter = await saved(tx);
+    const [now] = await tx.select({ completedAt: goals.completedAt }).from(goals).where(eq(goals.id, goalId));
+    return {
+      completed: !before.completedAt && !!now?.completedAt,
+      notice: {
+        householdId: before.householdId,
+        actorId: user.id,
+        goalId,
+        goalName: before.name,
+        beforePercent: goalProgress(savedBefore, before.targetMinor),
+        afterPercent: goalProgress(savedAfter, before.targetMinor),
+      },
+    };
   });
-  if (result.ok) refresh();
-  return result;
+  if (!result.ok) return result;
+  refresh();
+  const notice = result.data.notice;
+  after(() => notifyGoalProgress(notice));
+  return ok({ completed: result.data.completed });
 }
 
 export async function deleteContribution(input: unknown): Promise<ActionResult> {

@@ -376,6 +376,39 @@ export const installmentPlans = pgTable(
   ],
 ).enableRLS();
 
+export const IMPORT_SOURCES = ["csv", "ofx"] as const;
+
+/** One bank statement file imported into an account. Undo soft-deletes its entries. */
+export const importBatches = pgTable(
+  "import_batches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id").notNull(),
+    source: text("source", { enum: IMPORT_SOURCES }).notNull(),
+    fileName: text("file_name").notNull(),
+    importedCount: integer("imported_count").notNull().default(0),
+    skippedCount: integer("skipped_count").notNull().default(0),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("import_batches_household_idx").on(t.householdId, t.createdAt.desc()),
+    uniqueIndex("import_batches_id_household_key").on(t.id, t.householdId),
+    foreignKey({
+      columns: [t.accountId, t.householdId],
+      foreignColumns: [accounts.id, accounts.householdId],
+      name: "import_batches_account_fk",
+    }).onDelete("cascade"),
+    check("import_batches_source_check", sql`${t.source} in ('csv', 'ofx')`),
+    check("import_batches_file_name_length", sql`char_length(${t.fileName}) between 1 and 200`),
+    check("import_batches_counts", sql`${t.importedCount} >= 0 and ${t.skippedCount} >= 0`),
+  ],
+).enableRLS();
+
 export const transactions = pgTable(
   "transactions",
   {
@@ -410,6 +443,10 @@ export const transactions = pgTable(
     recurringRuleId: uuid("recurring_rule_id"),
     installmentPlanId: uuid("installment_plan_id"),
     installmentNumber: smallint("installment_number"),
+    /** Statement import that created the entry. */
+    importBatchId: uuid("import_batch_id"),
+    /** Bank id of the entry (OFX FITID, or a hash of the CSV row) used to skip re-imports. */
+    externalId: text("external_id"),
   },
   (t) => [
     index("transactions_household_date_idx").on(t.householdId, t.occurredOn.desc(), t.createdAt.desc()),
@@ -432,6 +469,15 @@ export const transactions = pgTable(
       foreignColumns: [categories.id, categories.householdId],
       name: "transactions_category_fk",
     }),
+    foreignKey({
+      columns: [t.importBatchId, t.householdId],
+      foreignColumns: [importBatches.id, importBatches.householdId],
+      name: "transactions_import_batch_fk",
+    }),
+    index("transactions_external_id_idx")
+      .on(t.accountId, t.externalId)
+      .where(sql`${t.externalId} is not null`),
+    check("transactions_external_id_length", sql`${t.externalId} is null or char_length(${t.externalId}) <= 100`),
     check("transactions_type_check", sql`${t.type} in ('expense', 'income', 'transfer')`),
     check("transactions_amount_positive", sql`${t.amountMinor} > 0 and ${t.amountMinor} < 100000000000000`),
     check(
@@ -708,6 +754,86 @@ export const goalContributions = pgTable(
   ],
 ).enableRLS();
 
+/** Learned "merchant → category" pairs used to suggest categories on import. */
+export const merchantCategoryMap = pgTable(
+  "merchant_category_map",
+  {
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    /** Normalized merchant key (see src/features/import/merchant.ts). */
+    merchant: text("merchant").notNull(),
+    kind: text("kind", { enum: CATEGORY_KINDS }).notNull(),
+    categoryId: uuid("category_id").notNull(),
+    hits: integer("hits").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.householdId, t.merchant, t.kind] }),
+    foreignKey({
+      columns: [t.categoryId, t.householdId],
+      foreignColumns: [categories.id, categories.householdId],
+      name: "merchant_category_map_category_fk",
+    }).onDelete("cascade"),
+    check("merchant_category_map_kind_check", sql`${t.kind} in ('expense', 'income')`),
+    check("merchant_category_map_merchant_length", sql`char_length(${t.merchant}) between 1 and 80`),
+  ],
+).enableRLS();
+
+/** Web push endpoints, one per device/browser. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("push_subscriptions_endpoint_key").on(t.endpoint),
+    index("push_subscriptions_user_idx").on(t.userId),
+    check(
+      "push_subscriptions_endpoint_format",
+      sql`${t.endpoint} ~ '^https://' and char_length(${t.endpoint}) <= 1000`,
+    ),
+    check("push_subscriptions_keys_length", sql`char_length(${t.p256dh}) <= 200 and char_length(${t.auth}) <= 100`),
+    check("push_subscriptions_user_agent_length", sql`${t.userAgent} is null or char_length(${t.userAgent}) <= 200`),
+  ],
+).enableRLS();
+
+export const NOTIFICATION_KINDS = ["bills", "budgets", "invites", "goals"] as const;
+
+/** Which push notifications a user wants. A missing row means all on. */
+export const notificationPreferences = pgTable("notification_preferences", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  bills: boolean("bills").notNull().default(true),
+  budgets: boolean("budgets").notNull().default(true),
+  invites: boolean("invites").notNull().default(true),
+  goals: boolean("goals").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();
+
+/** One row per notification sent, so retries and repeated events never notify twice. Server-only. */
+export const notificationLog = pgTable(
+  "notification_log",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] }), index("notification_log_created_idx").on(t.createdAt)],
+).enableRLS();
+
 export type Profile = typeof profiles.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type HouseholdMember = typeof householdMembers.$inferSelect;
@@ -726,3 +852,6 @@ export type SettlementRow = typeof settlements.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
 export type Goal = typeof goals.$inferSelect;
 export type GoalContribution = typeof goalContributions.$inferSelect;
+export type ImportBatch = typeof importBatches.$inferSelect;
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+export type NotificationPreferences = typeof notificationPreferences.$inferSelect;

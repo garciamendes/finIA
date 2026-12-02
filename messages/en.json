@@ -202,7 +202,8 @@
     "badgeRecurring": "Repeating",
     "badgeInvoice": "Card bill: {month}",
     "installmentOf": "Installment {number} of {count}",
-    "isSplit": "Split between members"
+    "isSplit": "Split between members",
+    "import": "Import"
   },
   "goals": {
     "title": "Goals",
@@ -336,7 +337,8 @@
     "recurring": "Recurring and upcoming bills",
     "budgets": "Budgets",
     "splits": "Split & settle up",
-    "insights": "Insights and health score"
+    "insights": "Insights and health score",
+    "import": "Import bank statement"
   },
   "settings": {
     "title": "Settings",
@@ -361,7 +363,11 @@
     "security": "Security",
     "securityDescription": "Face ID / Touch ID and sign-in methods.",
     "install": "Install the app",
-    "installDescription": "Add the app to your home screen."
+    "installDescription": "Add the app to your home screen.",
+    "notifications": "Notifications",
+    "notificationsDescription": "Bills, budgets, goals and invites on this device.",
+    "data": "Export data",
+    "dataDescription": "Download entries as CSV or a full backup."
   },
   "security": {
     "title": "Security",
@@ -875,5 +881,159 @@
     "expense": "Expenses",
     "month": "Month",
     "categoriesTitle": "Spending by category (90 days)"
+  },
+  "import": {
+    "title": "Import statement",
+    "description": "Bring in entries from your bank's CSV or OFX file. You review everything before it is saved.",
+    "account": "Into account",
+    "file": "Statement file",
+    "chooseFile": "Choose a CSV or OFX file",
+    "fileHint": "Up to 2 MB and 2,000 lines. Files stay on this device until you confirm.",
+    "fileTooBig": "This file is larger than 2 MB.",
+    "unreadable": "We couldn't read this file. Check that it is a CSV or OFX statement.",
+    "noRows": "No entries found in this file.",
+    "tooManyRows": "This file has more than {max} lines. Split it into smaller periods.",
+    "noAccounts": "Create an account first to import into it.",
+    "currencyMismatch": "This file is in {file}, but the household uses {household}. Amounts are imported as they are.",
+    "mappingTitle": "Match the columns",
+    "mappingDescription": "We guessed which column is which. Check the preview below.",
+    "column": "Column {n}",
+    "none": "None",
+    "hasHeader": "First line is a header",
+    "dateColumn": "Date",
+    "dateFormat": "Date format",
+    "formats": {
+      "dmy": "Day/month/year",
+      "mdy": "Month/day/year",
+      "ymd": "Year-month-day"
+    },
+    "descriptionColumn": "Description",
+    "amountMode": "Amounts",
+    "amountSingle": "One column (negative = money out)",
+    "amountSplit": "Separate debit and credit columns",
+    "amountColumn": "Amount",
+    "debitColumn": "Debit (money out)",
+    "creditColumn": "Credit (money in)",
+    "invert": "Flip signs",
+    "invertHint": "For card statements that list purchases as positive amounts.",
+    "readLines": "{count, plural, =0 {No lines read yet} one {# line read} other {# lines read}}",
+    "skippedLines": "{count, plural, one {# line skipped} other {# lines skipped}} (line {lines}).",
+    "continue": "Continue",
+    "back": "Back",
+    "reviewTitle": "Review",
+    "reviewSummary": "{new} new · {possible} possible duplicates · {exact} already imported",
+    "invalidCount": "{count, plural, one {# line could not be read} other {# lines could not be read}}.",
+    "selectAll": "Select all",
+    "noDescription": "No description",
+    "alreadyImported": "Already imported",
+    "possibleDuplicate": "Possible duplicate",
+    "categoryFor": "Category for {description}",
+    "noCategory": "No category",
+    "source": {
+      "learned": "Learned",
+      "history": "From your history",
+      "keyword": "Suggested"
+    },
+    "showMore": "Show {count} more",
+    "importCount": "{count, plural, =0 {Import} one {Import # entry} other {Import # entries}}",
+    "imported": "{count, plural, one {# entry imported} other {# entries imported}}",
+    "doneTitle": "{count, plural, one {# entry imported} other {# entries imported}}",
+    "doneSkipped": "{count, plural, one {# line was already in the account and was skipped.} other {# lines were already in the account and were skipped.}}",
+    "seeEntries": "See entries",
+    "undo": "Undo import",
+    "undone": "{count, plural, one {# entry removed} other {# entries removed}}",
+    "historyTitle": "Recent imports",
+    "noHistory": "No imports yet.",
+    "historyLine": "{account} · {count, plural, one {# entry} other {# entries}} · {date} · {who}",
+    "undoneBadge": "Undone"
+  },
+  "export": {
+    "title": "Export data",
+    "description": "Download what is in {household}.",
+    "csvTitle": "Entries (CSV)",
+    "csvDescription": "Opens in Excel, Numbers or Google Sheets. Other members' private entries are not included.",
+    "period": "Period",
+    "periods": {
+      "all": "Everything",
+      "year": "This year",
+      "12m": "Last 12 months",
+      "custom": "Custom"
+    },
+    "from": "From",
+    "to": "To",
+    "downloadCsv": "Download CSV",
+    "backupTitle": "Full backup (JSON)",
+    "backupDescription": "Every account, category, entry, rule, budget and goal, for safekeeping. Receipt images are not included.",
+    "backupOwnersOnly": "Only owners can download a full backup.",
+    "downloadBackup": "Download backup",
+    "fileTransactions": "entries",
+    "columns": {
+      "date": "Date",
+      "type": "Type",
+      "amount": "Amount",
+      "currency": "Currency",
+      "account": "Account",
+      "toAccount": "To account",
+      "category": "Category",
+      "description": "Description",
+      "notes": "Notes",
+      "tags": "Tags",
+      "author": "Added by",
+      "installment": "Installment"
+    },
+    "types": {
+      "expense": "Expense",
+      "income": "Income",
+      "transfer": "Transfer"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Get a heads-up about bills, budgets and goals.",
+    "deviceTitle": "This device",
+    "checking": "Checking…",
+    "notConfigured": "Notifications are not set up on this server yet.",
+    "needsInstall": "On iPhone and iPad, notifications work after you add FinIA to the Home Screen (iOS 16.4 or later).",
+    "howToInstall": "How to install",
+    "unsupported": "This browser does not support notifications.",
+    "blocked": "Notifications are blocked for this site. Allow them in your browser or system settings, then come back.",
+    "onThisDevice": "On for this device.",
+    "offThisDevice": "Off for this device.",
+    "turnOn": "Turn on notifications",
+    "turnOff": "Turn off on this device",
+    "sendTest": "Send a test",
+    "enabled": "Notifications turned on",
+    "disabled": "Notifications turned off on this device",
+    "denied": "Permission was not granted.",
+    "enableFailed": "Couldn't turn on notifications. Try again.",
+    "testSent": "Test sent. It should arrive in a few seconds.",
+    "kindsTitle": "What to notify",
+    "kindsDescription": "Applies to all your devices.",
+    "kinds": {
+      "bills": "Upcoming bills",
+      "budgets": "Budget alerts",
+      "goals": "Goal milestones",
+      "invites": "New members"
+    },
+    "kindHints": {
+      "bills": "The day before a bill or card is due.",
+      "budgets": "When a category reaches 80% or 100% of its budget.",
+      "goals": "When a goal reaches half way or is complete.",
+      "invites": "When someone joins through an invite (owners)."
+    }
+  },
+  "push": {
+    "budgetWarningTitle": "{category} is close to its budget",
+    "budgetOverTitle": "{category} is over budget",
+    "budgetBody": "{percent}% of this month's budget used.",
+    "inviteTitle": "{name} joined",
+    "inviteBody": "They are now a member of {household}.",
+    "goalHalfTitle": "“{goal}” is half way there",
+    "goalHalfBody": "{percent}% saved. Keep going!",
+    "goalDoneTitle": "“{goal}” is complete!",
+    "goalDoneBody": "The target has been reached.",
+    "billsTitle": "{count, plural, one {# bill due tomorrow} other {# bills due tomorrow}} · {amount}",
+    "testTitle": "Notifications are working",
+    "testBody": "You will get alerts like this one on this device."
   }
 }

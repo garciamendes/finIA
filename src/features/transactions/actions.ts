@@ -2,10 +2,12 @@
 
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { attachments, installmentPlans, recurringRules, tags, transactionTags, transactions } from "@/db/schema";
 import { budgetAlertFor, type BudgetAlert } from "@/features/budgets/alerts";
 import { installmentDates, splitInstallments } from "@/features/cards/installments";
+import { notifyBudgetAlert } from "@/features/notifications/events";
 import { applySplit } from "@/features/splits/apply";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { ActionError, asUser, type Tx } from "@/lib/actions/as-user";
@@ -136,7 +138,14 @@ export async function createTransaction(input: unknown): Promise<ActionResult<Cr
         : null;
     return { id: values.id, duplicate: false, kind: "single", budgetAlert };
   });
-  if (result.ok) refresh();
+  if (result.ok) {
+    refresh();
+    const alert = result.data.budgetAlert;
+    if (alert) {
+      const user = await getCurrentUser();
+      if (user) after(() => notifyBudgetAlert(values.householdId, user.id, values.occurredOn, alert));
+    }
+  }
   return result;
 }
 
@@ -205,10 +214,16 @@ export async function updateTransaction(input: unknown): Promise<ActionResult<{ 
       values.type === "expense"
         ? await budgetAlertFor(tx, householdId, values.categoryId, values.occurredOn, added)
         : null;
-    return { budgetAlert };
+    return { budgetAlert, householdId };
   });
-  if (result.ok) refresh();
-  return result;
+  if (!result.ok) return result;
+  refresh();
+  const alert = result.data.budgetAlert;
+  if (alert) {
+    const user = await getCurrentUser();
+    if (user) after(() => notifyBudgetAlert(result.data.householdId, user.id, values.occurredOn, alert));
+  }
+  return ok({ budgetAlert: alert });
 }
 
 async function setDeleted(input: unknown, deleted: boolean): Promise<ActionResult> {

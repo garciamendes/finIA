@@ -1,8 +1,9 @@
-import { ReceiptText, SearchX } from "lucide-react";
+import { FileUp, ReceiptText, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { listAccounts } from "@/features/accounts/queries";
 import { listCategories } from "@/features/categories/queries";
 import { memberOptions } from "@/features/households/members";
@@ -12,9 +13,10 @@ import { TransactionFiltersBar } from "@/features/transactions/components/transa
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { listTags, listTransactions } from "@/features/transactions/queries";
 import { activeFilterCount, parseFilters } from "@/features/transactions/schemas";
-import { redirect } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/session";
+import { can } from "@/lib/permissions/capabilities";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const t = await getTranslations({ locale: (await params).locale as "en", namespace: "transactions" });
@@ -46,7 +48,19 @@ export default async function TransactionsPage({
 
   return (
     <>
-      <PageHeader title={t("title")} />
+      <PageHeader
+        title={t("title")}
+        action={
+          can(current.role, "transactions.create") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/import">
+                <FileUp aria-hidden />
+                {t("import")}
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
       <TransactionFiltersBar
         filters={filters}
         currency={current.currency}

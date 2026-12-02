@@ -33,6 +33,13 @@ Known iOS quirks to watch:
 - iOS standalone PWAs keep their own cookie jar separate from Safari: you sign in once inside the installed app.
 - `prefers-color-scheme` follows the system; the theme saved in the profile overrides it after login.
 
+### Manual test: import, export and push (Phase 6)
+
+1. **Import**: Mais → Importar extrato. Pick an account and a CSV or OFX from your bank (samples: `e2e/fixtures/statement.csv` and `statement.ofx`). Check the column guess, then the review: categories are suggested, lines already in the account are greyed out, and "Possível duplicado" lines start unchecked. Import, then undo it from "Importações recentes".
+2. **Export**: Configurações → Exportar dados → Baixar CSV. Open it in Excel/Numbers (pt-BR uses `;` and decimal comma). Owners also get "Baixar backup" (JSON). Both show up in the activity log.
+3. **Push on iPhone**: needs the production domain with VAPID keys set. Install the PWA (Share → Adicionar à Tela de Início), open it from the Home Screen, Configurações → Notificações → Ativar notificações, allow, then "Enviar um teste". The notification should arrive with the app closed; tapping it opens the app. In Safari (not installed) the screen explains that installing is required.
+4. Turn "Alertas de orçamento" off, add an expense that crosses 80% of a budget from another member's account: no notification. Turn it on again and cross 100%: one notification.
+
 ## Local development stack
 
 ```bash

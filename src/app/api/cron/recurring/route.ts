@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db/client";
+import { notifyUpcomingBills } from "@/features/notifications/events";
+import { pruneNotificationLog } from "@/lib/push/send";
 import { serverEnv } from "@/lib/env.server";
 
 export const dynamic = "force-dynamic";
@@ -17,11 +19,17 @@ function authorized(request: NextRequest): boolean {
 
 /**
  * Daily job (Vercel Cron, see vercel.json): posts every due occurrence of
- * recurring rules in all households. Vercel sends `Authorization: Bearer
+ * recurring rules in all households, then sends "bills due tomorrow" push
+ * notifications (once per user, household and day). Vercel sends `Authorization: Bearer
  * $CRON_SECRET`; anything else gets 401. Idempotent, so retries are safe.
  */
 export async function GET(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const [row] = await db().execute<{ posted: number }>(sql`select private.generate_recurring(null) as posted`);
-  return NextResponse.json({ posted: Number(row?.posted ?? 0) });
+  const notified = await notifyUpcomingBills().catch((error) => {
+    console.error("[cron] bill notifications failed", error);
+    return 0;
+  });
+  await pruneNotificationLog().catch(() => undefined);
+  return NextResponse.json({ posted: Number(row?.posted ?? 0), notified });
 }
