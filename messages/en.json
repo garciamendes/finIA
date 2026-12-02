@@ -335,6 +335,8 @@
     "repeatNone": "Does not repeat",
     "repeatWeekly": "Every week",
     "repeatMonthly": "Every month",
+    "repeatMonthEnd": "Every month on the last day",
+    "repeatMonthEndHint": "Due on the last day of each month (28th to 31st). The first one is on {date}.",
     "repeatYearly": "Every year",
     "installments": "Installments",
     "installmentsNone": "Single payment",

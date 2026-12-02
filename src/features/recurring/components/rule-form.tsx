@@ -15,7 +15,7 @@ import { useRouter } from "@/i18n/navigation";
 import { dayToDate, monthStart } from "@/lib/dates";
 import { minorToInput, parseAmount } from "@/lib/money";
 import { createRule, updateRule } from "../actions";
-import { dueDayOf, firstDueOn, MAX_FIXED_DUE_DAY, type DueDay } from "../schedule";
+import { dueDayOf, firstDueOn, MAX_FIXED_DUE_DAY, repeatKey, type DueDay } from "../schedule";
 
 type TxType = (typeof TRANSACTION_TYPES)[number];
 type Frequency = (typeof RECURRING_FREQUENCIES)[number];
@@ -260,7 +260,14 @@ export function RuleForm({
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
-        {editing ? null : (
+        {editing ? (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">{t("repeat")}</span>
+            <span className="text-sm text-muted-foreground" data-testid="rule-repeat-summary">
+              {t(`every.${repeatKey(rule)}`, { count: rule.intervalCount, day: Number(rule.startOn.slice(8, 10)) })}
+            </span>
+          </div>
+        ) : (
           <>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="rule-repeat">{t("repeat")}</Label>

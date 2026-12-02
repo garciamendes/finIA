@@ -95,3 +95,26 @@ test("pulling down in the installed app refreshes the page", async ({ browser })
   await refresh;
   await context.close();
 });
+
+test("quick entry can repeat on the last day of every month", async ({ page }) => {
+  await setUp(page, "monthend");
+  await openQuickEntry(page);
+  await typeAmount(page, "69000");
+  await page.getByRole("button", { name: "More details" }).click();
+  await page.getByLabel("Description").fill("Rent");
+  await page.getByLabel("Repeat").selectOption("monthEnd");
+  await expect(page.getByText("Due on the last day of each month")).toBeVisible();
+  await page.getByTestId("quick-entry").getByLabel("Date").fill("2027-02-10");
+  await expect(page.getByTestId("quick-entry").getByLabel("Date")).toHaveValue("2027-02-28");
+  await chooseCategory(page, "Housing");
+  await expect(page.getByText(/set it to repeat/)).toBeVisible();
+
+  await expect(async () => {
+    await page.goto("/en/recurring");
+    await expect(page.getByRole("link", { name: /Rent/ }).last()).toContainText("Every month on the last day", {
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 15_000 });
+  await page.getByRole("link", { name: /Rent/ }).last().click();
+  await expect(page.getByTestId("rule-repeat-summary")).toHaveText("Every month on the last day");
+});
