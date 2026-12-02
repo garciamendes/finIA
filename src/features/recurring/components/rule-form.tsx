@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,16 +12,17 @@ import { Switch } from "@/components/ui/switch";
 import type { RECURRING_FREQUENCIES, TRANSACTION_TYPES } from "@/db/schema";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { useRouter } from "@/i18n/navigation";
-import { monthEnd } from "@/lib/dates";
+import { dayToDate, monthStart } from "@/lib/dates";
 import { minorToInput, parseAmount } from "@/lib/money";
 import { createRule, updateRule } from "../actions";
-import { isMonthEnd } from "../schedule";
+import { dueDayOf, firstDueOn, MAX_FIXED_DUE_DAY, type DueDay } from "../schedule";
 
 type TxType = (typeof TRANSACTION_TYPES)[number];
 type Frequency = (typeof RECURRING_FREQUENCIES)[number];
 
 /** Presets that cover most bills; "custom" opens the every-N controls. */
-const REPEATS = ["monthly", "monthEnd", "weekly", "yearly", "custom"] as const;
+const REPEATS = ["monthly", "weekly", "yearly", "custom"] as const;
+const FIXED_DAYS = Array.from({ length: MAX_FIXED_DUE_DAY }, (_, i) => i + 1);
 type Repeat = (typeof REPEATS)[number];
 
 export type RuleFormCategory = { id: string; name: string; parentId: string | null; kind: TxType };
@@ -80,16 +81,29 @@ export function RuleForm({
   const [frequency, setFrequency] = useState<Frequency>(rule?.frequency ?? "monthly");
   const [intervalCount, setIntervalCount] = useState(String(rule?.intervalCount ?? 1));
   const [startOn, setStartOn] = useState(rule?.startOn ?? today);
+  const format = useFormatter();
+  const monthly = frequency === "monthly";
+  const dueDay = dueDayOf(startOn);
 
   function chooseRepeat(next: Repeat) {
     setRepeat(next);
     if (next === "custom") return;
     setIntervalCount("1");
-    setFrequency(next === "monthEnd" ? "monthly" : next);
-    // Month-end rules start on the last day of the chosen month; the schedule
-    // then follows the last day of every month (28, 29, 30 or 31).
-    if (next === "monthEnd") setStartOn(monthEnd(startOn));
-    else if (repeat === "monthEnd" && startOn !== today && isMonthEnd(startOn)) setStartOn(today);
+    setFrequency(next);
+  }
+
+  // Monthly bills: the due day picks the first date (the next one from today).
+  // Days after the 28th are "end of month": the last day of each month (28,
+  // 29, 30 or 31), so the rule never skips or drifts in short months.
+  function chooseDueDay(next: DueDay) {
+    // Keep the month already chosen when it is not in the past.
+    const from = monthStart(startOn) > today ? monthStart(startOn) : today;
+    setStartOn(firstDueOn(next, from));
+  }
+
+  function chooseStart(day: string) {
+    if (!monthly) return setStartOn(day);
+    setStartOn(firstDueOn(dueDayOf(day), day));
   }
   const [endOn, setEndOn] = useState(rule?.endOn ?? "");
   const [saving, setSaving] = useState(false);
@@ -287,22 +301,38 @@ export function RuleForm({
                 </div>
               </div>
             ) : null}
+            {monthly ? (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="rule-due-day">{t("dueDay")}</Label>
+                <NativeSelect
+                  id="rule-due-day"
+                  value={String(dueDay)}
+                  onChange={(e) => chooseDueDay(e.target.value === "end" ? "end" : Number(e.target.value))}
+                >
+                  {FIXED_DAYS.map((d) => (
+                    <option key={d} value={d}>
+                      {t("dueDayOption", { day: d })}
+                    </option>
+                  ))}
+                  <option value="end">{t("dueDayEnd")}</option>
+                </NativeSelect>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="rule-start">{t("startOn")}</Label>
+              <Label htmlFor="rule-start">{monthly ? t("firstDue") : t("startOn")}</Label>
               <Input
                 id="rule-start"
                 type="date"
                 required
                 value={startOn}
-                aria-describedby={repeat === "monthEnd" ? "rule-start-hint" : undefined}
-                onChange={(e) => {
-                  const day = e.target.value || today;
-                  setStartOn(repeat === "monthEnd" ? monthEnd(day) : day);
-                }}
+                aria-describedby={monthly && dueDay === "end" ? "rule-start-hint" : undefined}
+                onChange={(e) => chooseStart(e.target.value || today)}
               />
-              {repeat === "monthEnd" ? (
+              {monthly && dueDay === "end" ? (
                 <span id="rule-start-hint" className="text-xs text-muted-foreground">
-                  {t("monthEndHint")}
+                  {t("monthEndHint", {
+                    date: format.dateTime(dayToDate(startOn), { day: "numeric", month: "long", timeZone: "UTC" }),
+                  })}
                 </span>
               ) : null}
             </div>

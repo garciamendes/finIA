@@ -793,7 +793,8 @@
       "weekly": "{count, plural, one {Toda semana} other {A cada # semanas}}",
       "monthly": "{count, plural, one {Todo mês} other {A cada # meses}}",
       "yearly": "{count, plural, one {Todo ano} other {A cada # anos}}",
-      "monthEnd": "{count, plural, one {Todo fim de mês} other {A cada # meses, no último dia}}"
+      "monthEnd": "{count, plural, one {Todo fim de mês} other {A cada # meses, no fim do mês}}",
+      "monthlyOn": "{count, plural, one {Todo mês, dia {day}} other {A cada # meses, dia {day}}}"
     },
     "unit": {
       "weekly": "{count, plural, one {semana} other {semanas}}",
@@ -819,8 +820,7 @@
     "descriptionPlaceholder": "ex.: Aluguel",
     "repeat": "Repete",
     "repeats": {
-      "monthly": "Todo mês, no mesmo dia",
-      "monthEnd": "Todo fim de mês",
+      "monthly": "Todo mês",
       "weekly": "Toda semana",
       "yearly": "Todo ano",
       "custom": "Personalizado"
@@ -828,7 +828,11 @@
     "frequency": "Repete a cada",
     "intervalLabel": "Quantos",
     "startOn": "Primeira data",
-    "monthEndHint": "Lança sempre no último dia do mês, seja 28, 29, 30 ou 31.",
+    "dueDay": "Dia do vencimento",
+    "dueDayOption": "Dia {day}",
+    "dueDayEnd": "Fim do mês (28, 29, 30 ou 31)",
+    "firstDue": "Primeiro vencimento",
+    "monthEndHint": "Vence no último dia de cada mês. O primeiro é em {date}.",
     "endOn": "Última data (opcional)",
     "endHint": "Deixe vazio para repetir até você parar.",
     "endBeforeStart": "A última data precisa ser igual ou depois da primeira.",
