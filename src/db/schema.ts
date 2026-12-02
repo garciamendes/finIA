@@ -41,6 +41,8 @@ export const profiles = pgTable(
     locale: text("locale", { enum: LOCALES }).notNull().default("en"),
     theme: text("theme", { enum: THEMES }).notNull().default("system"),
     passkeyPromptDismissedAt: timestamp("passkey_prompt_dismissed_at", { withTimezone: true }),
+    /** AI features (natural-language entry, receipts, chat, summaries). Off means nothing is sent to the model. */
+    aiEnabled: boolean("ai_enabled").notNull().default(true),
     /** Household shown by default. Validated against membership on read. */
     currentHouseholdId: uuid("current_household_id").references((): AnyPgColumn => households.id, {
       onDelete: "set null",
@@ -832,6 +834,34 @@ export const notificationLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] }), index("notification_log_created_idx").on(t.createdAt)],
+).enableRLS();
+
+export const AI_FEATURES = ["entry", "receipt", "categorize", "summary", "chat", "explain"] as const;
+
+/** Model tokens used per household, month and feature. Read by members; written by the server only. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    /** First day of the month (UTC). */
+    month: date("month", { mode: "string" }).notNull(),
+    feature: text("feature", { enum: AI_FEATURES }).notNull(),
+    requests: integer("requests").notNull().default(0),
+    inputTokens: bigint("input_tokens", { mode: "number" }).notNull().default(0),
+    outputTokens: bigint("output_tokens", { mode: "number" }).notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.householdId, t.month, t.feature] }),
+    check(
+      "ai_usage_feature_check",
+      sql`${t.feature} in ('entry', 'receipt', 'categorize', 'summary', 'chat', 'explain')`,
+    ),
+    check("ai_usage_month_day", sql`extract(day from ${t.month}) = 1`),
+    check("ai_usage_counts", sql`${t.requests} >= 0 and ${t.inputTokens} >= 0 and ${t.outputTokens} >= 0`),
+  ],
 ).enableRLS();
 
 export type Profile = typeof profiles.$inferSelect;

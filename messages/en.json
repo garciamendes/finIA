@@ -19,7 +19,8 @@
     "recurring": "Recurring",
     "budgets": "Budgets",
     "splits": "Split & settle",
-    "insights": "Insights"
+    "insights": "Insights",
+    "assistant": "Assistant"
   },
   "common": {
     "loading": "Loading…",
@@ -55,7 +56,11 @@
     "forbidden": "You don't have permission to do that.",
     "not_found": "We couldn't find that. It may have been removed.",
     "last_owner": "A household needs at least one owner. Transfer ownership first.",
-    "confirmation_mismatch": "The name you typed doesn't match."
+    "confirmation_mismatch": "The name you typed doesn't match.",
+    "ai_disabled": "AI is turned off. You can turn it on in Settings > AI.",
+    "ai_unavailable": "AI is not available right now. Everything else keeps working; try again later.",
+    "ai_limit": "Your household reached this month's AI limit. It resets on the 1st.",
+    "ai_failed": "The AI could not give a reliable answer. Please try again or do it manually."
   },
   "validation": {
     "emailInvalid": "Enter a valid email address.",
@@ -322,7 +327,9 @@
     "installmentsNone": "Single payment",
     "installmentsOption": "{count}× of {amount}",
     "splitEqually": "Split equally",
-    "splitEquallyHint": "Between the {count} members. Change shares later on the entry."
+    "splitEquallyHint": "Between the {count} members. Change shares later on the entry.",
+    "suggested": "Suggested",
+    "receiptNotAttached": "Saved, but the receipt photo could not be attached. Add it from the entry."
   },
   "more": {
     "title": "More",
@@ -338,7 +345,8 @@
     "budgets": "Budgets",
     "splits": "Split & settle up",
     "insights": "Insights and health score",
-    "import": "Import bank statement"
+    "import": "Import bank statement",
+    "assistant": "Assistant"
   },
   "settings": {
     "title": "Settings",
@@ -367,7 +375,9 @@
     "notifications": "Notifications",
     "notificationsDescription": "Bills, budgets, goals and invites on this device.",
     "data": "Export data",
-    "dataDescription": "Download entries as CSV or a full backup."
+    "dataDescription": "Download entries as CSV or a full backup.",
+    "ai": "AI",
+    "aiDescription": "Turn AI features on or off and see this month's usage"
   },
   "security": {
     "title": "Security",
@@ -932,7 +942,8 @@
     "source": {
       "learned": "Learned",
       "history": "From your history",
-      "keyword": "Suggested"
+      "keyword": "Suggested",
+      "ai": "Suggested by AI"
     },
     "showMore": "Show {count} more",
     "importCount": "{count, plural, =0 {Import} one {Import # entry} other {Import # entries}}",
@@ -945,7 +956,9 @@
     "historyTitle": "Recent imports",
     "noHistory": "No imports yet.",
     "historyLine": "{account} · {count, plural, one {# entry} other {# entries}} · {date} · {who}",
-    "undoneBadge": "Undone"
+    "undoneBadge": "Undone",
+    "aiSuggest": "{count, plural, one {Suggest # category with AI} other {Suggest # categories with AI}}",
+    "aiSuggested": "{count, plural, =0 {AI had no confident suggestion.} one {AI suggested # category. Review it before importing.} other {AI suggested # categories. Review them before importing.}}"
   },
   "export": {
     "title": "Export data",
@@ -1035,5 +1048,140 @@
     "billsTitle": "{count, plural, one {# bill due tomorrow} other {# bills due tomorrow}} · {amount}",
     "testTitle": "Notifications are working",
     "testBody": "You will get alerts like this one on this device."
+  },
+  "ai": {
+    "title": "Assistant",
+    "description": "Ask about your money, read this month's story and spot anything unusual.",
+    "explain": "Explain with AI",
+    "writtenByAi": "Written by AI from the numbers above",
+    "failed": "The AI could not give a reliable answer. Please try again.",
+    "status": {
+      "unconfigured": "AI features are not set up on this server. Summaries, alerts and the simulator below still work.",
+      "off": "AI is turned off for you. Summaries, alerts and the simulator below still work.",
+      "limit": "Your household reached this month's AI limit. It resets on the 1st; everything else keeps working.",
+      "turnOn": "Turn on AI"
+    },
+    "entry": {
+      "label": "Describe it or snap a receipt",
+      "placeholder": "e.g. spent 45 at the market yesterday",
+      "send": "Fill in with AI",
+      "receipt": "Read a receipt photo",
+      "thinking": "Reading your note…",
+      "readingReceipt": "Reading the receipt…",
+      "notUnderstood": "I couldn't find one amount in that. Try something like “spent 45 at the market yesterday”.",
+      "receiptUnreadable": "I couldn't read a total on that photo. Try a sharper, closer photo.",
+      "receiptInvalid": "Use a JPEG, PNG or WebP photo up to 5 MB.",
+      "proposalTitle": "Is this right?",
+      "proposalHint": "Filled in by AI. Check before saving.",
+      "amount": "Amount",
+      "what": "Description",
+      "date": "Date",
+      "category": "Category",
+      "noCategory": "Pick one with Adjust",
+      "account": "Account",
+      "source": {
+        "learned": "From your past choices",
+        "history": "From your past entries",
+        "keyword": "Common match",
+        "ai": "Suggested by AI"
+      },
+      "items": "{count, plural, one {# item} other {# items}} on the receipt",
+      "itemsDiffer": "The items add up to {items}, not {total}. Check the total before saving.",
+      "receiptAttached": "The photo will be attached to the entry.",
+      "adjust": "Adjust",
+      "confirm": "Save"
+    },
+    "chat": {
+      "title": "Ask about your money",
+      "intro": "Ask in your own words. I only read your data; I can't change anything.",
+      "label": "Your question",
+      "placeholder": "e.g. How much did we spend on food last month?",
+      "send": "Send",
+      "log": "Conversation",
+      "you": "You",
+      "assistant": "Assistant",
+      "thinking": "Looking at your data…",
+      "failed": "I couldn't answer that reliably. Try asking in another way.",
+      "disclaimer": "Answers use only figures calculated by the app. Other members' private entries are counted only in totals.",
+      "suggestions": {
+        "topCategories": "Where did most of our money go this month?",
+        "lastMonth": "How did last month compare with the month before?",
+        "budgets": "Are we over any budget?",
+        "goals": "How are our goals going?"
+      }
+    },
+    "summary": {
+      "title": "Monthly summary",
+      "month": "Month",
+      "empty": "No income or spending in this month yet.",
+      "partial": "This month is still in progress.",
+      "totals": "Income {income}, spending {spending}.",
+      "saved": "You kept {amount} ({rate}% of income).",
+      "deficit": "You spent {amount} more than you earned.",
+      "spendingUp": "Spending is up {percent}% on the previous month ({previous}).",
+      "spendingDown": "Spending is down {percent}% on the previous month ({previous}).",
+      "categoryUp": "{category}: {amount} more ({total} in total).",
+      "categoryDown": "{category}: {amount} less ({total} in total).",
+      "overBudget": "{category} is {amount} over budget.",
+      "write": "Write a summary with AI"
+    },
+    "anomalies": {
+      "title": "Worth a look",
+      "description": "Found by comparing your entries with your usual patterns.",
+      "none": "Nothing unusual in the last few months.",
+      "duplicate": {
+        "title": "Possible duplicate charge",
+        "body": "{description}: {amount} on {account}, on {first} and again on {second}.",
+        "review": "Review the entry"
+      },
+      "subscription": {
+        "title": "Repeating charge",
+        "body": "{description} charged about {amount} in each of the last {months} months ({yearly} a year), but it isn't a recurring bill.",
+        "track": "Track it as a recurring bill"
+      },
+      "spike": {
+        "title": "Spending spike",
+        "body": "{category} is at {amount} in {month}, {percent}% above its usual {average}."
+      }
+    },
+    "whatIf": {
+      "title": "What if…",
+      "description": "See what saving a bit more each month would do, using your own averages.",
+      "label": "Save more each month",
+      "hint": "Amount per month. Results update as you type.",
+      "in6Months": "Extra in 6 months",
+      "in12Months": "Extra in 12 months",
+      "surplus": "Left over per month",
+      "savingsRate": "Savings rate",
+      "emergency": "Emergency fund",
+      "months": "{value} months",
+      "from": "now {value}",
+      "goalSooner": "{goal}: reached by {date}, {count, plural, one {# month} other {# months}} sooner.",
+      "goalReached": "{goal}: reached by {date} with this amount.",
+      "assumptions": "Based on your average income and spending of the last 90 days. Goal dates assume the extra goes to that goal."
+    },
+    "usage": {
+      "title": "AI used this month",
+      "percent": "{percent}%",
+      "detail": "{used} of {cap} tokens for your household. Resets on the 1st."
+    },
+    "settings": {
+      "title": "AI",
+      "description": "Natural-language entry, receipt reading, summaries, explanations and the assistant.",
+      "switch": "Use AI features",
+      "switchHint": "When off, nothing is sent to the AI service for you.",
+      "notConfigured": "AI is not set up on this server yet.",
+      "turnedOn": "AI turned on.",
+      "turnedOff": "AI turned off.",
+      "privacyTitle": "How your data is used",
+      "privacy": {
+        "serverOnly": "Requests go from our server to the AI service (Anthropic); your browser never talks to it.",
+        "redacted": "E-mails, document, card and phone numbers are removed before anything is sent, and only what each feature needs is sent.",
+        "numbers": "Every amount you see is calculated by the app. The AI only reads, picks from lists and writes words.",
+        "readOnly": "The assistant can only use fixed, read-only questions about your data. It can't run queries of its own or change anything.",
+        "private": "Other members' private entries stay hidden, except inside totals, as everywhere else in the app.",
+        "cap": "Each household has a monthly usage limit."
+      }
+    }
   }
 }

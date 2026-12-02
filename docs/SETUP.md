@@ -56,7 +56,14 @@ No app env var: the key lives only in Supabase.
 | ----- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | 4     | Vercel Cron for recurring rules (route protected by a shared secret)                           | `CRON_SECRET`                                                                                             |
 | 6     | Web push VAPID keys: `pnpm dlx web-push generate-vapid-keys`                                   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:`)                          |
-| 7     | Anthropic API key (console.anthropic.com), billing limit set                                   | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-haiku-5-5`), `AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD` |
+| 7     | Anthropic API key (console.anthropic.com), billing limit set (see below)                       | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-haiku-5-5`), `AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD` |
 | 8     | TOTP is already enabled in `config.jsonc`; enable "TOTP" under Auth → MFA in the cloud project | none                                                                                                      |
+
+### Anthropic (Phase 7)
+
+1. Create an API key at console.anthropic.com → API keys. Set a **monthly spend limit** under Billing → Limits (the app's per-household cap is a second guard, not a replacement).
+2. Vercel env (Production + Preview, server-only): `ANTHROPIC_API_KEY`. Optional: `ANTHROPIC_MODEL` (default `claude-haiku-5-5`) and `AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD` (default `500000`; `0` turns AI off for everyone).
+3. Without a key, AI features are hidden or explain that AI is not set up; everything else works.
+4. `ANTHROPIC_BASE_URL` is only for tests (the e2e stub on port 4010); leave it unset in production.
 
 All variables are listed in `.env.example`.

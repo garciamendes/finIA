@@ -58,9 +58,9 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 | 3   | Accounts, categories (per-locale defaults), quick-entry sheet (≤ 3 taps), transactions list/filters, soft delete + undo, attachments (Storage + RLS), offline queue | Done (#3)   |
 | 4   | Recurring rules + Vercel Cron, credit cards/invoices/installments, budgets + alerts, splits + settle up, private transactions                                       | Done (#4)   |
 | 5   | Dashboard, health score (`docs/SCORING.md`), forecast, action plan, goals                                                                                           | Done (#5)   |
-| 6   | CSV/OFX import, exports, web push (VAPID)                                                                                                                           | **This PR** |
-| 7   | AI features (Anthropic, server-side, typed read-only tools, usage caps)                                                                                             | Next        |
-| 8   | Hardening: TOTP UI + recovery codes, a11y audit, Lighthouse ≥ 90, security review, full e2e, docs                                                                   |             |
+| 6   | CSV/OFX import, exports, web push (VAPID)                                                                                                                           | Done (#6)   |
+| 7   | AI features (Anthropic, server-side, typed read-only tools, usage caps)                                                                                             | **This PR** |
+| 8   | Hardening: TOTP UI + recovery codes, a11y audit, Lighthouse ≥ 90, security review, full e2e, docs                                                                   | Next        |
 
 ## Deviations from the brief
 
@@ -73,3 +73,5 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 - **Charts are hand-written SVG** (no chart library) to keep the bundle small; each has a hover/tap readout and a table view (ADR-027).
 - **Backups are export-only.** The JSON backup has a versioned format (`finia-backup`, v1) but there is no restore screen yet; restoring is a manual database job. It contains what the owner can see, so other members' private entries are not in it.
 - **Push recipients are read with the server connection** (devices and preferences of other members), never exposed to clients; every message is limited to household members (ADR-030).
+- **AI never computes numbers.** Every amount, date and percentage comes from code; generated text with a number that is not in the facts is rejected instead of shown (ADR-031). The chat has six fixed read-only tools instead of open data access (ADR-033).
+- **Receipts are read from a photo the device downsizes to JPEG** (longest side 1568 px, at most 5 MB), so iPhone HEIC photos work without server conversion.

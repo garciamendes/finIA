@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { EntryAssist, type AssistResult } from "@/features/ai/components/entry-assist";
+import { ProposalCard, proposalValues } from "@/features/ai/components/proposal-card";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { categoryIcon } from "@/features/categories/icons";
 import { useRouter } from "@/i18n/navigation";
@@ -50,7 +52,16 @@ export function QuickEntrySheet({
         onOpenChange(next);
       }}
     >
-      <SheetContent closeLabel={tc("close")} aria-describedby={undefined} data-testid="quick-entry">
+      <SheetContent
+        closeLabel={tc("close")}
+        aria-describedby={undefined}
+        data-testid="quick-entry"
+        onOpenAutoFocus={(e) => {
+          // Start on the type switch, not the AI text box: on phones that would open the keyboard over the keypad.
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).querySelector<HTMLInputElement>('input[name="entry-type"]:checked')?.focus();
+        }}
+      >
         <QuickEntryForm key={session} data={data} onDone={() => onOpenChange(false)} title={t("title")} />
       </SheetContent>
     </Sheet>
@@ -88,11 +99,20 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
   const showBudgetAlert = useBudgetAlertToast();
   const [step, setStep] = useState<"amount" | "pick">("amount");
   const [saving, setSaving] = useState(false);
+  // AI: the pending proposal, the category it suggested (highlighted in the grid) and the receipt photo to attach.
+  const [assist, setAssist] = useState<AssistResult | null>(null);
+  const [suggestedCategoryId, setSuggestedCategoryId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<Blob | null>(null);
 
   const amountMinor = keypadToMinor(digits);
   const amountLabel = formatMoney(amountMinor, data.currency, locale);
   const canTransfer = data.accounts.length >= 2;
-  const grid = useMemo(() => (type === "transfer" ? [] : sortForGrid(data.categories, type)), [data.categories, type]);
+  const grid = useMemo(() => {
+    if (type === "transfer") return [];
+    const sorted = sortForGrid(data.categories, type);
+    const suggested = sorted.find((c) => c.id === suggestedCategoryId);
+    return suggested ? [suggested, ...sorted.filter((c) => c !== suggested)] : sorted;
+  }, [data.categories, type, suggestedCategoryId]);
   const account = data.accounts.find((a) => a.id === accountId);
   // Options that do not apply to the current choices are hidden and ignored.
   const canPrivate = type !== "transfer";
@@ -120,19 +140,22 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
   async function save(
     target: { categoryId: string | null; toAccountId: string | null },
     picked: { name: string | null; icon: string | null; color: string | null },
+    form = { type, amountMinor, accountId, occurredOn, description, attachment: receipt },
   ) {
     if (saving) return;
     setSaving(true);
+    const account = data.accounts.find((a) => a.id === form.accountId);
+    const amountLabel = formatMoney(form.amountMinor, data.currency, locale);
     const entry: TransactionInput = {
       id: crypto.randomUUID(),
       householdId: data.householdId,
-      type,
-      amountMinor,
-      accountId,
+      type: form.type,
+      amountMinor: form.amountMinor,
+      accountId: form.accountId,
       toAccountId: target.toAccountId,
       categoryId: target.categoryId,
-      occurredOn,
-      description: description.trim() || null,
+      occurredOn: form.occurredOn,
+      description: form.description.trim() || null,
       notes: notes.trim() || null,
       tags: tagsText
         .split(",")
@@ -196,12 +219,57 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         return;
       }
       showBudgetAlert(result.data.budgetAlert);
+      if (form.attachment && result.data.kind === "single") await attachReceipt(entry.id, form.attachment);
       router.refresh();
     } catch (error) {
       toast.dismiss(toastId);
       if (isNetworkError(error)) return saveOffline();
       toast.error(errorMessage("unexpected"));
     }
+  }
+
+  async function attachReceipt(transactionId: string, file: Blob) {
+    const body = new FormData();
+    body.set("file", file, "receipt.jpg");
+    const response = await fetch(`/api/transactions/${transactionId}/attachments`, { method: "POST", body }).catch(
+      () => null,
+    );
+    if (!response?.ok) toast.error(t("receiptNotAttached"));
+  }
+
+  if (assist) {
+    const values = proposalValues(assist, accountId);
+    const category = data.categories.find((c) => c.id === values.categoryId);
+    return (
+      <ProposalCard
+        result={assist}
+        values={values}
+        categories={data.categories}
+        accounts={data.accounts}
+        currency={data.currency}
+        saving={saving}
+        onCancel={() => setAssist(null)}
+        onConfirm={() =>
+          void save(
+            { categoryId: category?.id ?? null, toAccountId: null },
+            { name: category?.name ?? null, icon: category?.icon ?? null, color: category?.color ?? null },
+            { ...values, attachment: assist.kind === "receipt" ? assist.file : null },
+          )
+        }
+        onAdjust={() => {
+          // Fill the form with the proposal and continue the normal flow.
+          setType(values.type);
+          setDigits(String(values.amountMinor));
+          setOccurredOn(values.occurredOn);
+          setAccountId(values.accountId);
+          setDescription(values.description);
+          if (values.description) setShowMore(true);
+          setSuggestedCategoryId(values.categoryId);
+          setReceipt(assist.kind === "receipt" ? assist.file : null);
+          setAssist(null);
+        }}
+      />
+    );
   }
 
   const typeOptions: EntryType[] = canTransfer ? ["expense", "income", "transfer"] : ["expense", "income"];
@@ -251,7 +319,11 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
               <li key={c.id}>
                 <button
                   type="button"
-                  className="flex min-h-20 w-full flex-col items-center gap-1 rounded-card px-1 py-2 text-center hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
+                  className={cn(
+                    "flex min-h-20 w-full flex-col items-center gap-1 rounded-card px-1 py-2 text-center hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring",
+                    c.id === suggestedCategoryId && "bg-surface-muted ring-2 ring-primary",
+                  )}
+                  aria-description={c.id === suggestedCategoryId ? t("suggested") : undefined}
                   onClick={() =>
                     save({ categoryId: c.id, toAccountId: null }, { name: c.name, icon: c.icon, color: c.color })
                   }
@@ -284,6 +356,7 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
       }}
     >
       <SheetTitle className="sr-only">{title}</SheetTitle>
+      {data.ai ? <EntryAssist onResult={setAssist} /> : null}
       <fieldset className="grid auto-cols-fr grid-flow-col gap-1 rounded-pill bg-surface-muted p-1">
         <legend className="sr-only">{t("type")}</legend>
         {typeOptions.map((option) => (

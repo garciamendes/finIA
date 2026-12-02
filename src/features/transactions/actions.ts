@@ -7,6 +7,7 @@ import { z } from "zod";
 import { attachments, installmentPlans, recurringRules, tags, transactionTags, transactions } from "@/db/schema";
 import { budgetAlertFor, type BudgetAlert } from "@/features/budgets/alerts";
 import { installmentDates, splitInstallments } from "@/features/cards/installments";
+import { learnCategory } from "@/features/import/learn";
 import { notifyBudgetAlert } from "@/features/notifications/events";
 import { applySplit } from "@/features/splits/apply";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
@@ -131,6 +132,7 @@ export async function createTransaction(input: unknown): Promise<ActionResult<Cr
       .returning({ id: transactions.id });
     if (inserted.length === 0) return { id: values.id, duplicate: true, kind: "single", budgetAlert: null };
     await setTags(tx, values.householdId, values.id, tagNames);
+    await learnCategory(tx, values);
     if (split) await applySplit(tx, values.householdId, values.id, values.amountMinor, split);
     const budgetAlert =
       values.type === "expense"
@@ -207,6 +209,8 @@ export async function updateTransaction(input: unknown): Promise<ActionResult<{ 
     const householdId = updated[0].householdId;
     await setTags(tx, householdId, id, tagNames);
     await applySplit(tx, householdId, id, values.amountMinor, split);
+    // A changed category is a correction: remember it for this merchant.
+    if (before.categoryId !== values.categoryId) await learnCategory(tx, { ...values, householdId });
     const sameBucket =
       before.categoryId === values.categoryId && before.occurredOn.slice(0, 7) === values.occurredOn.slice(0, 7);
     const added = sameBucket ? values.amountMinor - before.amountMinor : values.amountMinor;

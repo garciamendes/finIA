@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, FileUp, Loader2 } from "lucide-react";
+import { AlertTriangle, FileUp, Loader2, Sparkles } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
+import { suggestCategoriesWithAi } from "@/features/ai/actions";
+import { MAX_CATEGORIZE_LINES } from "@/features/ai/schemas";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { Link, useRouter } from "@/i18n/navigation";
 import { dayToDate } from "@/lib/dates";
@@ -21,7 +23,7 @@ import { decodeStatement } from "../decode";
 import type { DuplicateStatus } from "../duplicates";
 import { applyMapping, guessMapping, type CsvMapping } from "../mapping";
 import { parseOfx } from "../ofx";
-import type { Suggestion } from "../suggest";
+import type { SuggestionSource } from "../suggest";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, type ImportRow } from "../types";
 
 export type ImportAccount = { id: string; name: string; isCard: boolean };
@@ -29,7 +31,7 @@ export type ImportCategory = { id: string; label: string; kind: "expense" | "inc
 
 type Line = ImportRow & {
   status: DuplicateStatus;
-  suggestion: Suggestion;
+  suggestion: { categoryId: string; source: SuggestionSource | "ai" } | null;
   selected: boolean;
   categoryId: string | null;
 };
@@ -47,12 +49,15 @@ export function ImportWizard({
   digits,
   accounts,
   categories,
+  ai = false,
 }: {
   householdId: string;
   currency: string;
   digits: number;
   accounts: ImportAccount[];
   categories: ImportCategory[];
+  /** AI is ready for this user: uncategorized lines can be suggested by the model. */
+  ai?: boolean;
 }) {
   const t = useTranslations("import");
   const locale = useLocale();
@@ -270,6 +275,7 @@ export function ImportWizard({
           invalid={step.invalid}
           warning={warning}
           categories={categories}
+          ai={ai}
           shown={shown}
           busy={busy}
           fmt={fmt}
@@ -482,6 +488,7 @@ function ReviewStep({
   invalid,
   warning,
   categories,
+  ai,
   shown,
   busy,
   fmt,
@@ -494,6 +501,7 @@ function ReviewStep({
   invalid: number;
   warning: string | null;
   categories: ImportCategory[];
+  ai: boolean;
   shown: number;
   busy: boolean;
   fmt: (minor: number) => string;
@@ -505,6 +513,46 @@ function ReviewStep({
   const t = useTranslations("import");
   const day = useDay();
   const ids = useId();
+  const errorMessage = useActionErrorMessage();
+  const [suggesting, setSuggesting] = useState(false);
+  const missing = lines
+    .map((l, i) => ({ l, i }))
+    .filter(({ l }) => l.status.kind !== "exact" && !l.categoryId && l.description.trim());
+
+  async function suggestWithAi() {
+    const batch = missing.slice(0, MAX_CATEGORIZE_LINES);
+    if (batch.length === 0) return;
+    setSuggesting(true);
+    try {
+      const result = await suggestCategoriesWithAi({
+        lines: batch.map(({ l }) => ({
+          description: l.description.trim().slice(0, 200),
+          kind: l.amountMinor < 0 ? "expense" : "income",
+        })),
+      });
+      if (!result.ok) {
+        toast.error(errorMessage(result.error, result.retryAfterSeconds));
+        return;
+      }
+      const picks = new Map<number, string>();
+      batch.forEach(({ i }, j) => {
+        const id = result.data[j];
+        if (id) picks.set(i, id);
+      });
+      onChange(
+        lines.map((l, i) => {
+          const id = picks.get(i);
+          // Lines the user categorized meanwhile are left alone.
+          return id && !l.categoryId ? { ...l, categoryId: id, suggestion: { categoryId: id, source: "ai" } } : l;
+        }),
+      );
+      toast.success(t("aiSuggested", { count: picks.size }));
+    } catch {
+      toast.error(errorMessage("ai_unavailable"));
+    } finally {
+      setSuggesting(false);
+    }
+  }
   const counts = {
     new: lines.filter((l) => l.status.kind === "new").length,
     possible: lines.filter((l) => l.status.kind === "possible").length,
@@ -541,6 +589,18 @@ function ReviewStep({
         />
         {t("selectAll")}
       </label>
+      {ai && missing.length > 0 ? (
+        <Button
+          variant="outline"
+          className="self-start"
+          disabled={suggesting || busy}
+          onClick={() => void suggestWithAi()}
+          data-testid="import-ai-suggest"
+        >
+          {suggesting ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
+          {t("aiSuggest", { count: Math.min(missing.length, MAX_CATEGORIZE_LINES) })}
+        </Button>
+      ) : null}
       <ul className="flex flex-col divide-y rounded-card border bg-surface">
         {lines.slice(0, shown).map((line, i) => {
           const kind = line.amountMinor < 0 ? "expense" : "income";
