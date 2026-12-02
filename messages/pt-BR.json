@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "FinIA",
+    "name": "ByeMoney",
     "tagline": "Finanças da casa, juntos.",
     "description": "Acompanhe gastos, orçamentos e metas em conjunto."
   },
@@ -1006,7 +1006,7 @@
     "deviceTitle": "Este aparelho",
     "checking": "Verificando…",
     "notConfigured": "As notificações ainda não foram configuradas neste servidor.",
-    "needsInstall": "No iPhone e no iPad, as notificações funcionam depois que você adiciona o FinIA à Tela de Início (iOS 16.4 ou mais recente).",
+    "needsInstall": "No iPhone e no iPad, as notificações funcionam depois que você adiciona o ByeMoney à Tela de Início (iOS 16.4 ou mais recente).",
     "howToInstall": "Como instalar",
     "unsupported": "Este navegador não tem suporte a notificações.",
     "blocked": "As notificações estão bloqueadas para este site. Libere nas configurações do navegador ou do sistema e volte aqui.",

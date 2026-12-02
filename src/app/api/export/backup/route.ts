@@ -44,7 +44,7 @@ export async function GET() {
       })),
       tables,
     };
-    const name = `finia-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const name = `byemoney-backup-${new Date().toISOString().slice(0, 10)}.json`;
     return new NextResponse(JSON.stringify(backup, null, 2), {
       headers: {
         "Content-Type": "application/json; charset=utf-8",

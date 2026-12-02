@@ -12,7 +12,7 @@
 
 ## Passkeys (Face ID / Touch ID)
 
-- The WebAuthn **RP ID is the domain**. Passkeys registered on `finia.example.com` do not work on any other host (including `*.vercel.app` previews or `localhost`). **Changing the production domain invalidates every passkey**; users then sign in with an email code and register a new one. Email-code login can never be disabled (it is the recovery path).
+- The WebAuthn **RP ID is the domain**. Passkeys registered on `byemoney.example.com` do not work on any other host (including `*.vercel.app` previews or `localhost`). **Changing the production domain invalidates every passkey**; users then sign in with an email code and register a new one. Email-code login can never be disabled (it is the recovery path).
 - Supabase passkeys are beta. The integration is isolated in `src/lib/auth/passkeys.ts` (ADR-003). After upgrading `@supabase/supabase-js`, run `pnpm test:e2e` (it exercises registration and login with a virtual authenticator).
 - Server challenges expire after 5 minutes. The UI prefetches and refreshes them, so a tap always has a fresh one.
 

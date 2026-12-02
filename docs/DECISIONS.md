@@ -56,7 +56,7 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 
 ## ADR-011 App name placeholder
 
-`APP_NAME = "FinIA"` in `src/lib/config.ts` (also `messages/*.json` → `app.name`, manifest, `supabase/config.jsonc` `rp_display_name`). Renaming is a one-line change in each.
+`APP_NAME = "ByeMoney"` in `src/lib/config.ts` (also `messages/*.json` → `app.name`, manifest, `supabase/config.jsonc` `rp_display_name`). Renaming is a one-line change in each.
 
 ## ADR-012 Supabase CLI 3.x with `config.jsonc`
 
@@ -103,7 +103,7 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 ## ADR-017 Offline quick entry
 
 **Context.** Entries are often made with poor signal (markets, transit).
-**Decision.** When the save fails with a network error, the entry is stored in IndexedDB (`finia` / `pending-transactions`) and shown as "Waiting to sync". The client generates the transaction id, and the insert is `ON CONFLICT DO NOTHING`, so retries are idempotent. The queue syncs on load and on the `online` event; Serwist's `reloadOnOnline` is turned off so coming back online does not reload the page.
+**Decision.** When the save fails with a network error, the entry is stored in IndexedDB (`byemoney` / `pending-transactions`) and shown as "Waiting to sync". The client generates the transaction id, and the insert is `ON CONFLICT DO NOTHING`, so retries are idempotent. The queue syncs on load and on the `online` event; Serwist's `reloadOnOnline` is turned off so coming back online does not reload the page.
 **Consequences.** Server-side validation still runs at sync time; entries that fail (for example, the account was archived meanwhile) are dropped from the queue and reported in a toast with their count.
 
 ## ADR-018 Undo toasts live in the app layout

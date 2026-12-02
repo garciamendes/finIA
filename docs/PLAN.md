@@ -71,7 +71,7 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 - **TOTP 2FA** stays in Phase 8 as planned (enabled in `config.jsonc` already); passkeys are the Phase 1 priority.
 - **Spending by category uses ranked bars, not a donut.** Bars compare amounts more accurately than angles, stay readable at 360px and need no color per category (top 5 plus "Other").
 - **Charts are hand-written SVG** (no chart library) to keep the bundle small; each has a hover/tap readout and a table view (ADR-027).
-- **Backups are export-only.** The JSON backup has a versioned format (`finia-backup`, v1) but there is no restore screen yet; restoring is a manual database job. It contains what the owner can see, so other members' private entries are not in it.
+- **Backups are export-only.** The JSON backup has a versioned format (`byemoney-backup`, v1) but there is no restore screen yet; restoring is a manual database job. It contains what the owner can see, so other members' private entries are not in it.
 - **Push recipients are read with the server connection** (devices and preferences of other members), never exposed to clients; every message is limited to household members (ADR-030).
 - **AI never computes numbers.** Every amount, date and percentage comes from code; generated text with a number that is not in the facts is rejected instead of shown (ADR-031). The chat has six fixed read-only tools instead of open data access (ADR-033).
 - **Receipts are read from a photo the device downsizes to JPEG** (longest side 1568 px, at most 5 MB), so iPhone HEIC photos work without server conversion.
