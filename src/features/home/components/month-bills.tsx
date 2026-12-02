@@ -71,7 +71,7 @@ export async function MonthBills({
     ) : bill.kind === "rule" ? (
       <Badge tone="rule">
         <Repeat aria-hidden />
-        {tr(`every.${repeatKey(bill)}`, { count: bill.intervalCount })}
+        {tr(`every.${repeatKey(bill)}`, { count: bill.intervalCount, day: Number(bill.startOn.slice(8, 10)) })}
       </Badge>
     ) : bill.kind === "entry" ? (
       <Badge tone="scheduled">
