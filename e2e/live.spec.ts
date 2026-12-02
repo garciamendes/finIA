@@ -15,9 +15,14 @@ test("future entries show as scheduled and month-end rules stay on the last day"
   await chooseCategory(page, "Housing");
   await expect(page.getByText(/Saved/).first()).toBeVisible();
 
-  await page.goto("/en/transactions");
   const scheduled = page.getByRole("region", { name: "Scheduled" });
-  await expect(scheduled.getByTestId("transaction-row").filter({ hasText: "Condo fee" })).toHaveCount(1);
+  // The save can still be in flight when the toast shows; reload until it lands.
+  await expect(async () => {
+    await page.goto("/en/transactions");
+    await expect(scheduled.getByTestId("transaction-row").filter({ hasText: "Condo fee" })).toHaveCount(1, {
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 15_000 });
   await page.goto("/en");
   await expect(
     page.getByRole("region", { name: "Coming up in the next 30 days" }).getByText("Condo fee"),
@@ -27,15 +32,22 @@ test("future entries show as scheduled and month-end rules stay on the last day"
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Amount").fill("1500");
   await page.getByLabel("Description").fill("House rent");
-  await page.getByLabel("Repeats", { exact: true }).selectOption("monthEnd");
-  await page.getByLabel("First date").fill("2027-02-10");
-  await expect(page.getByLabel("First date")).toHaveValue("2027-02-28");
-  await expect(page.getByText("Always posts on the month's last day")).toBeVisible();
+  await page.getByLabel("Due day").selectOption("end");
+  await expect(page.getByText("Due on the last day of each month")).toBeVisible();
+  // The due day follows the first due date; "end of month" uses that month's length.
+  await page.getByLabel("First due date").fill("2027-02-10");
+  await expect(page.getByLabel("Due day")).toHaveValue("10");
+  await page.getByLabel("Due day").selectOption("end");
+  await expect(page.getByLabel("First due date")).toHaveValue("2027-02-28");
+  await page.getByLabel("First due date").fill("2027-01-30");
+  await expect(page.getByLabel("Due day")).toHaveValue("end");
+  await expect(page.getByLabel("First due date")).toHaveValue("2027-01-31");
   // Start this month so the first rent shows on the home page.
-  await page.getByLabel("First date").fill(daysFromNow(0));
+  await page.getByLabel("First due date").fill(daysFromNow(0));
+  await page.getByLabel("Due day").selectOption("end");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/en\/recurring$/);
-  await expect(page.getByRole("link", { name: /House rent/ }).last()).toContainText("Last day of every month");
+  await expect(page.getByRole("link", { name: /House rent/ }).last()).toContainText("Every month on the last day");
   await page.goto("/en");
   const comingUp = page.getByRole("region", { name: "Coming up in the next 30 days" });
   await expect(comingUp.getByText("House rent")).toBeVisible();
