@@ -335,6 +335,8 @@
     "repeatNone": "Não repete",
     "repeatWeekly": "Toda semana",
     "repeatMonthly": "Todo mês",
+    "repeatMonthEnd": "Todo fim de mês",
+    "repeatMonthEndHint": "Vence no último dia de cada mês (28, 29, 30 ou 31). O primeiro é em {date}.",
     "repeatYearly": "Todo ano",
     "installments": "Parcelas",
     "installmentsNone": "À vista",

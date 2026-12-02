@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRightLeft, CalendarDays, ChevronDown, Loader2 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { ProposalCard, proposalValues } from "@/features/ai/components/proposal-
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { categoryIcon } from "@/features/categories/icons";
 import { useRouter } from "@/i18n/navigation";
-import { todayIn } from "@/lib/dates";
+import { dayToDate, monthEnd, todayIn } from "@/lib/dates";
 import { formatMoney, keypadToMinor, pressKeypad } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { MAX_INSTALLMENTS } from "@/features/cards/installments";
@@ -29,7 +29,8 @@ import type { QuickEntryCategory, QuickEntryData } from "./types";
 
 type Ready = Extract<QuickEntryData, { state: "ready" }>;
 type EntryType = "expense" | "income" | "transfer";
-type Repeat = "" | "weekly" | "monthly" | "yearly";
+/** "monthEnd" is a monthly rule dated on the last day of the month (28 to 31). */
+type Repeat = "" | "weekly" | "monthly" | "monthEnd" | "yearly";
 
 export function QuickEntrySheet({
   open,
@@ -77,6 +78,7 @@ function sortForGrid(categories: QuickEntryCategory[], kind: "expense" | "income
 }
 
 function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => void; title: string }) {
+  const format = useFormatter();
   const t = useTranslations("quickEntry");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -163,7 +165,7 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         .filter(Boolean)
         .slice(0, 10),
       isPrivate: canPrivate && isPrivate,
-      repeat: repeat || null,
+      repeat: repeat === "monthEnd" ? "monthly" : repeat || null,
       installments: effectiveInstallments,
       split:
         canSplit && splitEqually
@@ -417,7 +419,10 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
             type="date"
             required
             value={occurredOn}
-            onChange={(e) => setOccurredOn(e.target.value || todayIn(data.timezone))}
+            onChange={(e) => {
+              const day = e.target.value || todayIn(data.timezone);
+              setOccurredOn(repeat === "monthEnd" ? monthEnd(day) : day);
+            }}
             className="bg-transparent outline-none"
           />
         </label>
@@ -478,12 +483,31 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
           ) : null}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="qe-repeat">{t("repeat")}</Label>
-            <NativeSelect id="qe-repeat" value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}>
+            <NativeSelect
+              id="qe-repeat"
+              value={repeat}
+              aria-describedby={repeat === "monthEnd" ? "qe-repeat-hint" : undefined}
+              onChange={(e) => {
+                const next = e.target.value as Repeat;
+                setRepeat(next);
+                // End of month: the entry and every repeat fall on the month's
+                // last day (28, 29, 30 or 31).
+                if (next === "monthEnd") setOccurredOn(monthEnd(occurredOn));
+              }}
+            >
               <option value="">{t("repeatNone")}</option>
               <option value="weekly">{t("repeatWeekly")}</option>
               <option value="monthly">{t("repeatMonthly")}</option>
+              <option value="monthEnd">{t("repeatMonthEnd")}</option>
               <option value="yearly">{t("repeatYearly")}</option>
             </NativeSelect>
+            {repeat === "monthEnd" ? (
+              <span id="qe-repeat-hint" className="text-xs text-muted-foreground">
+                {t("repeatMonthEndHint", {
+                  date: format.dateTime(dayToDate(occurredOn), { day: "numeric", month: "long", timeZone: "UTC" }),
+                })}
+              </span>
+            ) : null}
           </div>
           {canInstall ? (
             <div className="flex flex-col gap-1.5">
