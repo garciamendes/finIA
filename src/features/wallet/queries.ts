@@ -8,7 +8,8 @@ import type { HouseholdBill } from "./wallet";
  * Household bills of a period, as the caller may see them under RLS: expenses
  * paid from a shared account or split between members. Private entries are
  * left out on purpose (they are personal and only their author sees them, so
- * counting them would show each member a different picture).
+ * counting them would show each member a different picture). Only payments
+ * count from settlements: a debt registered directly is a loan, not a bill.
  */
 export async function householdBills(
   claims: JwtClaims,
@@ -38,7 +39,7 @@ export async function householdBills(
         order by t.occurred_on, t.created_at, t.id`),
       tx.execute<{ from_user_id: string; to_user_id: string; amount_minor: string }>(sql`
         select from_user_id, to_user_id, amount_minor from public.settlements
-        where household_id = ${householdId} and settled_on between ${from}::date and ${to}::date`),
+        where household_id = ${householdId} and kind = 'payment' and settled_on between ${from}::date and ${to}::date`),
     ]);
     const bills = new Map<string, HouseholdBill>();
     for (const r of billRows) {

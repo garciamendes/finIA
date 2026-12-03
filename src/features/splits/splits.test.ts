@@ -69,6 +69,26 @@ describe("settle up", () => {
     );
     expect(simplifyDebts(balances)).toEqual([]);
   });
+  it("registered debts add to what is owed and payments pay them off", () => {
+    // Bruno lent Ana 50, Ana paid back 20.
+    const balances = memberBalances(
+      [],
+      [
+        { fromUserId: "ana", toUserId: "bruno", amountMinor: 5000, kind: "debt" },
+        { fromUserId: "ana", toUserId: "bruno", amountMinor: 2000, kind: "payment" },
+      ],
+    );
+    expect(Object.fromEntries(balances)).toEqual({ ana: -3000, bruno: 3000 });
+    expect(simplifyDebts(balances)).toEqual([{ fromUserId: "ana", toUserId: "bruno", amountMinor: 3000 }]);
+  });
+  it("a registered debt nets against split expenses", () => {
+    // Ana paid 120 split equally (Bruno owes 60), then Ana owes Bruno 100 for rent.
+    const balances = memberBalances(
+      [{ paidBy: "ana", amountMinor: 12000, shares: equalShares(12000, ["ana", "bruno"]) }],
+      [{ fromUserId: "ana", toUserId: "bruno", amountMinor: 10000, kind: "debt" }],
+    );
+    expect(simplifyDebts(balances)).toEqual([{ fromUserId: "ana", toUserId: "bruno", amountMinor: 4000 }]);
+  });
   it("simplifies three-way debts", () => {
     const balances = new Map([
       ["a", 5000],
