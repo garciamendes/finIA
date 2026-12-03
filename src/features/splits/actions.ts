@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { settlements } from "@/db/schema";
+import { SETTLEMENT_KINDS, settlements } from "@/db/schema";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { ActionError, asUser } from "@/lib/actions/as-user";
 import { ISO_DAY } from "@/lib/dates";
@@ -15,6 +15,7 @@ const recordSchema = z
     householdId: z.uuid(),
     fromUserId: z.uuid(),
     toUserId: z.uuid(),
+    kind: z.enum(SETTLEMENT_KINDS).default("payment"),
     amountMinor: z.number().int().min(1).max(MAX_AMOUNT_MINOR),
     settledOn: z.string().regex(ISO_DAY),
     note: z
@@ -27,7 +28,10 @@ const recordSchema = z
   })
   .refine((v) => v.fromUserId !== v.toUserId, "same member");
 
-/** "Settle up": records that one member paid another back. */
+/**
+ * "Settle up" (kind "payment"): one member paid another back. "Register a
+ * debt" (kind "debt"): `fromUserId` now owes `toUserId` the amount.
+ */
 export async function recordSettlement(input: unknown): Promise<ActionResult<{ id: string }>> {
   const parsed = recordSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");

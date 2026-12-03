@@ -274,6 +274,18 @@ SELECT pg_temp.assert_fails(
   $$INSERT INTO public.settlements (household_id, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', 100, current_date)$$,
   'members cannot record payments between other members'
 );
+INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on, note)
+VALUES (pg_temp.id('h1'), 'debt', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 1500, current_date, 'Lunch');
+SELECT pg_temp.assert((SELECT count(*) FROM public.settlements WHERE kind = 'debt' AND note = 'Lunch') = 1, 'a member registers a debt they are part of');
+SELECT pg_temp.assert_fails(
+  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), 'debt', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', 100, current_date)$$,
+  'members cannot register debts between other members'
+);
+SELECT pg_temp.assert_fails(
+  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), 'gift', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 100, current_date)$$,
+  'settlement kind is payment or debt'
+);
+DELETE FROM public.settlements WHERE kind = 'debt' AND note = 'Lunch';
 SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.assert_fails(
