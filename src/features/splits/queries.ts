@@ -12,6 +12,14 @@ export type SettlementItem = {
   settledOn: string;
   note: string | null;
   createdBy: string | null;
+  /** On a payment: the registered debt it marked as paid. */
+  settlesId: string | null;
+  /** Proof of payment, shown at /api/settlements/<id>/receipt. */
+  receipt: { fileName: string; mimeType: string } | null;
+  /** On a debt: when it was marked as paid (latest linked payment), once payments cover it. */
+  paidOn: string | null;
+  /** On a debt: the linked payment, for its proof of payment. */
+  paidBy: { settlementId: string; hasReceipt: boolean } | null;
 };
 
 export type SplitOverview = {
@@ -45,10 +53,30 @@ export async function splitOverview(claims: JwtClaims, householdId: string): Pro
         settled_on: string;
         note: string | null;
         created_by: string | null;
+        settles_id: string | null;
+        receipt_name: string | null;
+        receipt_mime: string | null;
+        paid_minor: string | null;
+        paid_on: string | null;
+        paid_by_id: string | null;
+        paid_by_receipt: boolean | null;
       }>(sql`
-        select id, kind, from_user_id, to_user_id, amount_minor, settled_on::text as settled_on, note, created_by
-        from public.settlements where household_id = ${householdId}
-        order by settled_on desc, created_at desc limit 50`),
+        select s.id, s.kind, s.from_user_id, s.to_user_id, s.amount_minor, s.settled_on::text as settled_on,
+          s.note, s.created_by, s.settles_id, r.file_name as receipt_name, r.mime_type as receipt_mime,
+          p.paid_minor, p.paid_on, p.paid_by_id, p.paid_by_receipt
+        from public.settlements s
+        left join public.settlement_receipts r on r.settlement_id = s.id
+        left join lateral (
+          select sum(pay.amount_minor) as paid_minor, max(pay.settled_on)::text as paid_on,
+            (array_agg(pay.id order by (pr.settlement_id is not null) desc, pay.settled_on desc, pay.created_at desc))[1]
+              as paid_by_id,
+            bool_or(pr.settlement_id is not null) as paid_by_receipt
+          from public.settlements pay
+          left join public.settlement_receipts pr on pr.settlement_id = pay.id
+          where pay.settles_id = s.id
+        ) p on s.kind = 'debt'
+        where s.household_id = ${householdId}
+        order by s.settled_on desc, s.created_at desc limit 50`),
     ]);
     const expenses = new Map<string, SplitExpense>();
     for (const r of expenseRows) {
@@ -66,6 +94,10 @@ export async function splitOverview(claims: JwtClaims, householdId: string): Pro
       settledOn: r.settled_on,
       note: r.note,
       createdBy: r.created_by,
+      settlesId: r.settles_id,
+      receipt: r.receipt_name && r.receipt_mime ? { fileName: r.receipt_name, mimeType: r.receipt_mime } : null,
+      paidOn: r.paid_minor !== null && Number(r.paid_minor) >= Number(r.amount_minor) ? r.paid_on : null,
+      paidBy: r.paid_by_id ? { settlementId: r.paid_by_id, hasReceipt: r.paid_by_receipt === true } : null,
     }));
     // Balances use every settlement, not just the 50 listed.
     const [allSettlements] = await Promise.all([

@@ -63,6 +63,7 @@ export const BACKUP_TABLES = [
   "transaction_splits",
   "attachments",
   "settlements",
+  "settlement_receipts",
   "budgets",
   "goals",
   "goal_contributions",
