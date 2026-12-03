@@ -20,11 +20,11 @@ export function SplashScreen() {
       <div className="splash-glow" />
       <div className="splash-logo">
         <span className="splash-coin">$</span>
-        <svg viewBox="0 0 512 512" className="splash-tile">
-          <rect width="512" height="512" rx="112" fill="var(--primary)" />
+        <svg viewBox="0 0 512 512" width="104" height="104" className="splash-tile">
+          <rect width="512" height="512" rx="112" fill="var(--primary, #4f46e5)" />
           <g
             fill="none"
-            stroke="var(--primary-foreground)"
+            stroke="var(--primary-foreground, #fff)"
             strokeWidth="28"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -34,7 +34,7 @@ export function SplashScreen() {
               pathLength={1}
               d="M136 184h220a40 40 0 0 1 40 40v128a40 40 0 0 1-40 40H156a40 40 0 0 1-40-40V164a40 40 0 0 1 40-40h176"
             />
-            <circle className="splash-dot" cx="336" cy="288" r="10" fill="var(--primary-foreground)" />
+            <circle className="splash-dot" cx="336" cy="288" r="10" fill="var(--primary-foreground, #fff)" />
           </g>
         </svg>
       </div>

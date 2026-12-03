@@ -6,9 +6,11 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { SPLASH_GATE } from "@/components/layout/splash-gate";
+import { SPLASH_CSS } from "@/components/layout/splash-styles";
 import { AppProviders } from "@/components/providers/app-providers";
 import { routing } from "@/i18n/routing";
 import { APP_NAME } from "@/lib/config";
+import { startupImages } from "@/lib/pwa/startup-images";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: t("description"),
     applicationName: APP_NAME,
     manifest: "/manifest.webmanifest",
-    appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
+    appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent", startupImage: startupImages() },
     formatDetection: { telephone: false },
     icons: {
       icon: [
@@ -59,6 +61,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
+        <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: SPLASH_GATE }} />
         <NextIntlClientProvider>
           <AppProviders>{children}</AppProviders>

@@ -46,6 +46,12 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
   typedRoutes: false,
+  experimental: {
+    // With the persistent Turbopack build cache that Vercel restores between
+    // builds, a deploy shipped the previous build's CSS bundle (new styles
+    // missing). Production builds start cold instead. See ADR-042.
+    turbopackFileSystemCacheForBuild: false,
+  },
   turbopack: {
     rules: {
       "*.css": {
