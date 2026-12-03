@@ -125,5 +125,18 @@ test("split, settle up and private entries", async ({ page, browser }) => {
   await page.goto("/en/splits");
   await expect(page.getByText("Everyone is settled up.")).toBeVisible();
   await expect(page.getByText(/paid you \$20\.00$/)).toBeVisible();
+
+  // Register a debt in one step: the partner owes 15.00 for lunch.
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Register a debt" }).click();
+  await expect(page.getByRole("radio", { name: "Owes me" })).toBeChecked();
+  await page.getByLabel("Amount").fill("15");
+  await page.getByLabel("What for? (optional)").fill("Lunch");
+  await expect(page.getByText(/will owe you \$15\.00$/)).toBeVisible();
+  await page.getByRole("button", { name: "Register debt" }).click();
+  await expect(page.getByText("Debt registered")).toBeVisible();
+  await expect(page.getByText(/now owes you \$15\.00$/)).toBeVisible();
+  await partner.page.goto("/en/splits");
+  await expect(partner.page.getByText(/^You owe .* \$15\.00$/)).toBeAttached();
   await partner.context.close();
 });

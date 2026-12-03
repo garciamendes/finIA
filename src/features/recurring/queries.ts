@@ -117,6 +117,8 @@ export type UpcomingBill =
       accountName: string;
       month: string;
       dueOn: string;
+      /** Purchases until the day before still land on this invoice. */
+      closesOn: string;
       amountMinor: number;
       overdue: boolean;
     };
@@ -191,6 +193,7 @@ export async function upcomingBills(
       accountName: c.name,
       month: c.invoice_month,
       dueOn: dueDate(c.invoice_month, c.closing_day, c.due_day),
+      closesOn: period.closesOn,
       amountMinor: remaining,
       overdue: status === "overdue",
     });
