@@ -1,13 +1,18 @@
 import type { Share } from "./shares";
 
 export type SplitExpense = { paidBy: string; amountMinor: number; shares: Share[] };
-export type Settlement = { fromUserId: string; toUserId: string; amountMinor: number };
+/**
+ * A row of the settlements table. "payment" (the default): the debtor paid the
+ * creditor back. "debt": a debt registered directly, `from` owes `to`.
+ */
+export type Settlement = { fromUserId: string; toUserId: string; amountMinor: number; kind?: "payment" | "debt" };
 export type Debt = { fromUserId: string; toUserId: string; amountMinor: number };
 
 /**
  * Net position of each member: positive means the household owes them,
  * negative means they owe. The payer of a split expense is owed the shares of
- * the others; a settlement moves money from the debtor to the creditor.
+ * the others; a payment moves money from the debtor to the creditor, and a
+ * registered debt does the opposite (the creditor is owed more).
  */
 export function memberBalances(expenses: SplitExpense[], settlements: Settlement[]): Map<string, number> {
   const net = new Map<string, number>();
@@ -17,8 +22,9 @@ export function memberBalances(expenses: SplitExpense[], settlements: Settlement
     for (const share of expense.shares) add(share.userId, -share.shareMinor);
   }
   for (const s of settlements) {
-    add(s.fromUserId, s.amountMinor);
-    add(s.toUserId, -s.amountMinor);
+    const sign = s.kind === "debt" ? -1 : 1;
+    add(s.fromUserId, sign * s.amountMinor);
+    add(s.toUserId, -sign * s.amountMinor);
   }
   return net;
 }

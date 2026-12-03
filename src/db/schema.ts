@@ -284,6 +284,8 @@ export const categories = pgTable(
 
 export const RECURRING_FREQUENCIES = ["weekly", "monthly", "yearly"] as const;
 export const SPLIT_MODES = ["equal", "percentage", "fixed"] as const;
+/** "payment": the debtor paid the creditor back. "debt": a debt registered directly (a loan, "you owe me"). */
+export const SETTLEMENT_KINDS = ["payment", "debt"] as const;
 
 /** Salary, rent, subscriptions: generates transactions on schedule (cron). */
 export const recurringRules = pgTable(
@@ -644,6 +646,8 @@ export const settlements = pgTable(
     toUserId: uuid("to_user_id")
       .notNull()
       .references(() => authUsers.id, { onDelete: "cascade" }),
+    /** Direction of a "debt" row: from_user_id owes to_user_id. A "payment" row reduces that debt. */
+    kind: text("kind", { enum: SETTLEMENT_KINDS }).notNull().default("payment"),
     amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
     settledOn: date("settled_on", { mode: "string" }).notNull(),
     note: text("note"),
@@ -655,6 +659,7 @@ export const settlements = pgTable(
     check("settlements_amount_positive", sql`${t.amountMinor} > 0 and ${t.amountMinor} < 100000000000000`),
     check("settlements_distinct_members", sql`${t.fromUserId} <> ${t.toUserId}`),
     check("settlements_note_length", sql`${t.note} is null or char_length(${t.note}) <= 120`),
+    check("settlements_kind", sql`${t.kind} in ('payment', 'debt')`),
   ],
 ).enableRLS();
 

@@ -3,9 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { listAccounts } from "@/features/accounts/queries";
+import { DueSoon } from "@/features/home/components/due-soon";
 import { MonthBills } from "@/features/home/components/month-bills";
 import { MonthSummaryCard } from "@/features/home/components/month-summary-card";
 import { dayPart, type DayPart } from "@/features/home/delight";
+import { pickDueSoon } from "@/features/home/due-soon";
 import { monthSummary } from "@/features/home/month-summary";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { loadInsights } from "@/features/insights/queries";
@@ -79,6 +81,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const outgoing = items.filter((i) => i.direction === "out").map((i) => i.bill);
   const dueThisMonth = outgoing.filter((b) => b.dueOn <= lastDay);
   const dueLater = outgoing.filter((b) => b.dueOn > lastDay);
+  const dueSoon = pickDueSoon(outgoing, today);
   const summary = monthSummary({
     today,
     liquidMinor: insights.liquidMinor,
@@ -114,6 +117,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         locale={locale}
       />
       <PendingList householdId={current.id} currency={current.currency} />
+      <DueSoon items={dueSoon} today={today} currency={current.currency} locale={locale} />
       {hasAnything ? (
         <MonthBills
           due={dueThisMonth.slice(0, DUE_HOME_ROWS)}

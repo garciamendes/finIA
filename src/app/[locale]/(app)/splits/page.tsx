@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { memberOptions } from "@/features/households/members";
 import { getCurrentHousehold } from "@/features/households/queries";
+import { RegisterDebt } from "@/features/splits/components/register-debt";
 import { DeleteSettlement, SettleUp } from "@/features/splits/components/settle-up";
 import { splitOverview } from "@/features/splits/queries";
 import { redirect } from "@/i18n/navigation";
@@ -36,18 +37,36 @@ export default async function SplitsPage({ params }: { params: Promise<{ locale:
     id === user.id ? t("you") : (members.find((m) => m.id === id)?.name ?? t("formerMember"));
   const fmt = (minor: number) => formatMoney(minor, current.currency, locale);
   const isOwner = current.role === "owner";
-  // "You owe Ana", "Ana owes you", "Ana owes Bruno" (same for payments).
-  const sentence = (kind: "owes" | "paid", from: string, to: string, amount: number) => {
+  // "You owe Ana", "Ana owes you", "Ana owes Bruno" (same for payments and registered debts).
+  const sentence = (kind: "owes" | "paid" | "lent", from: string, to: string, amount: number) => {
     const values = { from: name(from), to: name(to), amount: fmt(amount) };
-    if (from === user.id) return kind === "owes" ? t("youOwe", values) : t("youPaid", values);
-    if (to === user.id) return kind === "owes" ? t("owesYou", values) : t("paidYou", values);
-    return kind === "owes" ? t("owes", values) : t("paid", values);
+    const keys = {
+      owes: ["youOwe", "owesYou", "owes"],
+      paid: ["youPaid", "paidYou", "paid"],
+      lent: ["youNowOwe", "nowOwesYou", "nowOwes"],
+    } as const;
+    const [mine, theirs, others] = keys[kind];
+    return t(from === user.id ? mine : to === user.id ? theirs : others, values);
   };
   const canSettle = can(current.role, "settlements.record");
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        action={
+          canSettle ? (
+            <RegisterDebt
+              householdId={current.id}
+              userId={user.id}
+              members={members}
+              currency={current.currency}
+              today={today}
+            />
+          ) : null
+        }
+      />
       <Card>
         <CardHeader>
           <CardTitle>{t("whoOwes")}</CardTitle>
@@ -128,14 +147,16 @@ export default async function SplitsPage({ params }: { params: Promise<{ locale:
               {overview.settlements.map((s) => (
                 <li key={s.id} className="flex items-center gap-3 py-2">
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-sm">{sentence("paid", s.fromUserId, s.toUserId, s.amountMinor)}</span>
+                    <span className="text-sm">
+                      {sentence(s.kind === "debt" ? "lent" : "paid", s.fromUserId, s.toUserId, s.amountMinor)}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       {format.dateTime(dayToDate(s.settledOn), { dateStyle: "medium", timeZone: "UTC" })}
                       {s.note ? ` · ${s.note}` : ""}
                     </span>
                   </span>
                   {isOwner || s.createdBy === user.id ? (
-                    <DeleteSettlement id={s.id} label={t("deleteSettlement")} />
+                    <DeleteSettlement id={s.id} label={t(s.kind === "debt" ? "deleteDebt" : "deleteSettlement")} />
                   ) : null}
                 </li>
               ))}
