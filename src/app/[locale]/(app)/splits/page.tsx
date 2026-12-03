@@ -1,11 +1,13 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { memberOptions } from "@/features/households/members";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { RegisterDebt } from "@/features/splits/components/register-debt";
+import { AttachReceipt, MarkDebtPaid, ReceiptLink } from "@/features/splits/components/settlement-receipt";
 import { DeleteSettlement, SettleUp } from "@/features/splits/components/settle-up";
 import { splitOverview } from "@/features/splits/queries";
 import { redirect } from "@/i18n/navigation";
@@ -144,22 +146,56 @@ export default async function SplitsPage({ params }: { params: Promise<{ locale:
         <CardContent>
           {overview.settlements.length ? (
             <ul className="flex flex-col divide-y">
-              {overview.settlements.map((s) => (
-                <li key={s.id} className="flex items-center gap-3 py-2">
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-sm">
-                      {sentence(s.kind === "debt" ? "lent" : "paid", s.fromUserId, s.toUserId, s.amountMinor)}
+              {overview.settlements.map((s) => {
+                const canManage = canSettle && (isOwner || [s.fromUserId, s.toUserId, s.createdBy].includes(user.id));
+                const day = (d: string) => format.dateTime(dayToDate(d), { dateStyle: "medium", timeZone: "UTC" });
+                return (
+                  <li key={s.id} className="flex items-start gap-3 py-3" data-testid="settlement-row">
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-sm">
+                        {sentence(s.kind === "debt" ? "lent" : "paid", s.fromUserId, s.toUserId, s.amountMinor)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {day(s.settledOn)}
+                        {s.note ? ` · ${s.note}` : ""}
+                      </span>
+                      {s.kind === "debt" ? (
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+                          {s.paidOn ? (
+                            <Badge variant="income">
+                              <Check className="size-3.5" aria-hidden />
+                              {t("paidOn", { date: day(s.paidOn) })}
+                            </Badge>
+                          ) : canManage ? (
+                            <MarkDebtPaid
+                              householdId={current.id}
+                              debt={s}
+                              today={today}
+                              sentence={sentence("paid", s.fromUserId, s.toUserId, s.amountMinor)}
+                            />
+                          ) : (
+                            <Badge variant="outline">{t("unpaid")}</Badge>
+                          )}
+                          {s.paidOn && s.paidBy?.hasReceipt ? (
+                            <ReceiptLink settlementId={s.paidBy.settlementId} />
+                          ) : null}
+                        </span>
+                      ) : s.receipt ? (
+                        <span>
+                          <ReceiptLink settlementId={s.id} />
+                        </span>
+                      ) : canManage ? (
+                        <span>
+                          <AttachReceipt settlementId={s.id} />
+                        </span>
+                      ) : null}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {format.dateTime(dayToDate(s.settledOn), { dateStyle: "medium", timeZone: "UTC" })}
-                      {s.note ? ` · ${s.note}` : ""}
-                    </span>
-                  </span>
-                  {isOwner || s.createdBy === user.id ? (
-                    <DeleteSettlement id={s.id} label={t(s.kind === "debt" ? "deleteDebt" : "deleteSettlement")} />
-                  ) : null}
-                </li>
-              ))}
+                    {isOwner || s.createdBy === user.id ? (
+                      <DeleteSettlement id={s.id} label={t(s.kind === "debt" ? "deleteDebt" : "deleteSettlement")} />
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-sm text-muted-foreground">{t("noSettlements")}</p>

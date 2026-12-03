@@ -12,8 +12,9 @@ import { useRouter } from "@/i18n/navigation";
 import { celebrate } from "@/lib/celebrate";
 import { minorToInput, parseAmount } from "@/lib/money";
 import { deleteSettlement, recordSettlement } from "../actions";
+import { ReceiptPicker, uploadSettlementReceipt, useReceiptErrorMessage } from "./settlement-receipt";
 
-/** "Settle up" on one debt: defaults to the full amount, can be partial. */
+/** "Settle up" on one debt: defaults to the full amount, can be partial, proof optional. */
 export function SettleUp({
   householdId,
   fromUserId,
@@ -39,6 +40,8 @@ export function SettleUp({
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(minorToInput(amountMinor, currency, locale));
   const [saving, setSaving] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const receiptError = useReceiptErrorMessage();
   const parsed = parseAmount(amount, currency);
   const valid = parsed !== null && parsed > 0 && parsed <= amountMinor;
   const inputId = `settle-${fromUserId}-${toUserId}`;
@@ -59,8 +62,9 @@ export function SettleUp({
         if (!valid) return;
         setSaving(true);
         try {
+          const id = crypto.randomUUID();
           const result = await recordSettlement({
-            id: crypto.randomUUID(),
+            id,
             householdId,
             fromUserId,
             toUserId,
@@ -69,9 +73,12 @@ export function SettleUp({
           });
           if (!result.ok) toast.error(errorMessage(result.error));
           else {
-            toast.success(t("settled"), { description: t("settledCheer") });
+            const uploadError = file ? await uploadSettlementReceipt(id, file) : null;
+            if (uploadError) toast.error(t("receiptFailed", { reason: receiptError(uploadError) }));
+            else toast.success(t("settled"), { description: t("settledCheer") });
             celebrate();
             setOpen(false);
+            setFile(null);
             router.refresh();
           }
         } catch {
@@ -91,6 +98,9 @@ export function SettleUp({
           aria-invalid={!valid}
           onChange={(e) => setAmount(e.target.value)}
         />
+      </div>
+      <div className="w-full">
+        <ReceiptPicker file={file} onChange={setFile} />
       </div>
       <Button type="submit" size="sm" disabled={saving || !valid}>
         {saving ? <Loader2 className="animate-spin" aria-hidden /> : null}

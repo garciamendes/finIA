@@ -285,6 +285,37 @@ SELECT pg_temp.assert_fails(
   $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), 'gift', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 100, current_date)$$,
   'settlement kind is payment or debt'
 );
+INSERT INTO ids VALUES ('lunch', (SELECT id FROM public.settlements WHERE kind = 'debt' AND note = 'Lunch'));
+INSERT INTO ids VALUES ('lunch_paid', gen_random_uuid());
+INSERT INTO public.settlements (id, household_id, kind, from_user_id, to_user_id, amount_minor, settled_on, settles_id)
+VALUES (pg_temp.id('lunch_paid'), pg_temp.id('h1'), 'payment', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 1500, current_date, pg_temp.id('lunch'));
+SELECT pg_temp.assert((SELECT settles_id FROM public.settlements WHERE id = pg_temp.id('lunch_paid')) = pg_temp.id('lunch'), 'a payment can mark a debt as paid');
+SELECT pg_temp.assert_fails(
+  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on, settles_id) VALUES (pg_temp.id('h1'), 'payment', '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a1', 1500, current_date, pg_temp.id('lunch'))$$,
+  'a payment only pays a debt between the same two people, in its direction'
+);
+INSERT INTO public.settlement_receipts (settlement_id, household_id, storage_path, file_name, mime_type, size_bytes)
+VALUES (pg_temp.id('lunch_paid'), pg_temp.id('h1'), pg_temp.id('h1')::text || '/settlements/' || pg_temp.id('lunch_paid')::text || '/r.png', 'r.png', 'image/png', 10);
+SELECT pg_temp.assert((SELECT created_by FROM public.settlement_receipts WHERE settlement_id = pg_temp.id('lunch_paid')) = '00000000-0000-0000-0000-0000000000b2', 'a party attaches proof of payment');
+SELECT pg_temp.assert_fails(
+  $$INSERT INTO public.settlement_receipts (settlement_id, household_id, storage_path, file_name, mime_type, size_bytes) VALUES (pg_temp.id('lunch'), pg_temp.id('h1'), 'elsewhere/r.png', 'r.png', 'image/png', 10)$$,
+  'proof of payment lives under its settlement path'
+);
+SELECT pg_temp.logout();
+SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000c3');
+SELECT pg_temp.assert((SELECT count(*) FROM public.settlement_receipts WHERE settlement_id = pg_temp.id('lunch_paid')) = 1, 'members see proof of payment');
+SELECT pg_temp.assert_fails(
+  $$INSERT INTO public.settlement_receipts (settlement_id, household_id, storage_path, file_name, mime_type, size_bytes) VALUES (pg_temp.id('lunch'), pg_temp.id('h1'), pg_temp.id('h1')::text || '/settlements/' || pg_temp.id('lunch')::text || '/r.png', 'r.png', 'image/png', 10)$$,
+  'people outside a debt cannot attach proof to it'
+);
+DELETE FROM public.settlement_receipts WHERE settlement_id = pg_temp.id('lunch_paid');
+SELECT pg_temp.logout();
+SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000d4');
+SELECT pg_temp.assert((SELECT count(*) FROM public.settlement_receipts) = 0, 'outsiders see no proof of payment');
+SELECT pg_temp.logout();
+SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
+SELECT pg_temp.assert((SELECT count(*) FROM public.settlement_receipts WHERE settlement_id = pg_temp.id('lunch_paid')) = 1, 'others cannot delete proof of payment');
+DELETE FROM public.settlements WHERE id = pg_temp.id('lunch_paid');
 DELETE FROM public.settlements WHERE kind = 'debt' AND note = 'Lunch';
 SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
