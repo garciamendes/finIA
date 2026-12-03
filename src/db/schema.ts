@@ -649,6 +649,8 @@ export const settlements = pgTable(
     /** Direction of a "debt" row: from_user_id owes to_user_id. A "payment" row reduces that debt. */
     kind: text("kind", { enum: SETTLEMENT_KINDS }).notNull().default("payment"),
     amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    /** On a "payment": the registered debt it pays off ("mark as paid"). */
+    settlesId: uuid("settles_id").references((): AnyPgColumn => settlements.id, { onDelete: "set null" }),
     settledOn: date("settled_on", { mode: "string" }).notNull(),
     note: text("note"),
     createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
@@ -660,6 +662,32 @@ export const settlements = pgTable(
     check("settlements_distinct_members", sql`${t.fromUserId} <> ${t.toUserId}`),
     check("settlements_note_length", sql`${t.note} is null or char_length(${t.note}) <= 120`),
     check("settlements_kind", sql`${t.kind} in ('payment', 'debt')`),
+    check("settlements_settles_payment", sql`${t.settlesId} is null or ${t.kind} = 'payment'`),
+    index("settlements_settles_idx").on(t.settlesId),
+  ],
+).enableRLS();
+
+/** Proof of payment for a settlement (one file). Object path: <household>/settlements/<settlement>/<file>. */
+export const settlementReceipts = pgTable(
+  "settlement_receipts",
+  {
+    settlementId: uuid("settlement_id")
+      .primaryKey()
+      .references(() => settlements.id, { onDelete: "cascade" }),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    storagePath: text("storage_path").notNull(),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("settlement_receipts_storage_path_key").on(t.storagePath),
+    check("settlement_receipts_size", sql`${t.sizeBytes} > 0 and ${t.sizeBytes} <= 10485760`),
+    check("settlement_receipts_file_name_length", sql`char_length(${t.fileName}) between 1 and 200`),
   ],
 ).enableRLS();
 

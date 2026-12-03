@@ -138,5 +138,21 @@ test("split, settle up and private entries", async ({ page, browser }) => {
   await expect(page.getByText(/now owes you \$15\.00$/)).toBeVisible();
   await partner.page.goto("/en/splits");
   await expect(partner.page.getByText(/^You owe .* \$15\.00$/)).toBeAttached();
+
+  // The partner marks it as paid with a proof of payment; both see it.
+  await partner.page.waitForLoadState("networkidle");
+  await partner.page.getByRole("button", { name: "Mark as paid" }).click();
+  await expect(partner.page.getByText(/^You paid .* \$15\.00$/)).toBeVisible();
+  await partner.page.getByLabel("Proof of payment (optional)").setInputFiles("public/icons/icon-192.png");
+  await partner.page.getByRole("button", { name: "Confirm payment" }).click();
+  await expect(partner.page.getByText("Debt marked as paid")).toBeVisible();
+  await expect(partner.page.getByText(/^Paid on /)).toBeVisible();
+  await page.goto("/en/splits");
+  await expect(page.getByText("Everyone is settled up.")).toBeVisible();
+  const proof = page.getByRole("link", { name: "View proof" }).first();
+  await expect(proof).toBeVisible();
+  const response = await page.request.get((await proof.getAttribute("href"))!);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/png");
   await partner.context.close();
 });

@@ -792,7 +792,26 @@
     "nowOwes": "{from} now owes {to} {amount}",
     "youNowOwe": "You now owe {to} {amount}",
     "nowOwesYou": "{from} now owes you {amount}",
-    "deleteDebt": "Delete debt"
+    "deleteDebt": "Delete debt",
+    "markPaid": "Mark as paid",
+    "markPaidTitle": "Mark debt as paid",
+    "paidDate": "Payment date",
+    "confirmPaid": "Confirm payment",
+    "debtPaid": "Debt marked as paid",
+    "paidOn": "Paid on {date}",
+    "unpaid": "Open",
+    "receiptOptional": "Proof of payment (optional)",
+    "receiptAttach": "Attach proof",
+    "receiptRemove": "Remove file",
+    "receiptHelp": "Photo or PDF, up to 10 MB.",
+    "receiptView": "View proof",
+    "receiptAdded": "Proof attached",
+    "receiptFailed": "Payment recorded, but the proof was not sent: {reason}",
+    "receiptErrors": {
+      "tooLarge": "That file is larger than 10 MB.",
+      "type": "Use a photo (JPG, PNG, WebP, HEIC) or a PDF.",
+      "exists": "This payment already has proof."
+    }
   },
   "wallet": {
     "title": "Household wallet",

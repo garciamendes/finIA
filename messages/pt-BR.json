@@ -792,7 +792,26 @@
     "nowOwes": "{from} passou a dever {amount} a {to}",
     "youNowOwe": "Você passou a dever {amount} a {to}",
     "nowOwesYou": "{from} passou a te dever {amount}",
-    "deleteDebt": "Excluir dívida"
+    "deleteDebt": "Excluir dívida",
+    "markPaid": "Marcar como paga",
+    "markPaidTitle": "Marcar dívida como paga",
+    "paidDate": "Data do pagamento",
+    "confirmPaid": "Confirmar pagamento",
+    "debtPaid": "Dívida marcada como paga",
+    "paidOn": "Paga em {date}",
+    "unpaid": "Em aberto",
+    "receiptOptional": "Comprovante (opcional)",
+    "receiptAttach": "Anexar comprovante",
+    "receiptRemove": "Remover arquivo",
+    "receiptHelp": "Foto ou PDF, até 10 MB.",
+    "receiptView": "Ver comprovante",
+    "receiptAdded": "Comprovante anexado",
+    "receiptFailed": "Pagamento registrado, mas o comprovante não foi enviado: {reason}",
+    "receiptErrors": {
+      "tooLarge": "O arquivo passa de 10 MB.",
+      "type": "Use uma foto (JPG, PNG, WebP, HEIC) ou um PDF.",
+      "exists": "Este pagamento já tem comprovante."
+    }
   },
   "wallet": {
     "title": "Carteira da casa",

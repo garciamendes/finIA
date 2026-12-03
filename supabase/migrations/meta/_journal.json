@@ -113,6 +113,20 @@
       "when": 1796336981336,
       "tag": "20261203222941_debts",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796339570117,
+      "tag": "20261203231250_debt_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796339591107,
+      "tag": "20261203231311_debt_payments_rls",
+      "breakpoints": true
     }
   ]
 }
