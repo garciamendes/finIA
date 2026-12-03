@@ -140,6 +140,13 @@
     "scheduled": "Scheduled",
     "paid": "Paid",
     "inDays": "{count, plural, one {tomorrow} other {in # days}}",
+    "dueSoonTitle": "Due soon",
+    "dueSoonTotal": "{amount} in the next {days} days",
+    "dueSoonLateCount": "{count, plural, one {# bill overdue} other {# bills overdue}}",
+    "dueSoonLateFor": "{count, plural, one {1 day late} other {# days late}}",
+    "dueSoonIn": "{count, plural, one {Tomorrow} other {In # days}}",
+    "dueSoonClosesOn": "Open, closes {date}",
+    "dueSoonClosed": "Closed",
     "moreInsights": "See forecast, goals and insights"
   },
   "transactions": {
