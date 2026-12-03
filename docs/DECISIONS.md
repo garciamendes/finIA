@@ -213,3 +213,9 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 ## ADR-038 Default categories use the language of the screen
 
 **Decision.** `create_household` takes the UI locale (`p_locale`) and seeds categories and the first account in that language; without it, the profile's locale is used as before. A one-off migration renamed the English defaults (still unchanged) of households created by Portuguese-speaking users. Pull-to-refresh is only enabled in the installed app, where browsers have no gesture of their own.
+
+## ADR-039 Household wallet and who keeps up with the bills
+
+**Context.** The owner wants their wallet added up with the other members' wallets, and to see whether each member pays their part of the bills or falls behind.
+**Decision.** A `/wallet` page groups active account balances (from `account_balances`, so private entries count as amounts only) by owner: each member's personal accounts, plus the shared accounts. A monthly "bills" view counts household bills: non-private expenses paid from a shared account or split between members. Each bill is charged to `paid_by`; a split bill uses its shares, an unsplit one is shared equally by the owners and members (viewers only appear when a split names them). Settle-ups in the month count as payments. The pure functions are in `src/features/wallet/wallet.ts`; the page also lists pending settle-ups from the split ledger (ADR-024). Nothing new is stored and no SQL changed: everything is read under the existing RLS.
+**Consequences.** "Owes" in the monthly view is a comparison with an equal part, not a debt in the ledger: only split expenses create debts that can be settled. Private entries are left out so every member sees the same numbers.
