@@ -8,8 +8,7 @@ import type { HouseholdBill } from "./wallet";
  * Household bills of a period, as the caller may see them under RLS: expenses
  * paid from a shared account or split between members. Private entries are
  * left out on purpose (they are personal and only their author sees them, so
- * counting them would show each member a different picture). Only payments
- * count from settlements: a debt registered directly is a loan, not a bill.
+ * counting them would show each member a different picture).
  */
 export async function householdBills(
   claims: JwtClaims,
