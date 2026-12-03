@@ -4,6 +4,7 @@ import { PartyPopper } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { confettiColor } from "@/lib/celebrate";
 
 const PIECES = 28;
 
@@ -36,7 +37,7 @@ export function Celebration({ goalName, onClose }: { goalName: string; onClose: 
             className="confetti-piece absolute top-0 block h-3 w-2 rounded-sm"
             style={{
               left: `${(i * 37) % 100}%`,
-              background: `var(--palette-${["indigo", "amber", "green", "pink", "sky", "orange"][i % 6]})`,
+              background: confettiColor(i),
               animationDelay: `${(i % 7) * 120}ms`,
               animationDuration: `${1600 + (i % 5) * 250}ms`,
             }}

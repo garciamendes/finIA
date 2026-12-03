@@ -140,7 +140,19 @@
     "scheduled": "Agendada",
     "paid": "Paga",
     "inDays": "{count, plural, one {amanhã} other {em # dias}}",
-    "moreInsights": "Ver previsão, metas e análises"
+    "moreInsights": "Ver previsão, metas e análises",
+    "greetingMorning": "Bom dia, {name}",
+    "greetingAfternoon": "Boa tarde, {name}",
+    "greetingEvening": "Boa noite, {name}",
+    "greetingMorningNoName": "Bom dia",
+    "greetingAfternoonNoName": "Boa tarde",
+    "greetingEveningNoName": "Boa noite",
+    "mood": {
+      "fresh": "Folha em branco ✨",
+      "tight": "Mês apertado 😬",
+      "allPaid": "Tudo pago 🙌",
+      "onTrack": "No azul 😎"
+    }
   },
   "transactions": {
     "title": "Lançamentos",
@@ -344,7 +356,17 @@
     "splitEqually": "Dividir igualmente",
     "splitEquallyHint": "Entre os {count} membros. Ajuste as partes depois no lançamento.",
     "suggested": "Sugerida",
-    "receiptNotAttached": "Salvo, mas não foi possível anexar a foto do recibo. Anexe pelo lançamento."
+    "receiptNotAttached": "Salvo, mas não foi possível anexar a foto do recibo. Anexe pelo lançamento.",
+    "cheers": {
+      "bye": "Bye, money! 👋",
+      "noted": "Anotadinho ✍️",
+      "inControl": "Tudo sob controle 🧮",
+      "everyCent": "Cada centavo conta 🪙",
+      "cashIn": "Oba, entrou! 🤑",
+      "moreComing": "Que venha mais 🚀",
+      "niceOne": "Mandou bem! 🎉",
+      "moved": "Trocou de bolso 🔁"
+    }
   },
   "more": {
     "title": "Mais",
@@ -741,7 +763,8 @@
     "youOwe": "Você deve {amount} a {to}",
     "owesYou": "{from} te deve {amount}",
     "youPaid": "Você pagou {amount} a {to}",
-    "paidYou": "{from} te pagou {amount}"
+    "paidYou": "{from} te pagou {amount}",
+    "settledCheer": "Tudo certo entre vocês 🤝"
   },
   "invoices": {
     "title": "Faturas do cartão",

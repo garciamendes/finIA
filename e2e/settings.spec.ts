@@ -25,5 +25,6 @@ test("profile, language and theme are saved to the profile", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
 
   await page.goto("/pt-BR");
-  await expect(page.getByRole("heading", { name: "Olá, Bruno" })).toBeVisible();
+  // The greeting follows the time of day ("Bom dia", "Boa tarde", "Boa noite").
+  await expect(page.getByRole("heading", { name: /^(Bom dia|Boa tarde|Boa noite), Bruno/ })).toBeVisible();
 });

@@ -140,7 +140,19 @@
     "scheduled": "Scheduled",
     "paid": "Paid",
     "inDays": "{count, plural, one {tomorrow} other {in # days}}",
-    "moreInsights": "See forecast, goals and insights"
+    "moreInsights": "See forecast, goals and insights",
+    "greetingMorning": "Good morning, {name}",
+    "greetingAfternoon": "Good afternoon, {name}",
+    "greetingEvening": "Good evening, {name}",
+    "greetingMorningNoName": "Good morning",
+    "greetingAfternoonNoName": "Good afternoon",
+    "greetingEveningNoName": "Good evening",
+    "mood": {
+      "fresh": "Fresh start ✨",
+      "tight": "Tight month 😬",
+      "allPaid": "All paid 🙌",
+      "onTrack": "In the green 😎"
+    }
   },
   "transactions": {
     "title": "Transactions",
@@ -344,7 +356,17 @@
     "splitEqually": "Split equally",
     "splitEquallyHint": "Between the {count} members. Change shares later on the entry.",
     "suggested": "Suggested",
-    "receiptNotAttached": "Saved, but the receipt photo could not be attached. Add it from the entry."
+    "receiptNotAttached": "Saved, but the receipt photo could not be attached. Add it from the entry.",
+    "cheers": {
+      "bye": "Bye, money! 👋",
+      "noted": "Jotted down ✍️",
+      "inControl": "All under control 🧮",
+      "everyCent": "Every cent counts 🪙",
+      "cashIn": "Ka-ching! 🤑",
+      "moreComing": "Keep it coming 🚀",
+      "niceOne": "Nice one! 🎉",
+      "moved": "Switched pockets 🔁"
+    }
   },
   "more": {
     "title": "More",
@@ -741,7 +763,8 @@
     "youOwe": "You owe {to} {amount}",
     "owesYou": "{from} owes you {amount}",
     "youPaid": "You paid {to} {amount}",
-    "paidYou": "{from} paid you {amount}"
+    "paidYou": "{from} paid you {amount}",
+    "settledCheer": "Square and fair 🤝"
   },
   "invoices": {
     "title": "Card bills",

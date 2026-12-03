@@ -1,14 +1,24 @@
 import { ChevronRight } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { CountUpMoney } from "@/components/ui/count-up";
 import { Link } from "@/i18n/navigation";
 import { dayToDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { monthMood } from "../delight";
 import { summaryBar, type MonthSummary } from "../month-summary";
 
 /** Striped fill for money that is committed but not paid yet. */
 const TO_PAY_FILL =
   "repeating-linear-gradient(135deg, var(--palette-violet) 0 5px, color-mix(in oklab, var(--palette-violet) 55%, transparent) 5px 10px)";
+
+/** Chip colors per month mood (tinted backgrounds keep the text readable in both themes). */
+const MOOD_STYLE = {
+  fresh: "bg-primary/10 text-primary",
+  tight: "bg-expense/10 text-expense",
+  allPaid: "bg-income/10 text-income",
+  onTrack: "bg-income/10 text-income",
+} as const;
 
 /** Home hero: balance, end-of-month forecast and where this month's money goes. */
 export async function MonthSummaryCard({
@@ -32,26 +42,38 @@ export async function MonthSummaryCard({
   const month = format.dateTime(dayToDate(today), { month: "long", timeZone: "UTC" });
   const bar = summaryBar(summary);
   const short = summary.leftMinor < 0;
+  const mood = monthMood(summary);
 
   return (
     <section
       aria-labelledby="month-summary-heading"
-      className="flex flex-col gap-4 rounded-card border bg-surface p-5 shadow-xs"
+      className="relative flex flex-col gap-4 rounded-card border bg-surface p-5 shadow-xs"
       data-testid="month-summary"
     >
+      <span
+        className={cn(
+          "wiggle-in pointer-events-none absolute top-4 right-4 rounded-pill px-2.5 py-1 text-xs font-semibold",
+          MOOD_STYLE[mood],
+        )}
+        data-testid="month-mood"
+        data-mood={mood}
+      >
+        {t(`mood.${mood}`)}
+      </span>
       <Link href="/accounts" className="-m-2 flex flex-col gap-1 rounded-md p-2 hover:bg-surface-muted">
         <h2 id="month-summary-heading" className="text-sm text-muted-foreground first-letter:uppercase">
           {t("balanceNow", { month })}
         </h2>
-        <span
+        <CountUpMoney
+          minor={balanceMinor}
+          currency={currency}
+          locale={locale}
           className={cn(
             "text-[34px] leading-tight font-bold tracking-tight tabular-nums",
             balanceMinor < 0 && "text-expense",
           )}
           data-testid="total-balance"
-        >
-          {fmt(balanceMinor)}
-        </span>
+        />
       </Link>
       {forecastMinor !== null ? (
         <Link

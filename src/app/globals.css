@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "../styles/theme.css";
+@import "../styles/delight.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -97,21 +98,4 @@
 @utility transition-base {
   transition-duration: var(--motion-base);
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
-
-/* Goal celebration (hidden entirely under prefers-reduced-motion). */
-@keyframes confetti-fall {
-  from {
-    transform: translateY(-10vh) rotate(0deg);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(100vh) rotate(540deg);
-    opacity: 0.6;
-  }
-}
-.confetti-piece {
-  animation-name: confetti-fall;
-  animation-timing-function: cubic-bezier(0.3, 0.6, 0.6, 1);
-  animation-fill-mode: forwards;
 }

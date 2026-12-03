@@ -213,3 +213,9 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 ## ADR-038 Default categories use the language of the screen
 
 **Decision.** `create_household` takes the UI locale (`p_locale`) and seeds categories and the first account in that language; without it, the profile's locale is used as before. A one-off migration renamed the English defaults (still unchanged) of households created by Portuguese-speaking users. Pull-to-refresh is only enabled in the installed app, where browsers have no gesture of their own.
+
+## ADR-039 Launch splash and small celebrations
+
+**Context.** The owner wants a splash screen and an app that feels more fun, without getting in the way of a finance tool.
+**Decision.** A launch splash (`SplashScreen`, styles in `src/styles/delight.css`) plays once per browser session: the wallet logo draws itself, a coin drops in, the name and tagline rise, then it fades out on its own after about 1.5 seconds. It is pure CSS, so it never waits on JavaScript or data; a tap skips it. An inline script (`SPLASH_GATE`) hides it before the first paint when it already played in the session, and in automated browsers (`navigator.webdriver`) so e2e runs are unaffected. Smaller touches: the home greeting follows the time of day in the household time zone, a "month mood" chip on the month card is derived from the same numbers the card shows (`monthMood`), quick-entry toasts carry a short random cheer, income and settling up throw confetti (`celebrate()`), the balance ticks to its new value, buttons and the active tab give a small press/pop. Cheers and moods never contain numbers.
+**Consequences.** Everything decorative turns off or becomes a plain fade under `prefers-reduced-motion`, is hidden from assistive technology, and ignores pointer events (the splash is the only overlay, and it hides itself even if JavaScript never loads).
