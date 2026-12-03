@@ -5,6 +5,7 @@ import { memberBalances, simplifyDebts, type Debt, type SplitExpense } from "./s
 
 export type SettlementItem = {
   id: string;
+  kind: "payment" | "debt";
   fromUserId: string;
   toUserId: string;
   amountMinor: number;
@@ -21,7 +22,7 @@ export type SplitOverview = {
   settlements: SettlementItem[];
 };
 
-/** Who owes whom, from split expenses (not deleted) and recorded settlements. */
+/** Who owes whom, from split expenses (not deleted), registered debts and payments. */
 export async function splitOverview(claims: JwtClaims, householdId: string): Promise<SplitOverview> {
   return withRls(claims, async (tx) => {
     const [expenseRows, settlementRows] = await Promise.all([
@@ -37,6 +38,7 @@ export async function splitOverview(claims: JwtClaims, householdId: string): Pro
         where t.household_id = ${householdId} and t.deleted_at is null and t.split_mode is not null`),
       tx.execute<{
         id: string;
+        kind: "payment" | "debt";
         from_user_id: string;
         to_user_id: string;
         amount_minor: string;
@@ -44,7 +46,7 @@ export async function splitOverview(claims: JwtClaims, householdId: string): Pro
         note: string | null;
         created_by: string | null;
       }>(sql`
-        select id, from_user_id, to_user_id, amount_minor, settled_on::text as settled_on, note, created_by
+        select id, kind, from_user_id, to_user_id, amount_minor, settled_on::text as settled_on, note, created_by
         from public.settlements where household_id = ${householdId}
         order by settled_on desc, created_at desc limit 50`),
     ]);
@@ -57,6 +59,7 @@ export async function splitOverview(claims: JwtClaims, householdId: string): Pro
     }
     const settlements = settlementRows.map((r) => ({
       id: r.id,
+      kind: r.kind,
       fromUserId: r.from_user_id,
       toUserId: r.to_user_id,
       amountMinor: Number(r.amount_minor),
@@ -66,12 +69,13 @@ export async function splitOverview(claims: JwtClaims, householdId: string): Pro
     }));
     // Balances use every settlement, not just the 50 listed.
     const [allSettlements] = await Promise.all([
-      tx.execute<{ from_user_id: string; to_user_id: string; amount_minor: string }>(sql`
-        select from_user_id, to_user_id, amount_minor from public.settlements where household_id = ${householdId}`),
+      tx.execute<{ kind: "payment" | "debt"; from_user_id: string; to_user_id: string; amount_minor: string }>(sql`
+        select kind, from_user_id, to_user_id, amount_minor from public.settlements where household_id = ${householdId}`),
     ]);
     const balances = memberBalances(
       [...expenses.values()],
       allSettlements.map((s) => ({
+        kind: s.kind,
         fromUserId: s.from_user_id,
         toUserId: s.to_user_id,
         amountMinor: Number(s.amount_minor),

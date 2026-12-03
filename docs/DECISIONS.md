@@ -213,3 +213,9 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 ## ADR-038 Default categories use the language of the screen
 
 **Decision.** `create_household` takes the UI locale (`p_locale`) and seeds categories and the first account in that language; without it, the profile's locale is used as before. A one-off migration renamed the English defaults (still unchanged) of households created by Portuguese-speaking users. Pull-to-refresh is only enabled in the installed app, where browsers have no gesture of their own.
+
+## ADR-039 Debts can be registered directly
+
+**Context.** The only way to say "Ana owes me 50" was to create an expense, open it, pick who paid and set a split, and a loan is not an expense at all.
+**Decision.** `settlements` gets a `kind` column: `payment` (the default, settle up as before) or `debt` (`from_user_id` owes `to_user_id`). A debt row moves the balance the opposite way from a payment, so `memberBalances` and "Settle up" work unchanged on top of it. The Debts page (formerly "Splits") has a one-screen "Register a debt" form: who owes whom (relative to the person registering), amount, optional note, date defaults to today. The same RLS policies apply: a member registers debts they are part of, owners any.
+**Consequences.** Debts registered this way never touch accounts, budgets or reports, which is right for loans and IOUs. A debt that is really a shared purchase should still be an expense with a split.
