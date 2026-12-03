@@ -18,7 +18,7 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
         active ? "text-primary" : "text-muted-foreground",
       )}
     >
-      <Icon className="size-6" aria-hidden />
+      <Icon className={cn("size-6", active && "tab-pop")} aria-hidden />
       {t(item.labelKey)}
     </Link>
   );

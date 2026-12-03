@@ -15,7 +15,9 @@ import { EntryAssist, type AssistResult } from "@/features/ai/components/entry-a
 import { ProposalCard, proposalValues } from "@/features/ai/components/proposal-card";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { categoryIcon } from "@/features/categories/icons";
+import { pickCheer } from "@/features/home/delight";
 import { useRouter } from "@/i18n/navigation";
+import { celebrate } from "@/lib/celebrate";
 import { dayToDate, monthEnd, todayIn } from "@/lib/dates";
 import { formatMoney, keypadToMinor, pressKeypad } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -200,6 +202,7 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         ? t("savedInstallments", { count: effectiveInstallments, amount: amountLabel })
         : t("saved", { amount: amountLabel });
     const toastId = toast.success(savedLabel, {
+      description: t(`cheers.${pickCheer(form.type)}`),
       action: {
         label: t("undo"),
         onClick: async () => {
@@ -220,6 +223,8 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         toast.error(errorMessage(result.error, result.retryAfterSeconds));
         return;
       }
+      // Money coming in deserves a little party.
+      if (form.type === "income") celebrate({ pieces: 28 });
       showBudgetAlert(result.data.budgetAlert);
       if (form.attachment && result.data.kind === "single") await attachReceipt(entry.id, form.attachment);
       router.refresh();

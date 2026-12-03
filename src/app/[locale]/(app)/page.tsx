@@ -6,6 +6,7 @@ import { listAccounts } from "@/features/accounts/queries";
 import { DueSoon } from "@/features/home/components/due-soon";
 import { MonthBills } from "@/features/home/components/month-bills";
 import { MonthSummaryCard } from "@/features/home/components/month-summary-card";
+import { dayPart, type DayPart } from "@/features/home/delight";
 import { pickDueSoon } from "@/features/home/due-soon";
 import { monthSummary } from "@/features/home/month-summary";
 import { getCurrentHousehold } from "@/features/households/queries";
@@ -20,6 +21,13 @@ import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { initLocale } from "@/i18n/server";
 import { addDays, monthEnd, monthStart, todayIn } from "@/lib/dates";
+
+const GREETING = {
+  morning: "greetingMorning",
+  afternoon: "greetingAfternoon",
+  evening: "greetingEvening",
+} as const satisfies Record<DayPart, string>;
+const GREETING_EMOJI: Record<DayPart, string> = { morning: "☀️", afternoon: "👋", evening: "🌙" };
 
 /** Days ahead the home page looks for bills (this month, plus a peek at the next). */
 const UPCOMING_HOME_DAYS = 31;
@@ -53,6 +61,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   }
 
   const today = todayIn(current.timezone);
+  const part = dayPart(current.timezone);
   const lastDay = monthEnd(today);
   const [accounts, recent, scheduled, dueBills, insights, paid] = await Promise.all([
     listAccounts(user.claims, current.id),
@@ -92,7 +101,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <>
       <header className="flex flex-col">
         <span className="text-sm text-muted-foreground">{current.name}</span>
-        <h1 className="text-2xl font-bold tracking-tight">{name ? t("greeting", { name }) : t("greetingNoName")}</h1>
+        <h1 className="text-[clamp(26px,8vw,40px)] leading-tight font-bold tracking-tight">
+          {name ? t(GREETING[part], { name }) : t(`${GREETING[part]}NoName`)}{" "}
+          <span className="wave" aria-hidden>
+            {GREETING_EMOJI[part]}
+          </span>
+        </h1>
       </header>
       <MonthSummaryCard
         summary={summary}

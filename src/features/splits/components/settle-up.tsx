@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { useRouter } from "@/i18n/navigation";
+import { celebrate } from "@/lib/celebrate";
 import { minorToInput, parseAmount } from "@/lib/money";
 import { deleteSettlement, recordSettlement } from "../actions";
 
@@ -68,7 +69,8 @@ export function SettleUp({
           });
           if (!result.ok) toast.error(errorMessage(result.error));
           else {
-            toast.success(t("settled"));
+            toast.success(t("settled"), { description: t("settledCheer") });
+            celebrate();
             setOpen(false);
             router.refresh();
           }
