@@ -1,5 +1,6 @@
 import {
   Activity,
+  Coins,
   Gauge,
   HandCoins,
   Home,
@@ -24,6 +25,7 @@ export type NavItem = {
     | "/settings"
     | "/household"
     | "/accounts"
+    | "/wallet"
     | "/categories"
     | "/recurring"
     | "/budgets"
@@ -38,6 +40,7 @@ export type NavItem = {
     | "settings"
     | "household"
     | "accounts"
+    | "wallet"
     | "categories"
     | "recurring"
     | "budgets"
@@ -58,6 +61,7 @@ export const SIDEBAR_EXTRA: NavItem[] = [
   { href: "/insights", labelKey: "insights", icon: Activity },
   { href: "/assistant", labelKey: "assistant", icon: Sparkles },
   { href: "/accounts", labelKey: "accounts", icon: Wallet },
+  { href: "/wallet", labelKey: "wallet", icon: Coins },
   { href: "/budgets", labelKey: "budgets", icon: Gauge },
   { href: "/recurring", labelKey: "recurring", icon: Repeat },
   { href: "/splits", labelKey: "splits", icon: HandCoins },

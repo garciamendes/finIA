@@ -23,7 +23,8 @@
     "assistant": "Assistant",
     "pullToRefresh": "Pull to refresh",
     "releaseToRefresh": "Release to refresh",
-    "refreshing": "Refreshing…"
+    "refreshing": "Refreshing…",
+    "wallet": "Household wallet"
   },
   "common": {
     "loading": "Loading…",
@@ -390,7 +391,8 @@
     "splits": "Debts, splits and settle up",
     "insights": "Insights and health score",
     "import": "Import bank statement",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "wallet": "Household wallet"
   },
   "settings": {
     "title": "Settings",
@@ -642,6 +644,7 @@
     "newTitle": "New account",
     "editTitle": "Edit account",
     "total": "Total balance {amount}",
+    "householdWallet": "See the household wallet",
     "emptyTitle": "No accounts yet",
     "emptyDescription": "Add your checking account, savings, cash or credit card.",
     "archivedCount": "{count, plural, one {# archived account} other {# archived accounts}}",
@@ -790,6 +793,36 @@
     "youNowOwe": "You now owe {to} {amount}",
     "nowOwesYou": "{from} now owes you {amount}",
     "deleteDebt": "Delete debt"
+  },
+  "wallet": {
+    "title": "Household wallet",
+    "description": "Everyone's money added up, and who is keeping up with the bills.",
+    "totalAlone": "Your wallet",
+    "totalTogether": "Together ({count} people)",
+    "you": "You",
+    "formerMember": "Former member",
+    "shared": "Shared",
+    "personalAccounts": "{count, plural, =0 {No personal accounts} one {# personal account} other {# personal accounts}}",
+    "sharedAccounts": "{count, plural, one {# shared account} other {# shared accounts}}",
+    "invite": "Invite someone to add up wallets",
+    "monthNav": "Change month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "billsTitle": "Bills in {month}",
+    "billsTotal": "{amount} in household bills",
+    "noBills": "No household bills this month yet.",
+    "paidOf": "Paid {paid} of {share}",
+    "statusEven": "Paid their part",
+    "statusAhead": "{amount} over",
+    "statusBehind": "Owes {amount}",
+    "meterLabel": "How much of their part {name} paid",
+    "billsHelp": "Counts expenses from shared accounts and split expenses, by who paid them. Without a split, each member who shares the bills takes an equal part. Settle-ups this month count as payments.",
+    "debtsTitle": "Pending settle-ups",
+    "youOwe": "You owe {to}",
+    "owesYou": "{from} owes you",
+    "owes": "{from} owes {to}",
+    "settleUp": "Settle up",
+    "noDebts": "Nobody owes anybody. Nice!"
   },
   "invoices": {
     "title": "Card bills",

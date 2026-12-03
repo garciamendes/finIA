@@ -23,7 +23,8 @@
     "assistant": "Assistente",
     "pullToRefresh": "Puxe para atualizar",
     "releaseToRefresh": "Solte para atualizar",
-    "refreshing": "Atualizando…"
+    "refreshing": "Atualizando…",
+    "wallet": "Carteira da casa"
   },
   "common": {
     "loading": "Carregando…",
@@ -390,7 +391,8 @@
     "splits": "Dívidas, divisão e acertos",
     "insights": "Análise e saúde financeira",
     "import": "Importar extrato",
-    "assistant": "Assistente"
+    "assistant": "Assistente",
+    "wallet": "Carteira da casa"
   },
   "settings": {
     "title": "Configurações",
@@ -642,6 +644,7 @@
     "newTitle": "Nova conta",
     "editTitle": "Editar conta",
     "total": "Saldo total {amount}",
+    "householdWallet": "Ver a carteira da casa",
     "emptyTitle": "Nenhuma conta ainda",
     "emptyDescription": "Adicione conta corrente, poupança, dinheiro ou cartão de crédito.",
     "archivedCount": "{count, plural, one {# conta arquivada} other {# contas arquivadas}}",
@@ -790,6 +793,36 @@
     "youNowOwe": "Você passou a dever {amount} a {to}",
     "nowOwesYou": "{from} passou a te dever {amount}",
     "deleteDebt": "Excluir dívida"
+  },
+  "wallet": {
+    "title": "Carteira da casa",
+    "description": "O dinheiro de todos somado, e quem está em dia com as contas.",
+    "totalAlone": "Sua carteira",
+    "totalTogether": "Somando todos ({count} pessoas)",
+    "you": "Você",
+    "formerMember": "Ex-membro",
+    "shared": "Da casa",
+    "personalAccounts": "{count, plural, =0 {Nenhuma conta pessoal} one {# conta pessoal} other {# contas pessoais}}",
+    "sharedAccounts": "{count, plural, one {# conta compartilhada} other {# contas compartilhadas}}",
+    "invite": "Convide alguém para somar carteiras",
+    "monthNav": "Trocar o mês",
+    "previous": "Mês anterior",
+    "next": "Próximo mês",
+    "billsTitle": "Contas de {month}",
+    "billsTotal": "{amount} em contas da casa",
+    "noBills": "Nenhuma conta da casa neste mês ainda.",
+    "paidOf": "Pagou {paid} de {share}",
+    "statusEven": "Em dia",
+    "statusAhead": "Pagou {amount} a mais",
+    "statusBehind": "Devendo {amount}",
+    "meterLabel": "Quanto da sua parte {name} pagou",
+    "billsHelp": "Contam as despesas de contas compartilhadas e as despesas divididas, por quem pagou. Sem divisão, cada membro que participa das contas fica com uma parte igual. Acertos feitos no mês contam como pagamento.",
+    "debtsTitle": "Acertos pendentes",
+    "youOwe": "Você deve para {to}",
+    "owesYou": "{from} deve para você",
+    "owes": "{from} deve para {to}",
+    "settleUp": "Acertar contas",
+    "noDebts": "Ninguém deve nada a ninguém. Boa!"
   },
   "invoices": {
     "title": "Faturas do cartão",

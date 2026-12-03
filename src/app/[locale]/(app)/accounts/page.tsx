@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, Wallet } from "lucide-react";
+import { ChevronRight, Coins, Plus, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -50,6 +50,16 @@ export default async function AccountsPage({ params }: { params: Promise<{ local
           ) : null
         }
       />
+      {active.length ? (
+        <Link
+          href="/wallet"
+          className="flex min-h-11 items-center gap-2 self-start text-sm font-medium text-primary"
+          data-testid="wallet-link"
+        >
+          <Coins className="size-4" aria-hidden />
+          {t("householdWallet")}
+        </Link>
+      ) : null}
       {accounts.length === 0 ? (
         <EmptyState icon={Wallet} title={t("emptyTitle")} description={t("emptyDescription")} />
       ) : (
