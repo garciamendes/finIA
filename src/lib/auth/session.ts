@@ -13,7 +13,7 @@ export type SessionState =
 
 /**
  * The verified session, including whether it still owes the two-step
- * verification code (ADR-045). Cached per request.
+ * verification code (ADR-046). Cached per request.
  */
 export const getSessionState = cache(async (): Promise<SessionState> => {
   const supabase = await createSupabaseServerClient();

@@ -1,4 +1,4 @@
--- Two-step verification at the database level (ADR-045): a session that still
+-- Two-step verification at the database level (ADR-046): a session that still
 -- owes the authenticator code sees no rows; AAL2 and passkey sessions do.
 
 INSERT INTO auth.users (id, email) VALUES

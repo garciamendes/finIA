@@ -5,7 +5,7 @@
 // crashed at import time: Serwist loads `next/dist/server/config.js`, which is not
 // traced into the serverless bundle (ERR_MODULE_NOT_FOUND). Building the files here,
 // where the whole `node_modules` is present, and shipping them as static assets
-// removes the function entirely. See docs/DECISIONS.md ADR-046.
+// removes the function entirely. See docs/DECISIONS.md ADR-047.
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";

@@ -5,7 +5,7 @@ import { mfaRecoveryCodes } from "@/db/schema";
 import { generateRecoveryCodes, hashRecoveryCode, isRecoveryCodeShape } from "./recovery-codes";
 
 /**
- * Two-step verification (TOTP) rules, ADR-045.
+ * Two-step verification (TOTP) rules, ADR-046.
  *
  * A session needs the second step when the user has a verified authenticator app
  * and the session is still at AAL1, unless it was opened with a passkey: Face ID /

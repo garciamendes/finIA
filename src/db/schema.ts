@@ -79,7 +79,7 @@ export const rateLimits = pgTable(
  * One-time recovery codes for two-step verification (TOTP), stored as SHA-256
  * hashes. Server-only like `rate_limits`: anon/authenticated have no grants.
  * A used code turns two-step verification off so the user can set it up again
- * (ADR-045).
+ * (ADR-046).
  */
 export const mfaRecoveryCodes = pgTable(
   "mfa_recovery_codes",

@@ -1,4 +1,4 @@
--- Phase 8 hardening (ADR-045).
+-- Phase 8 hardening (ADR-046).
 
 -- Recovery codes are server-only: the app reads and writes them through the
 -- privileged connection, never as anon/authenticated.
@@ -15,7 +15,7 @@ BEGIN
 END
 $$;
 
--- Two-step verification in the database too (ADR-045). The app enforces it in
+-- Two-step verification in the database too (ADR-046). The app enforces it in
 -- getCurrentUser(), but a session that still owes the authenticator code holds a
 -- valid AAL1 access token, which the Data API and Storage API would accept. This
 -- restrictive policy makes every row invisible to such a token. Rule (mirrors

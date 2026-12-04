@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronRight, ShieldCheck } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { CountUpMoney } from "@/components/ui/count-up";
 import { Link } from "@/i18n/navigation";
@@ -6,7 +6,7 @@ import { dayToDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { monthMood } from "../delight";
-import { summaryBar, type MonthSummary } from "../month-summary";
+import { summaryBar, type CashRunway, type MonthSummary } from "../month-summary";
 
 /** Striped fill for money that is committed but not paid yet. */
 const TO_PAY_FILL =
@@ -25,6 +25,7 @@ export async function MonthSummaryCard({
   summary,
   balanceMinor,
   forecastMinor,
+  runway,
   today,
   currency,
   locale,
@@ -32,6 +33,8 @@ export async function MonthSummaryCard({
   summary: MonthSummary;
   balanceMinor: number;
   forecastMinor: number | null;
+  /** Lowest cash point before the next income; null hides the line. */
+  runway: CashRunway | null;
   today: string;
   currency: string;
   locale: string;
@@ -39,6 +42,7 @@ export async function MonthSummaryCard({
   const t = await getTranslations("home");
   const format = await getFormatter();
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
+  const day = (d: string) => format.dateTime(dayToDate(d), { day: "numeric", month: "short", timeZone: "UTC" });
   const month = format.dateTime(dayToDate(today), { month: "long", timeZone: "UTC" });
   const bar = summaryBar(summary);
   const short = summary.leftMinor < 0;
@@ -153,6 +157,39 @@ export async function MonthSummaryCard({
       <p className="-mt-2 text-xs text-muted-foreground">
         {summary.toReceiveMinor > 0 ? t("leftNoteWithIncome", { amount: fmt(summary.toReceiveMinor) }) : t("leftNote")}
       </p>
+      {runway ? (
+        runway.lowMinor < 0 ? (
+          <div
+            className="flex items-start gap-3 rounded-card bg-expense/10 p-3 text-sm"
+            role="status"
+            data-testid="cash-runway"
+            data-state="short"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-expense" aria-hidden />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium text-expense">
+                {t("runway.short", { date: day(runway.lowOn), amount: fmt(-runway.lowMinor) })}
+              </span>
+              <span className="text-muted-foreground">
+                {runway.incomeOn ? t("runway.shortIncome", { date: day(runway.incomeOn) }) : t("runway.shortMonth")}
+              </span>
+            </span>
+          </div>
+        ) : (
+          <p
+            className="-mt-1 flex items-start gap-2 text-xs text-muted-foreground"
+            data-testid="cash-runway"
+            data-state="ok"
+          >
+            <ShieldCheck className="size-4 shrink-0 text-income" aria-hidden />
+            <span>
+              {runway.incomeOn
+                ? t("runway.okIncome", { date: day(runway.incomeOn), amount: fmt(runway.lowMinor) })
+                : t("runway.okMonth", { amount: fmt(runway.lowMinor) })}
+            </span>
+          </p>
+        )
+      ) : null}
     </section>
   );
 }

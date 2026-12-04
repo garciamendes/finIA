@@ -118,3 +118,39 @@ test("quick entry can repeat on the last day of every month", async ({ page }) =
   await page.getByRole("link", { name: /Rent/ }).last().click();
   await expect(page.getByTestId("rule-repeat-summary")).toHaveText("Every month on the last day");
 });
+
+test("home warns before cash runs out and pays a bill in one tap", async ({ page }) => {
+  await setUp(page, "runway");
+  const entry = async (kind: "Income" | null, cents: string, description: string, days: number, category: string) => {
+    await openQuickEntry(page);
+    if (kind) await page.getByTestId("quick-entry").getByText(kind, { exact: true }).click();
+    await typeAmount(page, cents);
+    await page.getByRole("button", { name: "More details" }).click();
+    await page.getByLabel("Description").fill(description);
+    if (days) await page.getByTestId("quick-entry").getByLabel("Date").fill(daysFromNow(days));
+    await chooseCategory(page, category);
+    await expect(page.getByText(/Saved/).first()).toBeVisible();
+  };
+  await entry("Income", "100000", "Paycheck", 0, "Salary");
+  await entry(null, "69000", "Condo fee", 2, "Housing");
+  await entry(null, "50000", "Internet", 4, "Housing");
+  await entry("Income", "200000", "Freelance", 6, "Salary");
+
+  // $1,000 now, $1,190 due before the next income: $190 short on the Internet's due day.
+  const runway = page.getByTestId("cash-runway");
+  await expect(async () => {
+    await page.goto("/en");
+    await expect(runway).toHaveAttribute("data-state", "short", { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(runway).toContainText("$190.00 short");
+  await expect(runway).toContainText("before the income on");
+
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Mark Condo fee as paid" }).click();
+  await expect(page.getByText("Take $690.00 out of the wallet?")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm payment" }).click();
+  await expect(page.getByText("Marked as paid")).toBeVisible();
+  await expect(page.getByTestId("total-balance")).toHaveText("$310.00");
+  await expect(page.getByTestId("posted-bill").filter({ hasText: "Condo fee" })).toHaveAttribute("data-paid", "true");
+  await expect(page.getByRole("button", { name: "Mark Condo fee as paid" })).toHaveCount(0);
+});

@@ -59,7 +59,7 @@ Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the s
 ## Two-step verification (TOTP)
 
 - TOTP is on by default in Supabase Auth (Authentication → Multi-Factor → Authenticator app: enabled). Nothing to pay or switch on.
-- Recovery codes are ours (`mfa_recovery_codes`, ADR-045). Someone who lost the phone **and** the codes: delete their factors in the SQL editor, `delete from auth.mfa_factors where user_id = '<id>';` then `delete from public.mfa_recovery_codes where user_id = '<id>';`.
+- Recovery codes are ours (`mfa_recovery_codes`, ADR-046). Someone who lost the phone **and** the codes: delete their factors in the SQL editor, `delete from auth.mfa_factors where user_id = '<id>';` then `delete from public.mfa_recovery_codes where user_id = '<id>';`.
 - **Turn off the Data API** (Project Settings → Data API → disable, or remove `public` from the exposed schemas). The app never calls it (ADR-004), and without it a stolen or half-finished (AAL1) session token cannot call the RPC functions directly. Storage stays on; its rows carry the `require_mfa` policy.
 
 ## Security checklist (Phase 8 review)
