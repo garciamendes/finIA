@@ -1,4 +1,5 @@
-import { readFileSync, existsSync } from "node:fs";
+import { createHmac } from "node:crypto";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Browser, type CDPSession, type Page } from "@playwright/test";
 
@@ -137,4 +138,28 @@ export async function joinAsMember(browser: Browser, owner: Page) {
   await page.getByRole("button", { name: "Accept invite" }).click();
   await expect(page).toHaveURL(/\/en\/household$/);
   return { context, page, email };
+}
+
+/** RFC 6238 code (SHA-1, 6 digits, 30 s) for a base32 authenticator secret. */
+export function totpCode(secret: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secret.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  }
+  const bytes = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));
+  const hmac = createHmac("sha1", bytes).update(counter).digest();
+  const offset = hmac[hmac.length - 1]! & 0xf;
+  const value = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return value.toString().padStart(6, "0");
+}
+
+/** Signing the same user in twice: forget the old code so the helper waits for the new one. */
+export async function relogin(page: Page, email: string) {
+  const dir = process.env.E2E_MAIL_DIR;
+  if (dir) rmSync(join(dir, `${email.toLowerCase().replace(/[^a-z0-9@.]/g, "_")}.eml`), { force: true });
+  else await page.waitForTimeout(1_100); // Mailpit: make sure the new message sorts first
+  await loginWithEmailCode(page, email);
 }

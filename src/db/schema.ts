@@ -75,6 +75,26 @@ export const rateLimits = pgTable(
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
 ).enableRLS();
 
+/**
+ * One-time recovery codes for two-step verification (TOTP), stored as SHA-256
+ * hashes. Server-only like `rate_limits`: anon/authenticated have no grants.
+ * A used code turns two-step verification off so the user can set it up again
+ * (ADR-045).
+ */
+export const mfaRecoveryCodes = pgTable(
+  "mfa_recovery_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("mfa_recovery_codes_user_hash_key").on(t.userId, t.codeHash)],
+).enableRLS();
+
 export const ROLES = ["owner", "member", "viewer"] as const;
 
 export const households = pgTable(

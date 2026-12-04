@@ -184,6 +184,11 @@ export function LoginForm({ next }: { next: string | null }) {
         setCode("");
         return;
       }
+      if (result.data.secondStep) {
+        const destination = next ?? "/";
+        router.replace(`/login/verify?next=${encodeURIComponent(destination)}`);
+        return;
+      }
       const s = support ?? (await passkeySupport());
       goAfterLogin(result.data.suggestPasskey && s.platform);
     });
@@ -266,19 +271,22 @@ export function LoginForm({ next }: { next: string | null }) {
     );
   }
 
-  const passkeyButton = support?.webauthn ? (
-    <Button
-      type="button"
-      size="lg"
-      variant={preferPasskey ? "default" : "outline"}
-      onClick={onPasskeyClick}
-      disabled={passkeyPending || pending}
-      data-testid="passkey-login"
-    >
-      {passkeyPending ? <Loader2 className="animate-spin" aria-hidden /> : <Fingerprint aria-hidden />}
-      {passkeyPending ? t("passkeyWorking") : t("passkeyButton")}
-    </Button>
-  ) : null;
+  // Rendered from the first (server) paint and only removed once we know the
+  // browser has no WebAuthn, so the layout does not jump after hydration.
+  const passkeyButton =
+    support === null || support.webauthn ? (
+      <Button
+        type="button"
+        size="lg"
+        variant={preferPasskey ? "default" : "outline"}
+        onClick={onPasskeyClick}
+        disabled={passkeyPending || pending}
+        data-testid="passkey-login"
+      >
+        {passkeyPending ? <Loader2 className="animate-spin" aria-hidden /> : <Fingerprint aria-hidden />}
+        {passkeyPending ? t("passkeyWorking") : t("passkeyButton")}
+      </Button>
+    ) : null;
 
   const divider = passkeyButton ? (
     <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>

@@ -59,6 +59,8 @@ export function CategoryManager({
               key={k}
               type="button"
               role="tab"
+              id={`category-tab-${k}`}
+              aria-controls="category-panel"
               aria-selected={kind === k}
               onClick={() => setKind(k)}
               className={cn(
@@ -78,25 +80,27 @@ export function CategoryManager({
         ) : null}
       </div>
 
-      <ul className="flex flex-col divide-y overflow-hidden rounded-card border bg-surface" role="tabpanel">
-        {parents.flatMap((p) =>
-          [p, ...ofKind.filter((c) => c.parentId === p.id)].map((c) => (
-            <li key={c.id} className={cn(c.parentId && "pl-8", c.archived && "opacity-60")}>
-              <button
-                type="button"
-                disabled={!canEdit}
-                onClick={() => setEditing({ mode: "edit", category: c })}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left enabled:hover:bg-surface-muted"
-                data-testid="category-row"
-              >
-                <ColorIcon color={c.color} icon={categoryIcon(c.icon)} size="sm" />
-                <span className="flex-1 font-medium">{c.name}</span>
-                {c.archived ? <span className="text-xs text-muted-foreground">{t("archivedLabel")}</span> : null}
-              </button>
-            </li>
-          )),
-        )}
-      </ul>
+      <div role="tabpanel" id="category-panel" aria-labelledby={`category-tab-${kind}`}>
+        <ul className="flex flex-col divide-y overflow-hidden rounded-card border bg-surface">
+          {parents.flatMap((p) =>
+            [p, ...ofKind.filter((c) => c.parentId === p.id)].map((c) => (
+              <li key={c.id} className={cn(c.parentId && "pl-8", c.archived && "opacity-60")}>
+                <button
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => setEditing({ mode: "edit", category: c })}
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left enabled:hover:bg-surface-muted"
+                  data-testid="category-row"
+                >
+                  <ColorIcon color={c.color} icon={categoryIcon(c.icon)} size="sm" />
+                  <span className="flex-1 font-medium">{c.name}</span>
+                  {c.archived ? <span className="text-xs text-muted-foreground">{t("archivedLabel")}</span> : null}
+                </button>
+              </li>
+            )),
+          )}
+        </ul>
+      </div>
 
       <Sheet open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <SheetContent closeLabel={tc("close")} aria-describedby={undefined}>

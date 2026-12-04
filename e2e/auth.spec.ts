@@ -28,7 +28,7 @@ test.describe("passwordless login", () => {
 
     // 4. Security settings list the passkey; rename it.
     await page.goto("/en/settings/security");
-    await expect(page.getByText("Email code")).toBeVisible();
+    await expect(page.getByText("Email code", { exact: true })).toBeVisible();
     await page
       .getByRole("button", { name: /^Rename:/ })
       .first()

@@ -1,4 +1,3 @@
-import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -65,7 +64,11 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       {
         source: "/serwist/:path*",
-        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          // The worker lives in /serwist/ but controls the whole app.
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
       },
     ];
   },
@@ -73,4 +76,4 @@ const nextConfig: NextConfig = {
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-export default withSerwist(withNextIntl(nextConfig));
+export default withNextIntl(nextConfig);

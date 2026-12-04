@@ -16,6 +16,10 @@
 - Supabase passkeys are beta. The integration is isolated in `src/lib/auth/passkeys.ts` (ADR-003). After upgrading `@supabase/supabase-js`, run `pnpm test:e2e` (it exercises registration and login with a virtual authenticator).
 - Server challenges expire after 5 minutes. The UI prefetches and refreshes them, so a tap always has a fresh one.
 
+### Turning passkeys on in a Supabase project
+
+Dashboard → **Authentication → Passkeys** (`/dashboard/project/<ref>/auth/passkeys`): turn on **Enable Passkey authentication**, then set **Relying Party Display Name** `ByeMoney`, **Relying Party ID** to the bare host (`byemoney-app.vercel.app`, or the custom domain once there is one) and **Relying Party Origins** to the full URL (`https://byemoney-app.vercel.app`). Pick the RP ID before anyone registers: changing it later makes every passkey unusable. Then register Face ID from Configurações → Segurança. Without the dashboard, the same fields are `passkey_enabled` and `webauthn_rp_*` on the Management API (`PATCH /v1/projects/<ref>/config/auth`), or `auth.passkey` / `auth.webauthn` in `supabase/config.jsonc` with `pnpm supabase config push`.
+
 ### Manual test on iPhone (Safari and installed PWA)
 
 Prereq: production (or a staging project) on the final custom domain over HTTPS.
@@ -51,6 +55,30 @@ Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the s
 4. **Assistant** (Mais → Assistente): use the suggestions and ask about spending, budgets and goals. Numbers must match the rest of the app. Other members' private entries never show up.
 5. **Summary, anomalies, what-if**: tap "Escrever resumo com IA", tap "Explicar com IA" on an anomaly and change "Guardar a mais por mês": the what-if numbers change without AI.
 6. **Off switch**: Configurações → IA → turn "Usar recursos de IA" off. The assistant shows a notice and the AI box disappears from Adicionar. With a low `AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD`, the limit notice appears.
+
+## Two-step verification (TOTP)
+
+- TOTP is on by default in Supabase Auth (Authentication → Multi-Factor → Authenticator app: enabled). Nothing to pay or switch on.
+- Recovery codes are ours (`mfa_recovery_codes`, ADR-045). Someone who lost the phone **and** the codes: delete their factors in the SQL editor, `delete from auth.mfa_factors where user_id = '<id>';` then `delete from public.mfa_recovery_codes where user_id = '<id>';`.
+- **Turn off the Data API** (Project Settings → Data API → disable, or remove `public` from the exposed schemas). The app never calls it (ADR-004), and without it a stolen or half-finished (AAL1) session token cannot call the RPC functions directly. Storage stays on; its rows carry the `require_mfa` policy.
+
+## Security checklist (Phase 8 review)
+
+- Every Server Action and route handler resolves the user through `getCurrentUser()` / `asUser()` (verified JWT plus the second-step rule) and then runs queries as `authenticated` with RLS (`withRls`). The cron route compares `CRON_SECRET` in constant time.
+- Sessions live in httpOnly cookies; the browser never talks to Supabase (CSP `connect-src 'self'`, `frame-ancestors 'none'`, HSTS, `nosniff`, strict referrer policy).
+- `?next=` only accepts same-origin relative paths (`safeNextPath`). Invite tokens and recovery codes are stored as SHA-256 hashes.
+- Rate limits cover OTP request/verify, passkey login, invites, uploads, AI and every second-step code check. The limiter fails open if Postgres is unreachable (logged as `[rate-limit] store unavailable`); Supabase Auth keeps its own limits on top.
+- `pnpm audit --prod` is clean (2026-12-04). Supabase security advisor: `public.rls_auto_enable()` is no longer executable by `anon`/`authenticated`; the remaining "SECURITY DEFINER executable by authenticated" warnings are the intended RPCs (ADR-013), which check membership and roles themselves.
+- Vercel previews without the Supabase variables answer a 503 page that says so, instead of a 500 on every route.
+
+## Accessibility checks
+
+- `e2e/a11y.spec.ts` runs axe-core (WCAG 2.1 A/AA) on the login screen and 17 app screens, in light and dark mode, with data on screen. It fails on any violation.
+- Manual pass before a release: VoiceOver on iPhone through login → quick entry → transactions (every control is announced with a name, the quick-entry sheet traps focus), keyboard only on desktop (visible focus ring, skip link, Escape closes sheets), 200% zoom without horizontal scrolling at 360 px.
+
+## Performance budget
+
+Lighthouse mobile (Moto G Power emulation, 4x CPU slowdown, devtools throttling) on a production build, 2026-12-04: login 92, home 92, transactions 91, wallet 90, security 91, insights 87 (chart hydration); accessibility 100 on all. The default "simulated" throttling reports a lower score on localhost because the whole JS bundle downloads before the first paint there. Biggest remaining cost is hydration (total blocking time 300 to 500 ms at 4x slowdown).
 
 ## Local development stack
 

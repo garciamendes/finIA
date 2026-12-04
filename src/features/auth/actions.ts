@@ -15,6 +15,7 @@ import {
   type PasskeyChallenge,
 } from "@/lib/auth/passkeys";
 import { canRemovePasskey, defaultPasskeyName } from "@/lib/auth/login-methods";
+import { needsSecondStep } from "@/lib/auth/mfa";
 import { getCurrentUser } from "@/lib/auth/session";
 import { checkRateLimits, clientIp, RATE_LIMITS } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -67,7 +68,7 @@ export async function requestEmailCode(input: { email: string; locale: string })
   return ok();
 }
 
-export type VerifyCodeResult = { suggestPasskey: boolean };
+export type VerifyCodeResult = { suggestPasskey: boolean; secondStep: boolean };
 
 /** Step 2 of email login: verify the code and start a session (httpOnly cookies). */
 export async function verifyEmailCode(input: {
@@ -89,6 +90,11 @@ export async function verifyEmailCode(input: {
   const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
   if (error || !data.session) return mapOtpError(error);
 
+  const claims = (await supabase.auth.getClaims(data.session.access_token)).data?.claims;
+  if (claims && (await needsSecondStep(claims as unknown as Parameters<typeof needsSecondStep>[0]))) {
+    return ok({ suggestPasskey: false, secondStep: true });
+  }
+
   // Offer Face ID after the first email login, unless the user already has a
   // passkey or dismissed the prompt.
   const [passkeys, profile] = await Promise.all([
@@ -96,7 +102,7 @@ export async function verifyEmailCode(input: {
     getMyProfile({ sub: data.session.user.id, role: "authenticated" }),
   ]);
   const hasPasskey = passkeys.ok && passkeys.data.length > 0;
-  return ok({ suggestPasskey: !hasPasskey && !profile?.passkeyPromptDismissedAt });
+  return ok({ suggestPasskey: !hasPasskey && !profile?.passkeyPromptDismissedAt, secondStep: false });
 }
 
 export async function getPasskeyLoginOptions(): Promise<ActionResult<PasskeyChallenge<CredentialRequestOptionsJSON>>> {
