@@ -429,6 +429,7 @@
     "import": "Importar extrato",
     "assistant": "Assistente",
     "wallet": "Carteira da casa",
+    "challenges": "Desafios e conquistas",
     "wealth": "Patrimônio e investimentos"
   },
   "settings": {
@@ -1279,13 +1280,15 @@
       "bills": "Contas a vencer",
       "budgets": "Alertas de orçamento",
       "goals": "Marcos das metas",
-      "invites": "Novos membros"
+      "invites": "Novos membros",
+      "weekly": "Resumo da semana"
     },
     "kindHints": {
       "bills": "Na véspera do vencimento de uma conta ou fatura.",
       "budgets": "Quando uma categoria chega a 80% ou 100% do orçamento.",
       "goals": "Quando uma meta chega à metade ou é concluída.",
-      "invites": "Quando alguém entra por um convite (donos)."
+      "invites": "Quando alguém entra por um convite (donos).",
+      "weekly": "Toda segunda: quanto a casa gastou, sua sequência e os desafios."
     }
   },
   "push": {
@@ -1300,7 +1303,14 @@
     "goalDoneBody": "O valor da meta foi alcançado.",
     "billsTitle": "{count, plural, one {# conta vence amanhã} other {# contas vencem amanhã}} · {amount}",
     "testTitle": "As notificações estão funcionando",
-    "testBody": "Você vai receber avisos como este neste aparelho."
+    "testBody": "Você vai receber avisos como este neste aparelho.",
+    "weeklyTitle": "Sua semana: {amount} em gastos",
+    "weeklyLess": "{percent}% a menos que a semana anterior 👏",
+    "weeklyMore": "{percent}% a mais que a semana anterior",
+    "weeklyTop": "Maior gasto: {category}",
+    "weeklyStreak": "🔥 {count} dias seguidos",
+    "weeklyChallenges": "{count, plural, one {⚡ # desafio rolando} other {⚡ # desafios rolando}}",
+    "weeklyQuiet": "Semana tranquila. Bora manter o ritmo?"
   },
   "ai": {
     "title": "Assistente",
@@ -1442,5 +1452,88 @@
     "incomeAdded": "{name} adicionou uma receita",
     "someone": "Alguém",
     "more": "{count, plural, one {E mais # lançamento} other {E mais # lançamentos}}"
+  },
+  "engagement": {
+    "title": "Desafios e conquistas",
+    "description": "Sequência de lançamentos, desafios do mês e as conquistas da casa.",
+    "streakTitle": "Sequência de lançamentos",
+    "streakDays": "{count, plural, =0 {Nenhum dia ainda} one {# dia seguido} other {# dias seguidos}}",
+    "streakStart": "Lance algo hoje para começar uma sequência.",
+    "streakKept": "Sequência garantida hoje 🙌",
+    "streakAtRisk": "Lance algo hoje para não perder a sequência.",
+    "streakBest": "{count, plural, one {melhor: # dia} other {melhor: # dias}}",
+    "streakChip": "{count, plural, one {# dia} other {# dias}}",
+    "streakChipAtRisk": "{count, plural, one {# dia · lance hoje} other {# dias · lance hoje}}",
+    "lastSevenDays": "Últimos 7 dias",
+    "logged": "teve lançamento",
+    "notLogged": "sem lançamento",
+    "monthChallenges": "Desafios de {month}",
+    "homeTitle": "Desafios do mês",
+    "seeAll": "Ver tudo",
+    "homeInviteTitle": "Topa um desafio este mês?",
+    "homeInviteBody": "Tipo 30 dias sem delivery. A casa inteira participa.",
+    "noChallenges": "Nenhum desafio rolando. Escolha um e chame a casa para participar.",
+    "noChallengesViewer": "Nenhum desafio rolando este mês.",
+    "newChallenge": "Novo desafio",
+    "newChallengeTitle": "Escolha um desafio",
+    "newChallengeDescription": "Vale até o fim do mês e conta para toda a casa.",
+    "category": "Categoria",
+    "howManyDays": "Quantos dias?",
+    "daysCount": "{count, plural, one {# dia} other {# dias}}",
+    "accept": "Aceitar desafio",
+    "started": "Desafio aceito! 💪",
+    "drop": "Desistir de {title}",
+    "dropConfirm": "Desistir de “{title}”?",
+    "dropAction": "Desistir",
+    "progressDays": "{current} de {goal} dias",
+    "progressMoney": "{spent} de {limit}",
+    "daysLeft": "{count, plural, =0 {Último dia} one {Falta # dia} other {Faltam # dias}}",
+    "statusWon": "Conquistado! 🏆",
+    "statusLost": "Não foi dessa vez 😅",
+    "kinds": {
+      "noCategoryTitle": "{days} dias sem {category}",
+      "noCategoryHint": "Nenhum gasto nessa categoria até o fim do mês ({days} dias).",
+      "spendLessTitle": "Gastar menos que em {month}",
+      "spendLessHint": "Em {month} a casa gastou {amount}. Dá para fechar abaixo disso?",
+      "noSpendDaysTitle": "{days} dias sem gastar nada",
+      "noSpendDaysHint": "Dias sem nenhuma despesa lançada. Vale qualquer dia até o fim do mês.",
+      "dailyLogTitle": "Lançar todo dia",
+      "dailyLogHint": "Pelo menos um lançamento por dia, de alguém da casa, pelos próximos {days} dias."
+    },
+    "achievementsTitle": "Conquistas",
+    "achievementsCount": "{count} de {total}",
+    "achievementProgress": "{current} de {goal}",
+    "unlocked": "desbloqueada",
+    "locked": "bloqueada",
+    "unlockedToast": "Nova conquista!",
+    "achievements": {
+      "firstEntry": "Primeiro passo",
+      "budgetSet": "Planejador",
+      "fullHouse": "Casa cheia",
+      "streak7": "Semana firme",
+      "challengeWon": "Desafiante",
+      "inTheBlack": "Mês no azul",
+      "settled": "Contas acertadas",
+      "goalDone": "Meta batida",
+      "entries100": "Centenário",
+      "streak30": "Hábito formado",
+      "challenges3": "Imparável",
+      "blackQuarter": "Trimestre azul"
+    },
+    "achievementHints": {
+      "firstEntry": "Primeiro lançamento da casa",
+      "budgetSet": "Um orçamento definido",
+      "fullHouse": "Alguém entrou na casa",
+      "streak7": "7 dias seguidos lançando",
+      "challengeWon": "Um desafio vencido",
+      "inTheBlack": "Um mês fechado com sobra",
+      "settled": "Um acerto ou dívida registrado",
+      "goalDone": "Uma meta concluída",
+      "entries100": "100 lançamentos",
+      "streak30": "30 dias seguidos lançando",
+      "challenges3": "3 desafios vencidos",
+      "blackQuarter": "3 meses fechados com sobra"
+    },
+    "pastTitle": "Desafios anteriores"
   }
 }
