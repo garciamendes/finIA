@@ -1,6 +1,7 @@
-import { readFileSync, existsSync } from "node:fs";
+import { createHmac } from "node:crypto";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type Browser, type CDPSession, type Page } from "@playwright/test";
+import { expect, type Browser, type CDPSession, type Locator, type Page } from "@playwright/test";
 
 export function uniqueEmail(prefix = "e2e") {
   return `${prefix}+${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
@@ -70,12 +71,33 @@ export async function addVirtualAuthenticator(page: Page): Promise<{ cdp: CDPSes
   return { cdp, authenticatorId };
 }
 
-export async function loginWithEmailCode(page: Page, email: string, locale = "en") {
+export async function loginWithEmailCode(page: Page, email: string, locale = "en", previous?: string) {
   await page.goto(`/${locale}/login`);
   await page.getByLabel(/^(Email|E-mail)$/).fill(email);
-  await page.getByRole("button", { name: /Send code|Enviar código|Use email code|Usar código por e-mail/ }).click();
-  const code = await waitForLoginCode(email);
+  const send = page.getByRole("button", { name: /Send code|Enviar código|Use email code|Usar código por e-mail/ });
+  await send.click();
+  await retryIfEmailThrottled(page, send);
+  const code = await waitForLoginCode(email, previous);
   await page.getByLabel(/6-digit code|Código de 6 dígitos/).fill(code);
+}
+
+/**
+ * Supabase Auth refuses a second sign-in email to the same address within its
+ * per-address window (60 s on the local stack). Tests that sign in again wait
+ * out that window once instead of failing.
+ */
+async function retryIfEmailThrottled(page: Page, send: Locator) {
+  const alert = page.getByText(/Too many attempts|Muitas tentativas/);
+  // Wait for whichever comes first: the code step or the throttle alert.
+  await page
+    .getByLabel(/6-digit code|Código de 6 dígitos/)
+    .or(alert)
+    .first()
+    .waitFor({ timeout: 10_000 });
+  if (!(await alert.isVisible())) return;
+  const seconds = Number((await alert.textContent())?.match(/(\d+)/)?.[1] ?? 60);
+  await page.waitForTimeout((seconds + 2) * 1_000);
+  await send.click();
 }
 
 export async function skipPasskeyPrompt(page: Page) {
@@ -137,4 +159,61 @@ export async function joinAsMember(browser: Browser, owner: Page) {
   await page.getByRole("button", { name: "Accept invite" }).click();
   await expect(page).toHaveURL(/\/en\/household$/);
   return { context, page, email };
+}
+
+/** RFC 6238 code (SHA-1, 6 digits, 30 s) for a base32 authenticator secret. */
+export function totpCode(secret: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secret.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  }
+  const bytes = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));
+  const hmac = createHmac("sha1", bytes).update(counter).digest();
+  const offset = hmac[hmac.length - 1]! & 0xf;
+  const value = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return value.toString().padStart(6, "0");
+}
+
+/** Signing the same user in twice: forget the old code so the helper waits for the new one. */
+export async function relogin(page: Page, email: string) {
+  const dir = process.env.E2E_MAIL_DIR;
+  if (dir) {
+    rmSync(join(dir, `${email.toLowerCase().replace(/[^a-z0-9@.]/g, "_")}.eml`), { force: true });
+    return loginWithEmailCode(page, email);
+  }
+  // Mailpit keeps the earlier message: wait for a code different from it.
+  const previous = (await codeFromMailpit(email)) ?? undefined;
+  await loginWithEmailCode(page, email, "en", previous);
+}
+
+/**
+ * A TOTP code from a 30 s window not used yet in this test. Supabase Auth may
+ * refuse a code from a window that was already used, so tests never reuse one.
+ */
+export async function freshTotp(page: Page, secret: string, used: Set<number>): Promise<string> {
+  for (;;) {
+    const window = Math.floor(Date.now() / 30_000);
+    // Leave room for the request: skip the last 3 s of a window.
+    if (!used.has(window) && Date.now() % 30_000 < 27_000) {
+      used.add(window);
+      return totpCode(secret);
+    }
+    await page.waitForTimeout(500);
+  }
+}
+
+/**
+ * Signs in with the virtual authenticator. With a passkey on the device the login
+ * page also starts passkey autofill, which can sign in before the button is
+ * tapped; either path is fine, so a click on a button that already went away is ignored.
+ */
+export async function signInWithPasskey(page: Page) {
+  const button = page.getByTestId("passkey-login");
+  await button.click({ timeout: 5_000 }).catch(async (error: unknown) => {
+    if (!/\/login/.test(new URL(page.url()).pathname)) return;
+    throw error;
+  });
 }

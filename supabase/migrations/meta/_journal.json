@@ -169,6 +169,20 @@
       "when": 1796395091236,
       "tag": "20261204040301_engagement_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796395725662,
+      "tag": "20261204040428_mfa_recovery_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796395729800,
+      "tag": "20261204040429_security_hardening",
+      "breakpoints": true
     }
   ]
 }

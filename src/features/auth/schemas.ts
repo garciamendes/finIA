@@ -62,3 +62,11 @@ export function safeNextPath(next: string | null | undefined): string | null {
   if (next.includes("://")) return null;
   return next;
 }
+
+export const totpCodeSchema = z.object({
+  code: z.string().regex(/^\d{6}$/, { message: "validation.codeInvalid" }),
+});
+
+export const totpEnrollConfirmSchema = totpCodeSchema.extend({ factorId: z.uuid() });
+
+export const recoveryCodeSchema = z.object({ code: z.string().trim().min(10).max(40) });

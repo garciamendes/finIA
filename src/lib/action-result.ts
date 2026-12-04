@@ -7,6 +7,8 @@ export type ActionErrorCode =
   | "rate_limited"
   | "unauthorized"
   | "invalid_code"
+  | "invalid_app_code"
+  | "invalid_recovery_code"
   | "code_expired"
   | "passkey_failed"
   | "passkey_challenge_expired"

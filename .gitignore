@@ -48,3 +48,6 @@ supabase/.branches
 # playwright
 /test-results
 /playwright-report
+
+# service worker (built by scripts/build-sw.mjs)
+/public/serwist/

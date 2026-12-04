@@ -21,6 +21,14 @@ CREATE TABLE IF NOT EXISTS auth.users (
   created_at timestamptz DEFAULT now()
 );
 
+-- Just the columns private.mfa_satisfied() reads (two-step verification).
+CREATE TABLE IF NOT EXISTS auth.mfa_factors (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  factor_type text NOT NULL,
+  status text NOT NULL
+);
+
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
 LANGUAGE sql STABLE AS $$
   -- Same as Supabase: an empty claim.sub falls back to the claims JSON.

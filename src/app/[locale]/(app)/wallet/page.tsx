@@ -301,7 +301,7 @@ function StatusPill({ status, children }: { status: "even" | "ahead" | "behind";
     <span
       className={cn(
         "rounded-pill px-2.5 py-1 text-xs font-medium whitespace-nowrap tabular-nums",
-        status === "behind" ? "bg-warning/15 text-warning" : "bg-income/15 text-income",
+        status === "behind" ? "bg-warning/15 text-foreground" : "bg-income/15 text-income",
       )}
       data-testid="contribution-status"
       data-status={status}

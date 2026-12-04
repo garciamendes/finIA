@@ -59,6 +59,8 @@ export const RATE_LIMITS = {
   inviteAcceptPerUser: { limit: 10, windowSeconds: 15 * 60 },
   inviteAcceptPerIp: { limit: 30, windowSeconds: 15 * 60 },
   attachmentUploadPerUser: { limit: 60, windowSeconds: 60 * 60 },
+  mfaVerifyPerUser: { limit: 10, windowSeconds: 15 * 60 },
+  mfaVerifyPerIp: { limit: 30, windowSeconds: 15 * 60 },
   aiPerUserMinute: { limit: 10, windowSeconds: 60 },
   aiPerUserHour: { limit: 120, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

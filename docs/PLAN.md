@@ -59,8 +59,8 @@ docs/                      PLAN, DECISIONS, OPERATIONS, SETUP
 | 4   | Recurring rules + Vercel Cron, credit cards/invoices/installments, budgets + alerts, splits + settle up, private transactions                                       | Done (#4)   |
 | 5   | Dashboard, health score (`docs/SCORING.md`), forecast, action plan, goals                                                                                           | Done (#5)   |
 | 6   | CSV/OFX import, exports, web push (VAPID)                                                                                                                           | Done (#6)   |
-| 7   | AI features (Anthropic, server-side, typed read-only tools, usage caps)                                                                                             | **This PR** |
-| 8   | Hardening: TOTP UI + recovery codes, a11y audit, Lighthouse ≥ 90, security review, full e2e, docs                                                                   | Next        |
+| 7   | AI features (Anthropic, server-side, typed read-only tools, usage caps)                                                                                             | Done (#7)   |
+| 8   | Hardening: TOTP UI + recovery codes, a11y audit, Lighthouse ≥ 90, security review, full e2e, docs                                                                   | **This PR** |
 
 ## Deviations from the brief
 

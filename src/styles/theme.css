@@ -9,15 +9,15 @@
   --surface: #ffffff;
   --surface-muted: #eef0f4;
   --text: #0f172a;
-  --text-muted: #64748b;
+  --text-muted: #5b6577;
   --primary: #4f46e5;
   --primary-foreground: #ffffff;
-  --income: #16a34a;
+  --income: #15783a;
   /* Chart series (validated for color-vision deficiency with each other). */
   --chart-income: #16a34a;
   --chart-expense: #6a4ce2;
   --chart-grid: #e5e7eb;
-  --expense: #e11d48;
+  --expense: #be123c;
   --warning: #f59e0b;
   --border: #e2e8f0;
   --ring: #4f46e5;

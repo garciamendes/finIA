@@ -23,3 +23,16 @@ export function publicEnv(): PublicEnv {
   });
   return cached;
 }
+
+/**
+ * False when the Supabase public env is missing, e.g. a Vercel preview whose
+ * environment has no variables. The proxy then answers with a short 503 page
+ * instead of letting every request crash with a 500.
+ */
+export function hasPublicEnv(): boolean {
+  return publicSchema.safeParse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
+  }).success;
+}

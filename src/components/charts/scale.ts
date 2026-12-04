@@ -25,10 +25,14 @@ export function linear(domain: [number, number], range: [number, number]) {
 
 /** Compact currency for axis ticks (R$ 1 mil, $10K). */
 export function compactMoney(minor: number, currency: string, locale: string, digits: number): string {
+  // `|| 0` turns -0 into 0, and the explicit fraction digits keep Node's ICU and
+  // the browser's in agreement: they rendered -0 as "-$0" vs "-$0.0", which broke
+  // hydration of the forecast chart and re-rendered the whole Insights page.
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     notation: "compact",
+    minimumFractionDigits: 0,
     maximumFractionDigits: 1,
-  }).format(minor / 10 ** digits);
+  }).format(minor / 10 ** digits || 0);
 }
