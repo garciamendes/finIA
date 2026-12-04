@@ -902,6 +902,91 @@ export const aiUsage = pgTable(
   ],
 ).enableRLS();
 
+// ---------------------------------------------------------------------------
+// Net worth: investments tracked by hand (no market data feed).
+// ---------------------------------------------------------------------------
+
+export const INVESTMENT_KINDS = [
+  "fixed_income",
+  "stocks",
+  "funds",
+  "crypto",
+  "pension",
+  "real_estate",
+  "other",
+] as const;
+
+/**
+ * An investment the household keeps track of by hand. Its value is the latest
+ * entry's `value_minor`; owned like accounts (shared or one member's).
+ */
+export const investments = pgTable(
+  "investments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: INVESTMENT_KINDS }).notNull(),
+    ownership: text("ownership", { enum: ACCOUNT_OWNERSHIP }).notNull().default("shared"),
+    /** Set only for personal investments: the member who owns it. */
+    ownerUserId: uuid("owner_user_id").references(() => authUsers.id, { onDelete: "set null" }),
+    color: text("color", { enum: COLOR_KEYS }).notNull().default("teal"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("investments_household_idx").on(t.householdId),
+    uniqueIndex("investments_id_household_key").on(t.id, t.householdId),
+    check("investments_name_length", sql`char_length(${t.name}) between 1 and 60`),
+    check(
+      "investments_kind_check",
+      sql`${t.kind} in ('fixed_income', 'stocks', 'funds', 'crypto', 'pension', 'real_estate', 'other')`,
+    ),
+    check("investments_ownership_check", sql`${t.ownership} in ('shared', 'personal')`),
+    check(
+      "investments_personal_owner",
+      sql`(${t.ownership} = 'shared' and ${t.ownerUserId} is null) or ${t.ownership} = 'personal'`,
+    ),
+    check("investments_color_format", sql`${t.color} ~ '^[a-z]{3,10}$'`),
+  ],
+).enableRLS();
+
+/**
+ * A dated update of an investment: what it is worth on that day, and how much
+ * money was put in (positive) or taken out (negative) since the last update.
+ */
+export const investmentEntries = pgTable(
+  "investment_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    investmentId: uuid("investment_id").notNull(),
+    enteredOn: date("entered_on", { mode: "string" }).notNull(),
+    valueMinor: bigint("value_minor", { mode: "number" }).notNull(),
+    contributedMinor: bigint("contributed_minor", { mode: "number" }).notNull().default(0),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("investment_entries_investment_idx").on(t.investmentId, t.enteredOn),
+    foreignKey({
+      columns: [t.investmentId, t.householdId],
+      foreignColumns: [investments.id, investments.householdId],
+      name: "investment_entries_investment_fk",
+    }).onDelete("cascade"),
+    check("investment_entries_value", sql`${t.valueMinor} >= 0 and ${t.valueMinor} < 100000000000000`),
+    check("investment_entries_contributed", sql`abs(${t.contributedMinor}) < 100000000000000`),
+    check("investment_entries_note_length", sql`${t.note} is null or char_length(${t.note}) <= 120`),
+  ],
+).enableRLS();
+
 export type Profile = typeof profiles.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type HouseholdMember = typeof householdMembers.$inferSelect;
@@ -923,3 +1008,5 @@ export type GoalContribution = typeof goalContributions.$inferSelect;
 export type ImportBatch = typeof importBatches.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type NotificationPreferences = typeof notificationPreferences.$inferSelect;
+export type Investment = typeof investments.$inferSelect;
+export type InvestmentEntry = typeof investmentEntries.$inferSelect;
