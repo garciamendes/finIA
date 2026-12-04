@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addVirtualAuthenticator, loginWithEmailCode, uniqueEmail } from "./helpers";
+import { addVirtualAuthenticator, loginWithEmailCode, signInWithPasskey, uniqueEmail } from "./helpers";
 
 test.describe("passwordless login", () => {
   test("email code -> Face ID prompt -> passkey sign-in -> manage passkeys", async ({ page }) => {
@@ -21,9 +21,7 @@ test.describe("passwordless login", () => {
     await page.goto("/en/more");
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/en\/login/);
-    const passkeyButton = page.getByTestId("passkey-login");
-    await expect(passkeyButton).toBeVisible();
-    await passkeyButton.click();
+    await signInWithPasskey(page);
     await expect(page.getByRole("heading", { name: /^Hi/ })).toBeVisible();
 
     // 4. Security settings list the passkey; rename it.

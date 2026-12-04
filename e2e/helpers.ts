@@ -71,11 +71,11 @@ export async function addVirtualAuthenticator(page: Page): Promise<{ cdp: CDPSes
   return { cdp, authenticatorId };
 }
 
-export async function loginWithEmailCode(page: Page, email: string, locale = "en") {
+export async function loginWithEmailCode(page: Page, email: string, locale = "en", previous?: string) {
   await page.goto(`/${locale}/login`);
   await page.getByLabel(/^(Email|E-mail)$/).fill(email);
   await page.getByRole("button", { name: /Send code|Enviar código|Use email code|Usar código por e-mail/ }).click();
-  const code = await waitForLoginCode(email);
+  const code = await waitForLoginCode(email, previous);
   await page.getByLabel(/6-digit code|Código de 6 dígitos/).fill(code);
 }
 
@@ -159,7 +159,40 @@ export function totpCode(secret: string, at = Date.now()): string {
 /** Signing the same user in twice: forget the old code so the helper waits for the new one. */
 export async function relogin(page: Page, email: string) {
   const dir = process.env.E2E_MAIL_DIR;
-  if (dir) rmSync(join(dir, `${email.toLowerCase().replace(/[^a-z0-9@.]/g, "_")}.eml`), { force: true });
-  else await page.waitForTimeout(1_100); // Mailpit: make sure the new message sorts first
-  await loginWithEmailCode(page, email);
+  if (dir) {
+    rmSync(join(dir, `${email.toLowerCase().replace(/[^a-z0-9@.]/g, "_")}.eml`), { force: true });
+    return loginWithEmailCode(page, email);
+  }
+  // Mailpit keeps the earlier message: wait for a code different from it.
+  const previous = (await codeFromMailpit(email)) ?? undefined;
+  await loginWithEmailCode(page, email, "en", previous);
+}
+
+/**
+ * A TOTP code from a 30 s window not used yet in this test. Supabase Auth may
+ * refuse a code from a window that was already used, so tests never reuse one.
+ */
+export async function freshTotp(page: Page, secret: string, used: Set<number>): Promise<string> {
+  for (;;) {
+    const window = Math.floor(Date.now() / 30_000);
+    // Leave room for the request: skip the last 3 s of a window.
+    if (!used.has(window) && Date.now() % 30_000 < 27_000) {
+      used.add(window);
+      return totpCode(secret);
+    }
+    await page.waitForTimeout(500);
+  }
+}
+
+/**
+ * Signs in with the virtual authenticator. With a passkey on the device the login
+ * page also starts passkey autofill, which can sign in before the button is
+ * tapped; either path is fine, so a click on a button that already went away is ignored.
+ */
+export async function signInWithPasskey(page: Page) {
+  const button = page.getByTestId("passkey-login");
+  await button.click({ timeout: 5_000 }).catch(async (error: unknown) => {
+    if (!/\/login/.test(new URL(page.url()).pathname)) return;
+    throw error;
+  });
 }

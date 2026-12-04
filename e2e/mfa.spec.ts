@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   addVirtualAuthenticator,
+  signInWithPasskey,
   loginWithEmailCode,
+  freshTotp,
   relogin,
   skipPasskeyPrompt,
-  totpCode,
   uniqueEmail,
 } from "./helpers";
 
@@ -13,6 +14,8 @@ async function typeCode(page: Page, code: string) {
 }
 
 test("two-step verification: set up, sign in with the app, recover with a code", async ({ page }) => {
+  test.setTimeout(120_000);
+  const used = new Set<number>();
   const email = uniqueEmail("mfa");
   await loginWithEmailCode(page, email);
   await skipPasskeyPrompt(page);
@@ -25,7 +28,7 @@ test("two-step verification: set up, sign in with the app, recover with a code",
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
   await typeCode(page, "000000");
   await expect(page.getByText("Wrong code. Check the app and try again.")).toBeVisible();
-  await typeCode(page, totpCode(secret));
+  await typeCode(page, await freshTotp(page, secret, used));
   await expect(page.getByText("Two-step verification is on")).toBeVisible();
   await expect(page.getByTestId("recovery-codes").getByRole("listitem")).toHaveCount(10);
   const codes = (await page.getByTestId("recovery-codes").getByRole("listitem").allTextContents()).map((c) => c.trim());
@@ -45,8 +48,7 @@ test("two-step verification: set up, sign in with the app, recover with a code",
   await expect(page).toHaveURL(/\/en\/login\/verify/);
   expect((await page.request.get("/api/live")).status()).toBe(401);
 
-  // Next time window, so the code differs from the one used at setup.
-  await typeCode(page, totpCode(secret, Date.now() + 30_000));
+  await typeCode(page, await freshTotp(page, secret, used));
   await expect(page.getByRole("heading", { name: /^Hi/ })).toBeVisible();
 
   // Lost phone: a recovery code gets in and turns two-step verification off.
@@ -73,26 +75,28 @@ test("two-step verification: set up, sign in with the app, recover with a code",
 });
 
 test("two-step verification: new recovery codes and turning it off need a code", async ({ page }) => {
+  test.setTimeout(120_000);
+  const used = new Set<number>();
   await loginWithEmailCode(page, uniqueEmail("mfa-off"));
   await skipPasskeyPrompt(page);
   await expect(page.getByRole("heading", { name: /^Hi/ })).toBeVisible();
   await page.goto("/en/settings/security");
   await page.getByRole("button", { name: "Set up" }).click();
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
-  await typeCode(page, totpCode(secret));
+  await typeCode(page, await freshTotp(page, secret, used));
   const codes = page.getByTestId("recovery-codes").getByRole("listitem");
   await expect(codes).toHaveCount(10);
   const first = await codes.allTextContents();
   await page.getByRole("button", { name: "I saved them" }).click();
 
   await page.getByRole("button", { name: "New recovery codes" }).click();
-  await typeCode(page, totpCode(secret, Date.now() + 30_000));
+  await typeCode(page, await freshTotp(page, secret, used));
   await expect(codes).toHaveCount(10);
   await expect(codes).not.toHaveText(first);
   await page.getByRole("button", { name: "I saved them" }).click();
 
   await page.getByRole("button", { name: "Turn off" }).click();
-  await typeCode(page, totpCode(secret, Date.now() - 30_000));
+  await typeCode(page, await freshTotp(page, secret, used));
   await expect(page.getByText("Two-step verification is off")).toBeVisible();
   await expect(page.getByText("Off", { exact: true })).toBeVisible();
 });
@@ -107,19 +111,19 @@ test("Face ID sign-ins skip the app code; email sign-ins still ask for it", asyn
   await page.goto("/en/settings/security");
   await page.getByRole("button", { name: "Set up" }).click();
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
-  await typeCode(page, totpCode(secret));
+  await typeCode(page, await freshTotp(page, secret, new Set()));
   await page.getByRole("button", { name: "I saved them" }).click();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/en\/login/);
-  await page.getByTestId("passkey-login").click();
+  await signInWithPasskey(page);
   await expect(page.getByRole("heading", { name: /^Hi/ })).toBeVisible();
 
+  // Without the authenticator, passkey autofill cannot sign in on its own.
+  await cdp.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId });
   await page.goto("/en/more");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/en\/login/);
-  // Without the authenticator, passkey autofill cannot sign in on its own.
-  await cdp.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId });
   await relogin(page, email);
   await expect(page).toHaveURL(/\/en\/login\/verify/);
 });
