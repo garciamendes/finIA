@@ -1,4 +1,4 @@
--- RLS tests for investments tracked by hand (net worth, ADR-045).
+-- RLS tests for investments tracked by hand (net worth, ADR-048).
 -- Users: ana (owner of H1), bruno (member), carla (viewer), dave (owner of H2).
 
 INSERT INTO auth.users (id, email) VALUES

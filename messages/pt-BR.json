@@ -161,7 +161,15 @@
     "dueSoonIn": "{count, plural, one {Amanhã} other {Em # dias}}",
     "dueSoonClosesOn": "Aberta, fecha {date}",
     "dueSoonClosed": "Fechada",
-    "moreInsights": "Ver previsão, metas e análises"
+    "moreInsights": "Ver previsão, metas e análises",
+    "runway": {
+      "short": "Em {date} vão faltar {amount} para as contas",
+      "shortIncome": "Isso antes da entrada de {date}. Transfira dinheiro ou adie uma conta.",
+      "shortMonth": "Nenhuma entrada prevista até o fim do mês.",
+      "okIncome": "Até a entrada de {date}, o saldo não fica abaixo de {amount}",
+      "okMonth": "Até o fim do mês, o saldo não fica abaixo de {amount}"
+    },
+    "unpaid": "Não paga"
   },
   "transactions": {
     "title": "Lançamentos",
@@ -266,7 +274,9 @@
       "balanceOf": "Saldo de {account}:",
       "unchanged": "fica {amount}",
       "confirm": "Confirmar pagamento",
-      "saved": "Marcado como pago"
+      "saved": "Marcado como pago",
+      "markShort": "Pagar",
+      "markShortLabel": "Marcar {name} como pago"
     }
   },
   "goals": {

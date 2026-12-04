@@ -1,4 +1,4 @@
--- Investments tracked by hand and the net worth page (ADR-045). Investments
+-- Investments tracked by hand and the net worth page (ADR-048). Investments
 -- are owned like accounts: shared ones are managed with accounts.manage_shared,
 -- personal ones only by their member (private.can_manage_account). Every
 -- member sees them, as with account balances on the household wallet.

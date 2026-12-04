@@ -33,12 +33,9 @@ export function PaymentStatus({
   canEdit: boolean;
 }) {
   const t = useTranslations("transactions");
-  const tc = useTranslations("common");
   const format = useFormatter();
   const router = useRouter();
   const errorMessage = useActionErrorMessage();
-  const [open, setOpen] = useState(false);
-  const [session, setSession] = useState(0);
   const [busy, setBusy] = useState(false);
   const day = (d: string) => format.dateTime(dayToDate(d), { dateStyle: "medium", timeZone: "UTC" });
   const accountName = accounts.find((a) => a.id === entry.accountId)?.name ?? "";
@@ -92,33 +89,63 @@ export function PaymentStatus({
         </span>
       </span>
       {canEdit ? (
-        <>
-          <Button
-            className="w-full"
-            onClick={() => {
-              setSession((s) => s + 1);
-              setOpen(true);
-            }}
-          >
-            <Check aria-hidden />
-            {t("paid.mark")}
-          </Button>
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetContent closeLabel={tc("close")} aria-describedby={undefined}>
-              <SheetTitle>{t("paid.title")}</SheetTitle>
-              <MarkPaidForm
-                key={session}
-                entry={entry}
-                accounts={accounts}
-                currency={currency}
-                today={today}
-                onDone={() => setOpen(false)}
-              />
-            </SheetContent>
-          </Sheet>
-        </>
+        <MarkPaidButton entry={entry} accounts={accounts} currency={currency} today={today} className="w-full" />
       ) : null}
     </div>
+  );
+}
+
+/** "Mark as paid" button that opens the "deduct from the wallet?" sheet. */
+export function MarkPaidButton({
+  entry,
+  accounts,
+  currency,
+  today,
+  compact = false,
+  className,
+}: {
+  entry: Entry;
+  accounts: Account[];
+  currency: string;
+  today: string;
+  /** Small "Pay" pill for lists. */
+  compact?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("transactions");
+  const tc = useTranslations("common");
+  const [open, setOpen] = useState(false);
+  const [session, setSession] = useState(0);
+  return (
+    <>
+      <Button
+        className={cn(compact && "gap-1 px-3 text-xs [&_svg]:size-3.5", className)}
+        size={compact ? "sm" : "default"}
+        variant={compact ? "outline" : "default"}
+        aria-label={compact ? t("paid.markShortLabel", { name: entry.label ?? "" }) : undefined}
+        onClick={() => {
+          setSession((s) => s + 1);
+          setOpen(true);
+        }}
+      >
+        <Check aria-hidden />
+        {compact ? t("paid.markShort") : t("paid.mark")}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent closeLabel={tc("close")} aria-describedby={undefined}>
+          <SheetTitle>{t("paid.title")}</SheetTitle>
+          {entry.label ? <p className="-mt-2 text-sm text-muted-foreground">{entry.label}</p> : null}
+          <MarkPaidForm
+            key={session}
+            entry={entry}
+            accounts={accounts}
+            currency={currency}
+            today={today}
+            onDone={() => setOpen(false)}
+          />
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
 

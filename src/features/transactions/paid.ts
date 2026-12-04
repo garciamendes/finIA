@@ -8,6 +8,8 @@ export type PayableEntry = {
   occurredOn: string;
   paidOn: string | null;
   affectsBalance: boolean;
+  /** What the entry is ("Rent"), shown in the sheet when opened from a list. */
+  label?: string | null;
 };
 
 /**
