@@ -160,7 +160,15 @@
     "dueSoonIn": "{count, plural, one {Tomorrow} other {In # days}}",
     "dueSoonClosesOn": "Open, closes {date}",
     "dueSoonClosed": "Closed",
-    "moreInsights": "See forecast, goals and insights"
+    "moreInsights": "See forecast, goals and insights",
+    "runway": {
+      "short": "On {date} you'll be {amount} short for bills",
+      "shortIncome": "That's before the income on {date}. Move money in or push a bill back.",
+      "shortMonth": "No income expected until the end of the month.",
+      "okIncome": "Until the income on {date}, your balance stays at {amount} or more",
+      "okMonth": "Until the end of the month, your balance stays at {amount} or more"
+    },
+    "unpaid": "Unpaid"
   },
   "transactions": {
     "title": "Transactions",
@@ -265,7 +273,9 @@
       "balanceOf": "{account} balance:",
       "unchanged": "stays {amount}",
       "confirm": "Confirm payment",
-      "saved": "Marked as paid"
+      "saved": "Marked as paid",
+      "markShort": "Pay",
+      "markShortLabel": "Mark {name} as paid"
     }
   },
   "goals": {

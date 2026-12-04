@@ -249,7 +249,13 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 **Decision.** `transactions.paid_on` (null = not marked) and `transactions.affects_balance` (default true). The entry page of an expense that is not on a credit card (card purchases are paid through the card bill) shows its payment status and "Mark as paid", which asks for the payment day and "Take it out of the wallet?". Yes: the entry counts in the chosen account's balance; a bill dated after the payment day moves to that day, so the balance drops now. No: `affects_balance = false`, so `account_balances` leaves it out, while spending reports, budgets and categories still count it. The sheet previews each account's balance before and after. A check keeps `affects_balance = false` only on paid entries; "Undo" clears both. Paid entries leave the "Scheduled" list. Both columns are tracked in the entry history.
 **Consequences.** Existing entries are unmarked and count as before, so nothing changes until someone marks one. "Paid outside the wallet" is per entry, not per account.
 
-## ADR-045 Streaks, monthly challenges, achievements and the weekly summary
+## ADR-045 Bills of the month and cash before the next income
+
+**Context.** The owner wants to know, before it happens, whether the cash in the accounts covers the bills until money comes in again, and to tick bills off as they get paid. The daily cron was also the only thing posting recurring entries, so a missed run left balances behind.
+**Decision.** The home page posts due recurring occurrences when it loads (`run_due_recurring`, for roles that can create entries), as a catch-up for the cron. It shows the lowest cash point before the next expected income (`cashRunway`): starting from cash in non-card accounts, each bill is taken out on its due date (overdue ones today) up to the day before the next income, or the month's end when no income is coming; a red warning appears when it goes below zero. "To pay this month" gets a "Pay" button on scheduled and posted expenses that opens the ADR-044 sheet, and lists this month's posted bills as unpaid or paid (card purchases count as paid through the card bill).
+**Consequences.** Only items in the home page's 31-day window are considered, so an income further out falls back to the month's end. Opening the home page can write (posting due entries), which is idempotent.
+
+## ADR-046 Streaks, monthly challenges, achievements and the weekly summary
 
 **Context.** The owner wants the app to be more engaging, with free features only: a weekly summary push, logging streaks, monthly challenges ("30 days without delivery") and household achievements, in the tone of ADR-041.
 **Decision.** Everything except the challenge choice is derived from existing data on read (`src/features/engagement/`).

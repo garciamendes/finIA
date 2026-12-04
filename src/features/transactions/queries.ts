@@ -13,7 +13,7 @@ export type TransactionListItem = {
   occurredOn: string;
   description: string | null;
   category: { id: string; name: string; icon: string; color: (typeof COLOR_KEYS)[number] } | null;
-  account: { id: string; name: string };
+  account: { id: string; name: string; isCard: boolean };
   toAccount: { id: string; name: string } | null;
   createdBy: { id: string | null; name: string | null };
   tags: string[];
@@ -22,6 +22,9 @@ export type TransactionListItem = {
   split: boolean;
   installment: { number: number; count: number } | null;
   recurring: boolean;
+  /** Day the entry was marked paid (ADR-044), or null. */
+  paidOn: string | null;
+  affectsBalance: boolean;
 };
 
 export type TransactionPage = { items: TransactionListItem[]; nextCursor: string | null };
@@ -39,6 +42,7 @@ type ListRow = {
   category_color: (typeof COLOR_KEYS)[number];
   account_id: string;
   account_name: string;
+  account_type: string;
   to_account_id: string | null;
   to_account_name: string | null;
   created_by: string | null;
@@ -50,6 +54,8 @@ type ListRow = {
   installment_number: number | null;
   installment_count: number | null;
   recurring_rule_id: string | null;
+  paid_on: string | null;
+  affects_balance: boolean;
 };
 
 function encodeCursor(row: ListRow) {
@@ -105,13 +111,14 @@ function selectRows(claims: JwtClaims, where: SQL, orderBy: SQL, limit: number) 
       select t.id, t.type, t.amount_minor, t.occurred_on::text as occurred_on, t.created_at::text as created_at_text,
              t.description,
              c.id as category_id, c.name as category_name, c.icon as category_icon, c.color as category_color,
-             a.id as account_id, a.name as account_name,
+             a.id as account_id, a.name as account_name, a.type as account_type,
              ta.id as to_account_id, ta.name as to_account_name,
              t.created_by, coalesce(p.display_name, p.email) as created_by_name,
              (select array_agg(g.name order by g.name) from public.transaction_tags tt
                 join public.tags g on g.id = tt.tag_id where tt.transaction_id = t.id) as tags,
              (select count(*) from public.attachments at where at.transaction_id = t.id) as attachment_count,
-             t.is_private, t.split_mode, t.installment_number, ip.installments as installment_count, t.recurring_rule_id
+             t.is_private, t.split_mode, t.installment_number, ip.installments as installment_count, t.recurring_rule_id,
+             t.paid_on::text as paid_on, t.affects_balance
       from public.transactions t
       left join public.installment_plans ip on ip.id = t.installment_plan_id
       join public.accounts a on a.id = t.account_id
@@ -155,8 +162,13 @@ export async function listUpcomingTransactions(
   return rows.map(toListItem);
 }
 
-/** Expenses that recurring rules already posted between `from` and `to`, oldest first. */
-export async function listPostedRecurring(
+/**
+ * This month's bills already posted (ADR-046): expenses that recurring rules
+ * posted between `from` and `to`, plus any expense marked paid in that
+ * range. Card purchases count as settled (they are paid through the card bill).
+ * Not paid yet first, oldest first.
+ */
+export async function listMonthBillsPosted(
   claims: JwtClaims,
   householdId: string,
   from: string,
@@ -166,8 +178,9 @@ export async function listPostedRecurring(
   const rows = await selectRows(
     claims,
     sql`t.household_id = ${householdId} and t.deleted_at is null and t.type = 'expense'
-        and t.recurring_rule_id is not null and t.occurred_on between ${from}::date and ${to}::date`,
-    sql`t.occurred_on asc, t.created_at asc, t.id asc`,
+        and ((t.recurring_rule_id is not null and t.occurred_on between ${from}::date and ${to}::date)
+          or t.paid_on between ${from}::date and ${to}::date)`,
+    sql`(t.paid_on is not null or a.type = 'credit_card') asc, coalesce(t.paid_on, t.occurred_on) asc, t.created_at asc, t.id asc`,
     limit,
   );
   return rows.map(toListItem);
@@ -205,7 +218,7 @@ function toListItem(r: ListRow): TransactionListItem {
       r.category_id && r.category_name
         ? { id: r.category_id, name: r.category_name, icon: r.category_icon ?? "tag", color: r.category_color }
         : null,
-    account: { id: r.account_id, name: r.account_name },
+    account: { id: r.account_id, name: r.account_name, isCard: r.account_type === "credit_card" },
     toAccount: r.to_account_id ? { id: r.to_account_id, name: r.to_account_name ?? "" } : null,
     createdBy: { id: r.created_by, name: r.created_by_name },
     tags: r.tags ?? [],
@@ -217,6 +230,8 @@ function toListItem(r: ListRow): TransactionListItem {
         ? { number: r.installment_number, count: r.installment_count }
         : null,
     recurring: r.recurring_rule_id !== null,
+    paidOn: r.paid_on,
+    affectsBalance: r.affects_balance,
   };
 }
 

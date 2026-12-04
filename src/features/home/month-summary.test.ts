@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthSummary, summaryBar } from "./month-summary";
+import { cashRunway, monthSummary, summaryBar } from "./month-summary";
 
 describe("monthSummary", () => {
   it("counts only what is due until the month's last day", () => {
@@ -48,5 +48,48 @@ describe("summaryBar", () => {
       toPay: 0,
       left: 0,
     });
+  });
+});
+
+describe("cashRunway", () => {
+  it("finds the lowest point before the next income", () => {
+    const r = cashRunway({
+      today: "2026-12-04",
+      liquidMinor: 100_000,
+      upcoming: [
+        { dueOn: "2026-12-01", amountMinor: 20_000, direction: "out" }, // overdue: counts today
+        { dueOn: "2026-12-10", amountMinor: 120_000, direction: "out" },
+        { dueOn: "2026-12-15", amountMinor: 500_000, direction: "in" },
+        { dueOn: "2026-12-20", amountMinor: 300_000, direction: "out" }, // after the salary: ignored
+        { dueOn: "2026-12-08", amountMinor: 999_999, direction: "none" },
+      ],
+    });
+    expect(r).toEqual({ untilOn: "2026-12-14", incomeOn: "2026-12-15", lowMinor: -40_000, lowOn: "2026-12-10" });
+  });
+
+  it("looks until the month's end when no income is expected", () => {
+    const r = cashRunway({
+      today: "2026-12-04",
+      liquidMinor: 300_000,
+      upcoming: [
+        { dueOn: "2026-12-10", amountMinor: 50_000, direction: "out" },
+        { dueOn: "2026-12-31", amountMinor: 50_000, direction: "out" },
+        { dueOn: "2027-01-02", amountMinor: 500_000, direction: "out" },
+      ],
+    });
+    expect(r).toEqual({ untilOn: "2026-12-31", incomeOn: null, lowMinor: 200_000, lowOn: "2026-12-31" });
+  });
+
+  it("is null when nothing is due before the income", () => {
+    expect(
+      cashRunway({
+        today: "2026-12-04",
+        liquidMinor: 10_000,
+        upcoming: [
+          { dueOn: "2026-12-05", amountMinor: 500_000, direction: "in" },
+          { dueOn: "2026-12-06", amountMinor: 50_000, direction: "out" },
+        ],
+      }),
+    ).toBeNull();
   });
 });

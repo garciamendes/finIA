@@ -1,4 +1,4 @@
--- Engagement (ADR-045): monthly household challenges and the weekly summary
+-- Engagement (ADR-046): monthly household challenges and the weekly summary
 -- push preference. Streaks and achievements are derived from existing data.
 
 -- Challenges: any member who can add entries (owner, member) starts or drops

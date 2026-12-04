@@ -200,3 +200,21 @@ export async function upcomingBills(
   }
   return bills.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.key.localeCompare(b.key));
 }
+
+/**
+ * Posts any due occurrence the daily cron has not posted yet (ADR-046), so a
+ * missed or late cron run never leaves balances behind when someone opens the
+ * app. Idempotent and cheap when nothing is due; failures are ignored here
+ * because the cron still covers them.
+ */
+export async function postDueRecurring(claims: JwtClaims, householdId: string): Promise<number> {
+  try {
+    const [row] = await withRls(claims, (tx) =>
+      tx.execute<{ posted: number }>(sql`select public.run_due_recurring(${householdId}) as posted`),
+    );
+    return Number(row?.posted ?? 0);
+  } catch (error) {
+    console.error("[recurring] catch-up failed", error);
+    return 0;
+  }
+}

@@ -879,7 +879,7 @@ export const notificationLog = pgTable(
 export const CHALLENGE_KINDS = ["no_category", "spend_less", "no_spend_days", "daily_log"] as const;
 
 /**
- * A monthly household challenge (ADR-045). Progress and the result are derived
+ * A monthly household challenge (ADR-046). Progress and the result are derived
  * from entries when read; the row only stores what was picked.
  */
 export const challenges = pgTable(
