@@ -38,9 +38,10 @@ export function TotpCodeInput({
       aria-invalid={invalid || undefined}
       containerClassName="justify-center"
     >
-      <InputOTPGroup>
+      {/* Slightly smaller than the login code so six slots fit inside a card at 360 px. */}
+      <InputOTPGroup className="gap-1.5">
         {Array.from({ length: 6 }, (_, i) => (
-          <InputOTPSlot key={i} index={i} aria-invalid={invalid} />
+          <InputOTPSlot key={i} index={i} aria-invalid={invalid} className="size-10 text-lg" />
         ))}
       </InputOTPGroup>
     </InputOTP>
