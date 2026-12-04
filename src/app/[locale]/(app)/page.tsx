@@ -2,25 +2,26 @@ import { AlertTriangle, BarChart3, ChevronRight, Fingerprint, Users, Wallet } fr
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
-import { listAccounts } from "@/features/accounts/queries";
+import { listAccounts, usableAccounts } from "@/features/accounts/queries";
 import { DueSoon } from "@/features/home/components/due-soon";
 import { MonthBills } from "@/features/home/components/month-bills";
 import { MonthSummaryCard } from "@/features/home/components/month-summary-card";
 import { dayPart, type DayPart } from "@/features/home/delight";
 import { pickDueSoon } from "@/features/home/due-soon";
-import { monthSummary } from "@/features/home/month-summary";
+import { cashRunway, monthSummary } from "@/features/home/month-summary";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { loadInsights } from "@/features/insights/queries";
 import { mergeUpcoming, type UpcomingEntry } from "@/features/recurring/components/upcoming-list";
-import { upcomingBills, type UpcomingBill } from "@/features/recurring/queries";
+import { postDueRecurring, upcomingBills, type UpcomingBill } from "@/features/recurring/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
 import { TransactionRow } from "@/features/transactions/components/transaction-row";
-import { listPostedRecurring, listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
+import { listMonthBillsPosted, listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
 import { getMyProfile } from "@/features/profile/queries";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { initLocale } from "@/i18n/server";
 import { addDays, monthEnd, monthStart, todayIn } from "@/lib/dates";
+import { can } from "@/lib/permissions/capabilities";
 
 const GREETING = {
   morning: "greetingMorning",
@@ -33,7 +34,7 @@ const GREETING_EMOJI: Record<DayPart, string> = { morning: "☀️", afternoon: 
 const UPCOMING_HOME_DAYS = 31;
 const DUE_HOME_ROWS = 8;
 const LATER_HOME_ROWS = 3;
-const PAID_HOME_ROWS = 4;
+const PAID_HOME_ROWS = 6;
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await initLocale(params);
@@ -60,6 +61,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     );
   }
 
+  // Catch up on recurring entries the daily cron has not posted yet (viewers cannot create entries).
+  if (can(current.role, "transactions.create")) await postDueRecurring(user.claims, current.id);
   const today = todayIn(current.timezone);
   const part = dayPart(current.timezone);
   const lastDay = monthEnd(today);
@@ -70,7 +73,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     listUpcomingTransactions(user.claims, current.id, 20, { excludeCards: true }),
     upcomingBills(user.claims, current.id, today, UPCOMING_HOME_DAYS),
     loadInsights(user.claims, current, today),
-    listPostedRecurring(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
+    listMonthBillsPosted(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
   ]);
   // Rule occurrences, card bills and entries already typed in with a future date.
   const until = addDays(today, UPCOMING_HOME_DAYS);
@@ -82,16 +85,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const dueThisMonth = outgoing.filter((b) => b.dueOn <= lastDay);
   const dueLater = outgoing.filter((b) => b.dueOn > lastDay);
   const dueSoon = pickDueSoon(outgoing, today);
+  const dueItems = items.map((i) => ({
+    dueOn: i.bill.dueOn,
+    amountMinor: i.bill.kind === "entry" ? i.bill.item.amountMinor : i.bill.amountMinor,
+    direction: i.direction,
+  }));
   const summary = monthSummary({
     today,
     liquidMinor: insights.liquidMinor,
     spentMinor: insights.months.at(-1)?.expenseMinor ?? 0,
-    upcoming: items.map((i) => ({
-      dueOn: i.bill.dueOn,
-      amountMinor: i.bill.kind === "entry" ? i.bill.item.amountMinor : i.bill.amountMinor,
-      direction: i.direction,
-    })),
+    upcoming: dueItems,
   });
+  const runway = cashRunway({ today, liquidMinor: insights.liquidMinor, upcoming: dueItems });
   const hasData = recent.items.length > 0;
   const hasAnything = hasData || items.length > 0 || paid.length > 0;
   const budgetWarnings = insights.budgets.filter((b) => b.budgetMinor !== null && b.level !== "ok");
@@ -112,6 +117,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         summary={summary}
         balanceMinor={total}
         forecastMinor={hasAnything ? insights.forecast.endOfMonth.expectedMinor : null}
+        runway={runway}
         today={today}
         currency={current.currency}
         locale={locale}
@@ -123,6 +129,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           due={dueThisMonth.slice(0, DUE_HOME_ROWS)}
           later={dueLater.slice(0, LATER_HOME_ROWS)}
           paid={paid}
+          payAccounts={usableAccounts(accounts, user.id)
+            .filter((a) => a.type !== "credit_card")
+            .map(({ id, name, balanceMinor }) => ({ id, name, balanceMinor }))}
+          canPay={(authorId) =>
+            can(current.role, "transactions.edit_any") ||
+            (authorId === user.id && can(current.role, "transactions.edit_own"))
+          }
           today={today}
           currency={current.currency}
           locale={locale}

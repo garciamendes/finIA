@@ -7,6 +7,8 @@ import type { UpcomingEntry } from "@/features/recurring/components/upcoming-lis
 import type { UpcomingBill } from "../../recurring/queries";
 import { repeatKey } from "@/features/recurring/schedule";
 import type { TransactionListItem } from "../../transactions/queries";
+import { MarkPaidButton } from "@/features/transactions/components/payment-status";
+import type { PayAccount } from "@/features/transactions/paid";
 import { Link } from "@/i18n/navigation";
 import { daysBetween, dayToDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -40,13 +42,20 @@ export async function MonthBills({
   due,
   later,
   paid,
+  payAccounts,
+  canPay,
   today,
   currency,
   locale,
 }: {
   due: Due[];
   later: Due[];
+  /** This month's posted bills: unpaid ones first, then paid. */
   paid: TransactionListItem[];
+  /** Accounts a bill can be paid from (no cards), with today's balance. */
+  payAccounts: PayAccount[];
+  /** Whether the viewer may mark an entry by this author as paid. */
+  canPay: (authorId: string | null) => boolean;
   today: string;
   currency: string;
   locale: string;
@@ -60,6 +69,31 @@ export async function MonthBills({
     const n = daysBetween(today, d);
     return n > 0 ? `${day(d)} · ${t("inDays", { count: n })}` : day(d);
   };
+  const payButton = (item: TransactionListItem) =>
+    item.type === "expense" && !item.account.isCard && !item.paidOn && canPay(item.createdBy.id) ? (
+      <MarkPaidButton
+        compact
+        entry={{
+          id: item.id,
+          amountMinor: item.amountMinor,
+          accountId: item.account.id,
+          occurredOn: item.occurredOn,
+          paidOn: item.paidOn,
+          affectsBalance: item.affectsBalance,
+          label: item.description || item.category?.name || tr("untitled"),
+        }}
+        accounts={payAccounts}
+        currency={currency}
+        today={today}
+      />
+    ) : null;
+  /** Amount with the "Pay" button under it, outside the row link (no nested buttons in links). */
+  const payColumn = (amount: number, pay: React.ReactNode) => (
+    <span className="flex shrink-0 flex-col items-end gap-1 py-2 pr-4">
+      <span className="font-semibold whitespace-nowrap tabular-nums">{fmt(amount)}</span>
+      {pay}
+    </span>
+  );
   const nextMonth = later[0] ? format.dateTime(dayToDate(later[0].dueOn), { month: "long", timeZone: "UTC" }) : null;
 
   const row = (bill: Due) => {
@@ -94,12 +128,13 @@ export async function MonthBills({
           ? (bill.title ?? bill.category?.name ?? tr("untitled"))
           : tr("invoiceOf", { account: bill.accountName });
     const amount = bill.kind === "entry" ? bill.item.amountMinor : bill.amountMinor;
+    const pay = bill.kind === "entry" ? payButton(bill.item) : null;
 
     return (
-      <li key={bill.key}>
+      <li key={bill.key} className="flex items-center">
         <Link
           href={href}
-          className="flex min-h-16 items-center gap-3 px-4 py-2.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
         >
           {bill.kind === "invoice" ? (
             <ColorIcon color={late || bill.dueOn === today ? "rose" : "slate"} icon={CreditCard} />
@@ -115,8 +150,9 @@ export async function MonthBills({
               <span>{when(bill.dueOn)}</span>
             </span>
           </span>
-          <span className="font-semibold whitespace-nowrap tabular-nums">{fmt(amount)}</span>
+          {pay ? null : <span className="font-semibold whitespace-nowrap tabular-nums">{fmt(amount)}</span>}
         </Link>
+        {pay ? payColumn(amount, pay) : null}
       </li>
     );
   };
@@ -139,35 +175,51 @@ export async function MonthBills({
             {t("nothingToPay")}
           </li>
         ) : null}
-        {paid.map((item) => (
-          <li key={item.id}>
-            <Link
-              href={`/transactions/${item.id}`}
-              className="flex min-h-16 items-center gap-3 px-4 py-2.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {item.category ? (
-                <ColorIcon color={item.category.color} icon={categoryIcon(item.category.icon)} />
-              ) : (
-                <ColorIcon color="green" icon={Check} />
-              )}
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="truncate font-medium">
-                  {item.description || item.category?.name || tr("untitled")}
+        {paid.map((item) => {
+          const settled = item.paidOn !== null || item.account.isCard;
+          const pay = payButton(item);
+          return (
+            <li key={item.id} className="flex items-center" data-testid="posted-bill" data-paid={settled}>
+              <Link
+                href={`/transactions/${item.id}`}
+                className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {item.category ? (
+                  <ColorIcon color={item.category.color} icon={categoryIcon(item.category.icon)} />
+                ) : (
+                  <ColorIcon color="green" icon={Check} />
+                )}
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="truncate font-medium">
+                    {item.description || item.category?.name || tr("untitled")}
+                  </span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+                    {settled ? (
+                      <Badge tone="paid">
+                        <Check aria-hidden />
+                        {t("paid")}
+                      </Badge>
+                    ) : (
+                      <Badge tone="scheduled">{t("unpaid")}</Badge>
+                    )}
+                    <span className="truncate">{day(item.paidOn ?? item.occurredOn)}</span>
+                  </span>
                 </span>
-                <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-                  <Badge tone="paid">
-                    <Check aria-hidden />
-                    {t("paid")}
-                  </Badge>
-                  <span className="truncate">{day(item.occurredOn)}</span>
-                </span>
-              </span>
-              <span className="font-semibold whitespace-nowrap text-muted-foreground tabular-nums line-through">
-                {fmt(item.amountMinor)}
-              </span>
-            </Link>
-          </li>
-        ))}
+                {pay ? null : (
+                  <span
+                    className={cn(
+                      "font-semibold whitespace-nowrap tabular-nums",
+                      settled && "text-muted-foreground line-through",
+                    )}
+                  >
+                    {fmt(item.amountMinor)}
+                  </span>
+                )}
+              </Link>
+              {pay ? payColumn(item.amountMinor, pay) : null}
+            </li>
+          );
+        })}
       </ul>
       {later.length ? (
         <>
