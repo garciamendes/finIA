@@ -165,3 +165,37 @@ test("accounts and categories", async ({ page }) => {
   await page.getByRole("button", { name: "Coffee" }).click();
   await expect(page.getByTestId("transaction-row").first()).toContainText("Blue card");
 });
+
+test("mark an expense as paid, in or outside the wallet", async ({ page }) => {
+  await setUp(page, "paid");
+  await openQuickEntry(page);
+  await typeAmount(page, "12000");
+  await page.getByRole("button", { name: "Choose category" }).click();
+  await page.getByRole("button", { name: "Groceries" }).click();
+  await expect(page.getByTestId("total-balance")).toHaveText("-$120.00");
+
+  await page.getByTestId("transaction-row").first().click();
+  await expect(page.getByText("Not paid yet")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Mark as paid" }).click();
+  await expect(page.getByText("Take $120.00 out of the wallet?")).toBeVisible();
+  // Already counted in the balance: deducting keeps it, paying outside gives it back.
+  await expect(page.getByText(/stays -\$120\.00/)).toBeVisible();
+  await page.getByText("No, just mark as paid").click();
+  await expect(page.getByText(/-\$120\.00 → \$0\.00/)).toBeVisible();
+  await page.getByRole("button", { name: "Confirm payment" }).click();
+  await expect(page.getByText("Marked as paid")).toBeVisible();
+  await expect(page.getByText("Paid outside the wallet: balance unchanged")).toBeVisible();
+  await expect(page.getByTestId("history-row").first()).toContainText("payment");
+
+  await page.goto("/en");
+  await expect(page.getByTestId("total-balance")).toHaveText("$0.00");
+
+  await page.getByTestId("transaction-row").first().click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Payment unmarked")).toBeVisible();
+  await expect(page.getByText("Not paid yet")).toBeVisible();
+  await page.goto("/en");
+  await expect(page.getByTestId("total-balance")).toHaveText("-$120.00");
+});

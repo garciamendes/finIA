@@ -10,6 +10,7 @@ import { listCategories } from "@/features/categories/queries";
 import { memberOptions } from "@/features/households/members";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { AttachmentList } from "@/features/transactions/components/attachment-list";
+import { PaymentStatus } from "@/features/transactions/components/payment-status";
 import { SignedAmount } from "@/features/transactions/components/transaction-row";
 import { TransactionEditor } from "@/features/transactions/components/transaction-editor";
 import { TransactionHistory } from "@/features/transactions/components/transaction-history";
@@ -17,7 +18,7 @@ import { getTransaction, listTags } from "@/features/transactions/queries";
 import { Link, redirect } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/session";
-import { dayToDate } from "@/lib/dates";
+import { dayToDate, todayIn } from "@/lib/dates";
 import { currencyDigits } from "@/lib/money";
 import { can } from "@/lib/permissions/capabilities";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,12 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
   const accountOptions = accounts
     .filter((a) => usable.includes(a) || a.id === transaction.accountId || a.id === transaction.toAccountId)
     .map(({ id: accountId, name }) => ({ id: accountId, name }));
+  // "Mark as paid" is for bills: expenses not on a credit card (those are paid through the card bill).
+  const entryAccount = accounts.find((a) => a.id === transaction.accountId);
+  const showPayment = transaction.type === "expense" && !transaction.deletedAt && entryAccount?.type !== "credit_card";
+  const payAccounts = accounts
+    .filter((a) => a.type !== "credit_card" && (usable.includes(a) || a.id === transaction.accountId))
+    .map(({ id: accountId, name, balanceMinor }) => ({ id: accountId, name, balanceMinor }));
 
   return (
     <>
@@ -114,9 +121,24 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
           ) : null}
         </div>
       </div>
+      {showPayment ? (
+        <Card>
+          <CardContent>
+            <PaymentStatus
+              entry={transaction}
+              accounts={payAccounts}
+              currency={household.currency}
+              today={todayIn(household.timezone)}
+              canEdit={canEdit}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardContent>
           <TransactionEditor
+            // Remount after "mark as paid" moves the date or account, so a later save never sends stale values.
+            key={`${transaction.occurredOn}:${transaction.accountId}:${transaction.paidOn ?? ""}`}
             transaction={transaction}
             accounts={accountOptions}
             categories={categories.map(({ id: categoryId, name, parentId, kind, archived }) => ({

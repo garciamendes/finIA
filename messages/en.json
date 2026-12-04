@@ -231,7 +231,9 @@
       "category_id": "category",
       "occurred_on": "date",
       "description": "description",
-      "notes": "notes"
+      "notes": "notes",
+      "paid_on": "payment",
+      "affects_balance": "wallet deduction"
     },
     "paidBy": "Paid by",
     "privateAuthorOnly": "Only the person who added it can change this.",
@@ -241,7 +243,30 @@
     "badgeInvoice": "Card bill: {month}",
     "installmentOf": "Installment {number} of {count}",
     "isSplit": "Split between members",
-    "import": "Import"
+    "import": "Import",
+    "paid": {
+      "mark": "Mark as paid",
+      "title": "Mark as paid",
+      "notYet": "Not paid yet",
+      "notYetHint": "Mark it when you pay, to see whether your cash covers the bills.",
+      "dueOn": "Due on {date}",
+      "paidOn": "Paid on {date}",
+      "deductedFrom": "Taken from {account}",
+      "outsideWallet": "Paid outside the wallet: balance unchanged",
+      "undo": "Undo",
+      "undone": "Payment unmarked",
+      "date": "Payment date",
+      "question": "Take {amount} out of the wallet?",
+      "deduct": "Yes, take it from the balance",
+      "deductHint": "The balance drops now, so you can see whether cash still covers the next bills.",
+      "fromAccount": "Account it came from",
+      "keep": "No, just mark as paid",
+      "keepHint": "For bills paid with money outside the wallet. The balance does not change.",
+      "balanceOf": "{account} balance:",
+      "unchanged": "stays {amount}",
+      "confirm": "Confirm payment",
+      "saved": "Marked as paid"
+    }
   },
   "goals": {
     "title": "Goals",

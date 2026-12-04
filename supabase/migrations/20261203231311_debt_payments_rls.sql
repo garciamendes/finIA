@@ -1,4 +1,4 @@
--- "Mark as paid" and proof of payment for debts (ADR-040).
+-- "Mark as paid" and proof of payment for debts (ADR-043).
 
 -- A payment can point at the registered debt it pays off: same household,
 -- same two people, and the referenced row must be a debt.

@@ -231,7 +231,9 @@
       "category_id": "categoria",
       "occurred_on": "data",
       "description": "descrição",
-      "notes": "observações"
+      "notes": "observações",
+      "paid_on": "pagamento",
+      "affects_balance": "desconto na carteira"
     },
     "paidBy": "Quem pagou",
     "privateAuthorOnly": "Só quem lançou pode mudar isso.",
@@ -241,7 +243,30 @@
     "badgeInvoice": "Fatura de {month}",
     "installmentOf": "Parcela {number} de {count}",
     "isSplit": "Dividido entre membros",
-    "import": "Importar"
+    "import": "Importar",
+    "paid": {
+      "mark": "Marcar como pago",
+      "title": "Marcar como pago",
+      "notYet": "Ainda não foi pago",
+      "notYetHint": "Marque quando pagar, para saber se o caixa cobre as contas.",
+      "dueOn": "Vence em {date}",
+      "paidOn": "Pago em {date}",
+      "deductedFrom": "Descontado de {account}",
+      "outsideWallet": "Pago por fora: não mexe no saldo da carteira",
+      "undo": "Desfazer",
+      "undone": "Pagamento desmarcado",
+      "date": "Data do pagamento",
+      "question": "Descontar {amount} da carteira?",
+      "deduct": "Sim, descontar do saldo",
+      "deductHint": "O saldo cai agora, e você vê se o caixa ainda cobre as próximas contas.",
+      "fromAccount": "Conta de onde saiu",
+      "keep": "Não, só marcar como pago",
+      "keepHint": "Para contas pagas com dinheiro de fora da carteira. O saldo não muda.",
+      "balanceOf": "Saldo de {account}:",
+      "unchanged": "fica {amount}",
+      "confirm": "Confirmar pagamento",
+      "saved": "Marcado como pago"
+    }
   },
   "goals": {
     "title": "Metas",

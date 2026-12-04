@@ -10,6 +10,8 @@ const FIELDS = [
   "occurred_on",
   "description",
   "notes",
+  "paid_on",
+  "affects_balance",
 ] as const;
 
 /** Edit history from the transaction_events trigger (server component). */

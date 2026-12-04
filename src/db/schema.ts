@@ -442,6 +442,10 @@ export const transactions = pgTable(
     paidBy: uuid("paid_by").references(() => authUsers.id, { onDelete: "set null" }),
     /** Set when the expense is split; the shares are in `transaction_splits`. */
     splitMode: text("split_mode", { enum: SPLIT_MODES }),
+    /** "Mark as paid": the day the bill was paid. Null = not marked. */
+    paidOn: date("paid_on", { mode: "string" }),
+    /** False when it was marked paid "outside the wallet": it then leaves account balances. */
+    affectsBalance: boolean("affects_balance").notNull().default(true),
     /** Credit card invoice (closing month, YYYY-MM-01). Set by a trigger for card purchases, by the app for payments. */
     invoiceMonth: date("invoice_month", { mode: "string" }),
     recurringRuleId: uuid("recurring_rule_id"),
@@ -453,6 +457,7 @@ export const transactions = pgTable(
     externalId: text("external_id"),
   },
   (t) => [
+    check("transactions_affects_balance_paid", sql`${t.affectsBalance} or ${t.paidOn} is not null`),
     index("transactions_household_date_idx").on(t.householdId, t.occurredOn.desc(), t.createdAt.desc()),
     index("transactions_account_idx").on(t.householdId, t.accountId),
     index("transactions_to_account_idx").on(t.householdId, t.toAccountId),

@@ -99,6 +99,33 @@ UPDATE public.transactions SET is_private = false WHERE id = pg_temp.id('secret'
 SELECT pg_temp.logout();
 SELECT pg_temp.assert((SELECT is_private FROM public.transactions WHERE id = pg_temp.id('secret')), 'another member cannot make a private entry public');
 
+-- Mark as paid: the author marks it paid outside the wallet; balances drop it.
+SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
+UPDATE public.transactions SET paid_on = current_date, affects_balance = false WHERE id = pg_temp.id('secret');
+SELECT pg_temp.assert((SELECT paid_on FROM public.transactions WHERE id = pg_temp.id('secret')) = current_date, 'the author marks an entry as paid');
+SELECT pg_temp.assert(
+  (SELECT balance_minor FROM public.account_balances(pg_temp.id('h1'), current_date) WHERE account_id = pg_temp.id('acc_main')) = -8500 + (SELECT amount_minor FROM public.transactions WHERE id = pg_temp.id('secret')),
+  'an entry paid outside the wallet leaves account balances'
+);
+SELECT pg_temp.assert(
+  (SELECT total_minor FROM public.category_totals(pg_temp.id('h1'), current_date, current_date) WHERE category_id = pg_temp.id('cat_food')) = 7000,
+  'but still counts as spending'
+);
+SELECT pg_temp.assert(
+  (SELECT count(*) FROM public.transaction_events WHERE transaction_id = pg_temp.id('secret') AND changes ? 'paid_on') = 1,
+  'marking as paid shows in the history'
+);
+SELECT pg_temp.assert_fails(
+  $$UPDATE public.transactions SET paid_on = NULL WHERE id = pg_temp.id('secret')$$,
+  'an entry kept out of balances must stay marked as paid'
+);
+UPDATE public.transactions SET paid_on = NULL, affects_balance = true WHERE id = pg_temp.id('secret');
+SELECT pg_temp.logout();
+SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000c3');
+UPDATE public.transactions SET paid_on = current_date WHERE household_id = pg_temp.id('h1');
+SELECT pg_temp.logout();
+SELECT pg_temp.assert((SELECT count(*) FROM public.transactions WHERE household_id = pg_temp.id('h1') AND paid_on IS NOT NULL) = 0, 'viewers cannot mark entries as paid');
+
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000d4');
 SELECT pg_temp.assert_fails($$SELECT * FROM public.account_balances(pg_temp.id('h1'), current_date)$$, 'outsiders cannot read another household''s balances');
 SELECT pg_temp.assert_fails($$SELECT * FROM public.category_totals(pg_temp.id('h1'), current_date, current_date)$$, 'outsiders cannot read another household''s totals');

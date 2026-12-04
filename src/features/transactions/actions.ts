@@ -13,6 +13,7 @@ import { applySplit } from "@/features/splits/apply";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { ActionError, asUser, type Tx } from "@/lib/actions/as-user";
 import { getCurrentUser } from "@/lib/auth/session";
+import { ISO_DAY } from "@/lib/dates";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { listTransactions, type TransactionPage } from "./queries";
 import {
@@ -290,6 +291,62 @@ export async function deleteAttachment(input: unknown): Promise<ActionResult> {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.storage.from("attachments").remove([row.storagePath]);
     if (error) throw new Error(`storage remove failed: ${error.message}`);
+  });
+  if (result.ok) refresh();
+  return result.ok ? ok() : result;
+}
+
+const markPaidSchema = z.object({
+  id: z.uuid(),
+  paidOn: z.string().regex(ISO_DAY),
+  /** True: the amount comes out of `accountId`'s balance. False: paid outside the wallet. */
+  deduct: z.boolean(),
+  accountId: z.uuid().nullable().default(null),
+});
+
+/**
+ * "Mark as paid" on an expense. Deducting moves a bill typed in ahead of time
+ * to the payment day (so the balance drops now) and can switch the account it
+ * came out of; not deducting keeps it in reports but out of account balances.
+ */
+export async function markTransactionPaid(input: unknown): Promise<ActionResult> {
+  const parsed = markPaidSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input");
+  const { id, paidOn, deduct, accountId } = parsed.data;
+  const result = await asUser("transactions", async (tx) => {
+    const [before] = await tx
+      .select({ type: transactions.type, occurredOn: transactions.occurredOn })
+      .from(transactions)
+      .where(and(eq(transactions.id, id), isNull(transactions.deletedAt)));
+    if (!before) throw new ActionError("not_found");
+    if (before.type !== "expense") throw new ActionError("invalid_input");
+    const updated = await tx
+      .update(transactions)
+      .set({
+        paidOn,
+        affectsBalance: deduct,
+        ...(deduct && accountId ? { accountId } : {}),
+        ...(deduct && before.occurredOn > paidOn ? { occurredOn: paidOn } : {}),
+      })
+      .where(eq(transactions.id, id))
+      .returning({ id: transactions.id });
+    if (updated.length === 0) throw new ActionError("forbidden");
+  });
+  if (result.ok) refresh();
+  return result.ok ? ok() : result;
+}
+
+/** Undoes "mark as paid": the entry counts in its account balance again. */
+export async function unmarkTransactionPaid(input: unknown): Promise<ActionResult> {
+  const parsed = transactionIdSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input");
+  const result = await asUser("transactions", async (tx) => {
+    const updated = await tx
+      .update(transactions)
+      .set({ paidOn: null, affectsBalance: true })
+      .where(eq(transactions.id, parsed.data.id))
+      .returning({ id: transactions.id });
+    if (updated.length === 0) throw new ActionError("forbidden");
   });
   if (result.ok) refresh();
   return result.ok ? ok() : result;
