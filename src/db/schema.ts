@@ -867,7 +867,7 @@ export const pushSubscriptions = pgTable(
   ],
 ).enableRLS();
 
-export const NOTIFICATION_KINDS = ["bills", "budgets", "invites", "goals"] as const;
+export const NOTIFICATION_KINDS = ["bills", "budgets", "invites", "goals", "weekly"] as const;
 
 /** Which push notifications a user wants. A missing row means all on. */
 export const notificationPreferences = pgTable("notification_preferences", {
@@ -878,6 +878,8 @@ export const notificationPreferences = pgTable("notification_preferences", {
   budgets: boolean("budgets").notNull().default(true),
   invites: boolean("invites").notNull().default(true),
   goals: boolean("goals").notNull().default(true),
+  /** Monday summary of last week (spending, streak, challenges). */
+  weekly: boolean("weekly").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS();
 
@@ -892,6 +894,46 @@ export const notificationLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] }), index("notification_log_created_idx").on(t.createdAt)],
+).enableRLS();
+
+export const CHALLENGE_KINDS = ["no_category", "spend_less", "no_spend_days", "daily_log"] as const;
+
+/**
+ * A monthly household challenge (ADR-049). Progress and the result are derived
+ * from entries when read; the row only stores what was picked.
+ */
+export const challenges = pgTable(
+  "challenges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    /** First day of the month the challenge runs in. */
+    month: date("month", { mode: "string" }).notNull(),
+    kind: text("kind", { enum: CHALLENGE_KINDS }).notNull(),
+    /** no_category: the expense category to stay away from (subcategories included). */
+    categoryId: uuid("category_id"),
+    /** no_spend_days: how many days without spending. */
+    target: smallint("target"),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("challenges_household_month_kind_key").on(t.householdId, t.month, t.kind),
+    foreignKey({
+      columns: [t.categoryId, t.householdId],
+      foreignColumns: [categories.id, categories.householdId],
+      name: "challenges_category_fk",
+    }).onDelete("cascade"),
+    check("challenges_kind_check", sql`${t.kind} in ('no_category', 'spend_less', 'no_spend_days', 'daily_log')`),
+    check("challenges_month_day", sql`extract(day from ${t.month}) = 1`),
+    check(
+      "challenges_kind_fields",
+      sql`(${t.kind} = 'no_category') = (${t.categoryId} is not null) and (${t.kind} = 'no_spend_days') = (${t.target} is not null)`,
+    ),
+    check("challenges_target_range", sql`${t.target} is null or ${t.target} between 1 and 31`),
+  ],
 ).enableRLS();
 
 export const AI_FEATURES = ["entry", "receipt", "categorize", "summary", "chat", "explain"] as const;
@@ -922,6 +964,91 @@ export const aiUsage = pgTable(
   ],
 ).enableRLS();
 
+// ---------------------------------------------------------------------------
+// Net worth: investments tracked by hand (no market data feed).
+// ---------------------------------------------------------------------------
+
+export const INVESTMENT_KINDS = [
+  "fixed_income",
+  "stocks",
+  "funds",
+  "crypto",
+  "pension",
+  "real_estate",
+  "other",
+] as const;
+
+/**
+ * An investment the household keeps track of by hand. Its value is the latest
+ * entry's `value_minor`; owned like accounts (shared or one member's).
+ */
+export const investments = pgTable(
+  "investments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: INVESTMENT_KINDS }).notNull(),
+    ownership: text("ownership", { enum: ACCOUNT_OWNERSHIP }).notNull().default("shared"),
+    /** Set only for personal investments: the member who owns it. */
+    ownerUserId: uuid("owner_user_id").references(() => authUsers.id, { onDelete: "set null" }),
+    color: text("color", { enum: COLOR_KEYS }).notNull().default("teal"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("investments_household_idx").on(t.householdId),
+    uniqueIndex("investments_id_household_key").on(t.id, t.householdId),
+    check("investments_name_length", sql`char_length(${t.name}) between 1 and 60`),
+    check(
+      "investments_kind_check",
+      sql`${t.kind} in ('fixed_income', 'stocks', 'funds', 'crypto', 'pension', 'real_estate', 'other')`,
+    ),
+    check("investments_ownership_check", sql`${t.ownership} in ('shared', 'personal')`),
+    check(
+      "investments_personal_owner",
+      sql`(${t.ownership} = 'shared' and ${t.ownerUserId} is null) or ${t.ownership} = 'personal'`,
+    ),
+    check("investments_color_format", sql`${t.color} ~ '^[a-z]{3,10}$'`),
+  ],
+).enableRLS();
+
+/**
+ * A dated update of an investment: what it is worth on that day, and how much
+ * money was put in (positive) or taken out (negative) since the last update.
+ */
+export const investmentEntries = pgTable(
+  "investment_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    investmentId: uuid("investment_id").notNull(),
+    enteredOn: date("entered_on", { mode: "string" }).notNull(),
+    valueMinor: bigint("value_minor", { mode: "number" }).notNull(),
+    contributedMinor: bigint("contributed_minor", { mode: "number" }).notNull().default(0),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("investment_entries_investment_idx").on(t.investmentId, t.enteredOn),
+    foreignKey({
+      columns: [t.investmentId, t.householdId],
+      foreignColumns: [investments.id, investments.householdId],
+      name: "investment_entries_investment_fk",
+    }).onDelete("cascade"),
+    check("investment_entries_value", sql`${t.valueMinor} >= 0 and ${t.valueMinor} < 100000000000000`),
+    check("investment_entries_contributed", sql`abs(${t.contributedMinor}) < 100000000000000`),
+    check("investment_entries_note_length", sql`${t.note} is null or char_length(${t.note}) <= 120`),
+  ],
+).enableRLS();
+
 export type Profile = typeof profiles.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type HouseholdMember = typeof householdMembers.$inferSelect;
@@ -943,3 +1070,6 @@ export type GoalContribution = typeof goalContributions.$inferSelect;
 export type ImportBatch = typeof importBatches.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type NotificationPreferences = typeof notificationPreferences.$inferSelect;
+export type Challenge = typeof challenges.$inferSelect;
+export type Investment = typeof investments.$inferSelect;
+export type InvestmentEntry = typeof investmentEntries.$inferSelect;

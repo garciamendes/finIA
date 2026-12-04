@@ -6,12 +6,14 @@ import {
   Download,
   Gauge,
   HandCoins,
+  Landmark,
   Palette,
   Repeat,
   Settings,
   ShieldCheck,
   Shapes,
   Sparkles,
+  Trophy,
   Users,
   Wallet,
 } from "lucide-react";
@@ -26,9 +28,11 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
   const t = await getTranslations("more");
   const links = [
     { href: "/insights", label: t("insights"), icon: Activity },
+    { href: "/challenges", label: t("challenges"), icon: Trophy },
     { href: "/assistant", label: t("assistant"), icon: Sparkles },
     { href: "/accounts", label: t("accounts"), icon: Wallet },
     { href: "/wallet", label: t("wallet"), icon: Coins },
+    { href: "/wealth", label: t("wealth"), icon: Landmark },
     { href: "/import", label: t("import"), icon: FileUp },
     { href: "/budgets", label: t("budgets"), icon: Gauge },
     { href: "/recurring", label: t("recurring"), icon: Repeat },

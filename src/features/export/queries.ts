@@ -67,6 +67,8 @@ export const BACKUP_TABLES = [
   "budgets",
   "goals",
   "goal_contributions",
+  "investments",
+  "investment_entries",
   "merchant_category_map",
 ] as const;
 

@@ -145,14 +145,42 @@
     {
       "idx": 20,
       "version": "7",
-      "when": 1796357068861,
-      "tag": "20261204040428_mfa_recovery_codes",
+      "when": 1796356920031,
+      "tag": "20261204040200_investments",
       "breakpoints": true
     },
     {
       "idx": 21,
       "version": "7",
-      "when": 1796357069885,
+      "when": 1796356926305,
+      "tag": "20261204040206_investments_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796395090559,
+      "tag": "20261204040300_engagement",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796395091236,
+      "tag": "20261204040301_engagement_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796395725662,
+      "tag": "20261204040428_mfa_recovery_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796395729800,
       "tag": "20261204040429_security_hardening",
       "breakpoints": true
     }

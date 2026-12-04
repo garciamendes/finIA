@@ -1,6 +1,6 @@
 {
-  "id": "4565f710-046c-41e5-8efb-789fbfbe08d9",
-  "prevId": "aa977c40-04aa-46db-a2c4-a990b1e9e9cf",
+  "id": "5e8a09a2-02f6-4735-abeb-9ceb3ccc47f9",
+  "prevId": "8ad61e00-cbfe-4c96-82ab-58a097e6f1a3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -855,6 +855,157 @@
         "categories_not_own_parent": {
           "name": "categories_not_own_parent",
           "value": "\"categories\".\"parent_id\" is null or \"categories\".\"parent_id\" <> \"categories\".\"id\""
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.challenges": {
+      "name": "challenges",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "household_id": {
+          "name": "household_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "month": {
+          "name": "month",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target": {
+          "name": "target",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "challenges_household_month_kind_key": {
+          "name": "challenges_household_month_kind_key",
+          "columns": [
+            {
+              "expression": "household_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "month",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "challenges_household_id_households_id_fk": {
+          "name": "challenges_household_id_households_id_fk",
+          "tableFrom": "challenges",
+          "columnsFrom": [
+            "household_id"
+          ],
+          "tableTo": "households",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "challenges_created_by_users_id_fk": {
+          "name": "challenges_created_by_users_id_fk",
+          "tableFrom": "challenges",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        },
+        "challenges_category_fk": {
+          "name": "challenges_category_fk",
+          "tableFrom": "challenges",
+          "columnsFrom": [
+            "category_id",
+            "household_id"
+          ],
+          "tableTo": "categories",
+          "columnsTo": [
+            "id",
+            "household_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "challenges_kind_check": {
+          "name": "challenges_kind_check",
+          "value": "\"challenges\".\"kind\" in ('no_category', 'spend_less', 'no_spend_days', 'daily_log')"
+        },
+        "challenges_month_day": {
+          "name": "challenges_month_day",
+          "value": "extract(day from \"challenges\".\"month\") = 1"
+        },
+        "challenges_kind_fields": {
+          "name": "challenges_kind_fields",
+          "value": "(\"challenges\".\"kind\" = 'no_category') = (\"challenges\".\"category_id\" is not null) and (\"challenges\".\"kind\" = 'no_spend_days') = (\"challenges\".\"target\" is not null)"
+        },
+        "challenges_target_range": {
+          "name": "challenges_target_range",
+          "value": "\"challenges\".\"target\" is null or \"challenges\".\"target\" between 1 and 31"
         }
       },
       "isRLSEnabled": true
@@ -1765,6 +1916,338 @@
       },
       "isRLSEnabled": true
     },
+    "public.investment_entries": {
+      "name": "investment_entries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "household_id": {
+          "name": "household_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "investment_id": {
+          "name": "investment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entered_on": {
+          "name": "entered_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value_minor": {
+          "name": "value_minor",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contributed_minor": {
+          "name": "contributed_minor",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "investment_entries_investment_idx": {
+          "name": "investment_entries_investment_idx",
+          "columns": [
+            {
+              "expression": "investment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "entered_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "investment_entries_household_id_households_id_fk": {
+          "name": "investment_entries_household_id_households_id_fk",
+          "tableFrom": "investment_entries",
+          "columnsFrom": [
+            "household_id"
+          ],
+          "tableTo": "households",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "investment_entries_created_by_users_id_fk": {
+          "name": "investment_entries_created_by_users_id_fk",
+          "tableFrom": "investment_entries",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        },
+        "investment_entries_investment_fk": {
+          "name": "investment_entries_investment_fk",
+          "tableFrom": "investment_entries",
+          "columnsFrom": [
+            "investment_id",
+            "household_id"
+          ],
+          "tableTo": "investments",
+          "columnsTo": [
+            "id",
+            "household_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "investment_entries_value": {
+          "name": "investment_entries_value",
+          "value": "\"investment_entries\".\"value_minor\" >= 0 and \"investment_entries\".\"value_minor\" < 100000000000000"
+        },
+        "investment_entries_contributed": {
+          "name": "investment_entries_contributed",
+          "value": "abs(\"investment_entries\".\"contributed_minor\") < 100000000000000"
+        },
+        "investment_entries_note_length": {
+          "name": "investment_entries_note_length",
+          "value": "\"investment_entries\".\"note\" is null or char_length(\"investment_entries\".\"note\") <= 120"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.investments": {
+      "name": "investments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "household_id": {
+          "name": "household_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ownership": {
+          "name": "ownership",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'shared'"
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'teal'"
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "investments_household_idx": {
+          "name": "investments_household_idx",
+          "columns": [
+            {
+              "expression": "household_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "investments_id_household_key": {
+          "name": "investments_id_household_key",
+          "columns": [
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "household_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "investments_household_id_households_id_fk": {
+          "name": "investments_household_id_households_id_fk",
+          "tableFrom": "investments",
+          "columnsFrom": [
+            "household_id"
+          ],
+          "tableTo": "households",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "investments_owner_user_id_users_id_fk": {
+          "name": "investments_owner_user_id_users_id_fk",
+          "tableFrom": "investments",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        },
+        "investments_created_by_users_id_fk": {
+          "name": "investments_created_by_users_id_fk",
+          "tableFrom": "investments",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "investments_name_length": {
+          "name": "investments_name_length",
+          "value": "char_length(\"investments\".\"name\") between 1 and 60"
+        },
+        "investments_kind_check": {
+          "name": "investments_kind_check",
+          "value": "\"investments\".\"kind\" in ('fixed_income', 'stocks', 'funds', 'crypto', 'pension', 'real_estate', 'other')"
+        },
+        "investments_ownership_check": {
+          "name": "investments_ownership_check",
+          "value": "\"investments\".\"ownership\" in ('shared', 'personal')"
+        },
+        "investments_personal_owner": {
+          "name": "investments_personal_owner",
+          "value": "(\"investments\".\"ownership\" = 'shared' and \"investments\".\"owner_user_id\" is null) or \"investments\".\"ownership\" = 'personal'"
+        },
+        "investments_color_format": {
+          "name": "investments_color_format",
+          "value": "\"investments\".\"color\" ~ '^[a-z]{3,10}$'"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "public.invites": {
       "name": "invites",
       "schema": "",
@@ -2222,6 +2705,13 @@
         },
         "goals": {
           "name": "goals",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "weekly": {
+          "name": "weekly",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

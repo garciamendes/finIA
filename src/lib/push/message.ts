@@ -7,7 +7,13 @@ export type PushMessage = { title: string; body: string; url: string; tag?: stri
 
 export type Preferences = Record<NotificationKind, boolean>;
 
-export const DEFAULT_PREFERENCES: Preferences = { bills: true, budgets: true, invites: true, goals: true };
+export const DEFAULT_PREFERENCES: Preferences = {
+  bills: true,
+  budgets: true,
+  invites: true,
+  goals: true,
+  weekly: true,
+};
 
 /**
  * Who gets a notification: the given users minus `exclude`, who want this

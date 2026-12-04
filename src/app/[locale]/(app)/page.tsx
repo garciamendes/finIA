@@ -3,6 +3,10 @@ import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { listAccounts, usableAccounts } from "@/features/accounts/queries";
+import { Celebrations } from "@/features/engagement/components/celebrations";
+import { HomeChallenges } from "@/features/engagement/components/home-challenges";
+import { StreakChip } from "@/features/engagement/components/streak-card";
+import { loadEngagement } from "@/features/engagement/queries";
 import { DueSoon } from "@/features/home/components/due-soon";
 import { MonthBills } from "@/features/home/components/month-bills";
 import { MonthSummaryCard } from "@/features/home/components/month-summary-card";
@@ -66,7 +70,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const today = todayIn(current.timezone);
   const part = dayPart(current.timezone);
   const lastDay = monthEnd(today);
-  const [accounts, recent, scheduled, dueBills, insights, paid] = await Promise.all([
+  const [accounts, recent, scheduled, dueBills, insights, paid, engagement] = await Promise.all([
     listAccounts(user.claims, current.id),
     listTransactions(user.claims, current.id, {}, null, 5),
     // Card purchases are already in the card bill below.
@@ -74,6 +78,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     upcomingBills(user.claims, current.id, today, UPCOMING_HOME_DAYS),
     loadInsights(user.claims, current, today),
     listMonthBillsPosted(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
+    loadEngagement(user.claims, current, today),
   ]);
   // Rule occurrences, card bills and entries already typed in with a future date.
   const until = addDays(today, UPCOMING_HOME_DAYS);
@@ -105,7 +110,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   return (
     <>
       <header className="flex flex-col">
-        <span className="text-sm text-muted-foreground">{current.name}</span>
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate text-sm text-muted-foreground">{current.name}</span>
+          {engagement.streak.current > 0 ? (
+            <Link href="/challenges" className="shrink-0 rounded-pill">
+              <StreakChip streak={engagement.streak} />
+            </Link>
+          ) : null}
+        </span>
         <h1 className="text-[clamp(26px,8vw,40px)] leading-tight font-bold tracking-tight">
           {name ? t(GREETING[part], { name }) : t(`${GREETING[part]}NoName`)}{" "}
           <span className="wave" aria-hidden>
@@ -136,6 +148,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             can(current.role, "transactions.edit_any") ||
             (authorId === user.id && can(current.role, "transactions.edit_own"))
           }
+          today={today}
+          currency={current.currency}
+          locale={locale}
+        />
+      ) : null}
+      {hasAnything ? (
+        <HomeChallenges
+          challenges={engagement.current}
+          canPlay={can(current.role, "transactions.create")}
           today={today}
           currency={current.currency}
           locale={locale}
@@ -193,6 +214,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <BarChart3 className="size-4" aria-hidden />
         {t("moreInsights")}
       </Link>
+      <Celebrations householdId={current.id} engagement={engagement} locale={locale} />
     </>
   );
 }

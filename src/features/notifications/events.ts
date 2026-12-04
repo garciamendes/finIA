@@ -1,7 +1,9 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
-import { db } from "@/db/client";
+import { db, withRls } from "@/db/client";
+import { loadEngagement } from "@/features/engagement/queries";
+import { isSummaryDay, percentChange, previousWeek } from "@/features/engagement/weekly";
 import { upcomingBills } from "@/features/recurring/queries";
 import { addDays, todayIn } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -157,6 +159,81 @@ export async function notifyUpcomingBills(): Promise<number> {
             body: names.slice(0, 3).join(", ") + (names.length > 3 ? "…" : ""),
             url: `/${locale}/recurring`,
             tag: `bills-${target.household_id}`,
+          };
+        },
+      });
+    });
+  }
+  return sent;
+}
+
+/**
+ * Daily (cron), acting on Mondays in each household's time zone: last week's
+ * spending against the week before, the top category, the reader's streak and
+ * running challenges. Read as each user (RLS), once per user, household and week.
+ */
+export async function notifyWeeklySummary(now: Date = new Date()): Promise<number> {
+  if (!pushConfigured()) return 0;
+  const targets = await db().execute<{ user_id: string; household_id: string; timezone: string; currency: string }>(sql`
+    select distinct m.user_id, m.household_id, h.timezone, h.currency
+    from public.household_members m
+    join public.households h on h.id = m.household_id
+    join public.push_subscriptions s on s.user_id = m.user_id
+    left join public.notification_preferences p on p.user_id = m.user_id
+    where coalesce(p.weekly, true)
+  `);
+  let sent = 0;
+  for (const target of targets) {
+    const today = todayIn(target.timezone, now);
+    if (!isSummaryDay(today)) continue;
+    await safely("weekly", async () => {
+      const week = previousWeek(today);
+      const before = previousWeek(week.from);
+      const claims = { sub: target.user_id, role: "authenticated" };
+      const [[totals], engagement] = await Promise.all([
+        withRls(claims, (tx) =>
+          tx.execute<{ spent: string; before: string; top: string | null; entries: number }>(sql`
+            select
+              coalesce(sum(t.amount_minor) filter (where t.type = 'expense' and t.occurred_on between ${week.from}::date and ${week.to}::date), 0) as spent,
+              coalesce(sum(t.amount_minor) filter (where t.type = 'expense' and t.occurred_on between ${before.from}::date and ${before.to}::date), 0) as before,
+              (select c.name from public.transactions x join public.categories c on c.id = x.category_id
+                where x.household_id = ${target.household_id} and x.deleted_at is null and x.type = 'expense'
+                  and x.occurred_on between ${week.from}::date and ${week.to}::date
+                group by c.name order by sum(x.amount_minor) desc limit 1) as top,
+              count(*) filter (where t.occurred_on between ${week.from}::date and ${week.to}::date)::int as entries
+            from public.transactions t
+            where t.household_id = ${target.household_id} and t.deleted_at is null
+              and t.occurred_on between ${before.from}::date and ${week.to}::date
+          `),
+        ),
+        loadEngagement(claims, { id: target.household_id, timezone: target.timezone }, today),
+      ]);
+      const spent = Number(totals?.spent ?? 0);
+      const running = engagement.current.filter((c) => c.status === "active").length;
+      // A quiet household with nothing going on gets no push.
+      if ((totals?.entries ?? 0) === 0 && running === 0 && engagement.streak.current === 0) return;
+      const change = percentChange(spent, Number(totals?.before ?? 0));
+      sent += await notify({
+        userIds: [target.user_id],
+        kind: "weekly",
+        key: `weekly:${target.household_id}:${week.from}`,
+        build: async (locale) => {
+          const t = await getTranslations({ locale, namespace: "push" });
+          const parts = [
+            change === null
+              ? null
+              : change <= 0
+                ? t("weeklyLess", { percent: -change })
+                : t("weeklyMore", { percent: change }),
+            totals?.top ? t("weeklyTop", { category: totals.top }) : null,
+            engagement.streak.current > 1 ? t("weeklyStreak", { count: engagement.streak.current }) : null,
+            running ? t("weeklyChallenges", { count: running }) : null,
+          ].filter(Boolean);
+          return {
+            title: t("weeklyTitle", { amount: formatMoney(spent, target.currency, locale) }),
+            body: parts.length ? parts.join(" · ") : t("weeklyQuiet"),
+            url: `/${locale}/challenges`,
+            tag: `weekly-${target.household_id}`,
           };
         },
       });
