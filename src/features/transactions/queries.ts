@@ -163,7 +163,7 @@ export async function listUpcomingTransactions(
 }
 
 /**
- * This month's bills already posted (ADR-046): expenses that recurring rules
+ * This month's bills already posted (ADR-045): expenses that recurring rules
  * posted between `from` and `to`, plus any expense marked paid in that
  * range. Card purchases count as settled (they are paid through the card bill).
  * Not paid yet first, oldest first.

@@ -62,7 +62,7 @@ export type CashRunway = {
 };
 
 /**
- * Lowest point of cash before the next income arrives (ADR-046): starting
+ * Lowest point of cash before the next income arrives (ADR-045): starting
  * from cash today, takes out each bill on its due date (overdue ones today)
  * until the day before the next expected income, or the month's end when no
  * income is coming. Null when no bill falls in that window, since the

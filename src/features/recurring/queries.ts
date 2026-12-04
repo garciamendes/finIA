@@ -202,7 +202,7 @@ export async function upcomingBills(
 }
 
 /**
- * Posts any due occurrence the daily cron has not posted yet (ADR-046), so a
+ * Posts any due occurrence the daily cron has not posted yet (ADR-045), so a
  * missed or late cron run never leaves balances behind when someone opens the
  * app. Idempotent and cheap when nothing is due; failures are ignored here
  * because the cron still covers them.
