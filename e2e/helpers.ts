@@ -88,7 +88,13 @@ export async function loginWithEmailCode(page: Page, email: string, locale = "en
  */
 async function retryIfEmailThrottled(page: Page, send: Locator) {
   const alert = page.getByText(/Too many attempts|Muitas tentativas/);
-  if (!(await alert.isVisible({ timeout: 2_000 }).catch(() => false))) return;
+  // Wait for whichever comes first: the code step or the throttle alert.
+  await page
+    .getByLabel(/6-digit code|Código de 6 dígitos/)
+    .or(alert)
+    .first()
+    .waitFor({ timeout: 10_000 });
+  if (!(await alert.isVisible())) return;
   const seconds = Number((await alert.textContent())?.match(/(\d+)/)?.[1] ?? 60);
   await page.waitForTimeout((seconds + 2) * 1_000);
   await send.click();
