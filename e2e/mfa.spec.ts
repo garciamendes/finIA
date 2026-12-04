@@ -14,7 +14,7 @@ async function typeCode(page: Page, code: string) {
 }
 
 test("two-step verification: set up, sign in with the app, recover with a code", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const used = new Set<number>();
   const email = uniqueEmail("mfa");
   await loginWithEmailCode(page, email);
@@ -75,7 +75,7 @@ test("two-step verification: set up, sign in with the app, recover with a code",
 });
 
 test("two-step verification: new recovery codes and turning it off need a code", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const used = new Set<number>();
   await loginWithEmailCode(page, uniqueEmail("mfa-off"));
   await skipPasskeyPrompt(page);

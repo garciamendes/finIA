@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type Browser, type CDPSession, type Page } from "@playwright/test";
+import { expect, type Browser, type CDPSession, type Locator, type Page } from "@playwright/test";
 
 export function uniqueEmail(prefix = "e2e") {
   return `${prefix}+${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
@@ -74,9 +74,24 @@ export async function addVirtualAuthenticator(page: Page): Promise<{ cdp: CDPSes
 export async function loginWithEmailCode(page: Page, email: string, locale = "en", previous?: string) {
   await page.goto(`/${locale}/login`);
   await page.getByLabel(/^(Email|E-mail)$/).fill(email);
-  await page.getByRole("button", { name: /Send code|Enviar código|Use email code|Usar código por e-mail/ }).click();
+  const send = page.getByRole("button", { name: /Send code|Enviar código|Use email code|Usar código por e-mail/ });
+  await send.click();
+  await retryIfEmailThrottled(page, send);
   const code = await waitForLoginCode(email, previous);
   await page.getByLabel(/6-digit code|Código de 6 dígitos/).fill(code);
+}
+
+/**
+ * Supabase Auth refuses a second sign-in email to the same address within its
+ * per-address window (60 s on the local stack). Tests that sign in again wait
+ * out that window once instead of failing.
+ */
+async function retryIfEmailThrottled(page: Page, send: Locator) {
+  const alert = page.getByText(/Too many attempts|Muitas tentativas/);
+  if (!(await alert.isVisible({ timeout: 2_000 }).catch(() => false))) return;
+  const seconds = Number((await alert.textContent())?.match(/(\d+)/)?.[1] ?? 60);
+  await page.waitForTimeout((seconds + 2) * 1_000);
+  await send.click();
 }
 
 export async function skipPasskeyPrompt(page: Page) {
