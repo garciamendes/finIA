@@ -127,6 +127,20 @@
       "when": 1796339591107,
       "tag": "20261203231311_debt_payments_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796354681731,
+      "tag": "20261204032441_transaction_paid",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796354694737,
+      "tag": "20261204032454_transaction_paid_rls",
+      "breakpoints": true
     }
   ]
 }

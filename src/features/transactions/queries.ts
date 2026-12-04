@@ -143,7 +143,7 @@ export async function listUpcomingTransactions(
   const rows = await selectRows(
     claims,
     sql`t.household_id = ${householdId} and t.deleted_at is null
-        and t.occurred_on > ${today} and t.occurred_on <= ${today} + ${UPCOMING_DAYS}::int
+        and t.occurred_on > ${today} and t.occurred_on <= ${today} + ${UPCOMING_DAYS}::int and t.paid_on is null
         ${excludeCards ? sql`and a.type <> 'credit_card'` : sql``}
         and (t.installment_plan_id is null or t.id = (
           select n.id from public.transactions n
@@ -242,6 +242,9 @@ export type TransactionDetail = {
   installment: { planId: string; number: number; count: number; totalMinor: number } | null;
   recurringRuleId: string | null;
   invoiceMonth: string | null;
+  /** "Mark as paid": payment day, and whether it came out of the wallet. */
+  paidOn: string | null;
+  affectsBalance: boolean;
   tags: string[];
   attachments: Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number }>;
   events: Array<{
@@ -279,13 +282,16 @@ export async function getTransaction(claims: JwtClaims, id: string): Promise<Tra
       installment_total: string | null;
       recurring_rule_id: string | null;
       invoice_month: string | null;
+      paid_on: string | null;
+      affects_balance: boolean;
     }>(sql`
       select t.id, t.household_id, t.type, t.amount_minor, t.account_id, t.to_account_id, t.category_id,
              t.occurred_on::text as occurred_on, t.description, t.notes, t.created_by,
              coalesce(p.display_name, p.email) as created_by_name, t.created_at::text as created_at, t.deleted_at::text as deleted_at,
              t.is_private, t.paid_by, t.split_mode, t.installment_plan_id, t.installment_number,
              ip.installments as installment_count, ip.total_minor as installment_total,
-             t.recurring_rule_id, t.invoice_month::text as invoice_month
+             t.recurring_rule_id, t.invoice_month::text as invoice_month,
+             t.paid_on::text as paid_on, t.affects_balance
       from public.transactions t
       left join public.profiles p on p.id = t.created_by
       left join public.installment_plans ip on ip.id = t.installment_plan_id
@@ -342,6 +348,8 @@ export async function getTransaction(claims: JwtClaims, id: string): Promise<Tra
           : null,
       recurringRuleId: row.recurring_rule_id,
       invoiceMonth: row.invoice_month,
+      paidOn: row.paid_on,
+      affectsBalance: row.affects_balance,
       tags: tagRows.map((t) => t.name),
       attachments: attachmentRows.map((a) => ({
         id: a.id,
