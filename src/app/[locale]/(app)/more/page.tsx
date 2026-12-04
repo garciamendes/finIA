@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Shapes,
   Sparkles,
+  Trophy,
   Users,
   Wallet,
 } from "lucide-react";
@@ -26,6 +27,7 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
   const t = await getTranslations("more");
   const links = [
     { href: "/insights", label: t("insights"), icon: Activity },
+    { href: "/challenges", label: t("challenges"), icon: Trophy },
     { href: "/assistant", label: t("assistant"), icon: Sparkles },
     { href: "/accounts", label: t("accounts"), icon: Wallet },
     { href: "/wallet", label: t("wallet"), icon: Coins },
