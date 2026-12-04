@@ -141,6 +141,20 @@
       "when": 1796354694737,
       "tag": "20261204032454_transaction_paid_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796356920031,
+      "tag": "20261204040200_investments",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796356926305,
+      "tag": "20261204040206_investments_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import {
   Gauge,
   HandCoins,
   Home,
+  Landmark,
   Menu,
   PiggyBank,
   ReceiptText,
@@ -26,6 +27,7 @@ export type NavItem = {
     | "/household"
     | "/accounts"
     | "/wallet"
+    | "/wealth"
     | "/categories"
     | "/recurring"
     | "/budgets"
@@ -41,6 +43,7 @@ export type NavItem = {
     | "household"
     | "accounts"
     | "wallet"
+    | "wealth"
     | "categories"
     | "recurring"
     | "budgets"
@@ -62,6 +65,7 @@ export const SIDEBAR_EXTRA: NavItem[] = [
   { href: "/assistant", labelKey: "assistant", icon: Sparkles },
   { href: "/accounts", labelKey: "accounts", icon: Wallet },
   { href: "/wallet", labelKey: "wallet", icon: Coins },
+  { href: "/wealth", labelKey: "wealth", icon: Landmark },
   { href: "/budgets", labelKey: "budgets", icon: Gauge },
   { href: "/recurring", labelKey: "recurring", icon: Repeat },
   { href: "/splits", labelKey: "splits", icon: HandCoins },

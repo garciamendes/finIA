@@ -33,6 +33,7 @@ export function dbErrorCode(error: unknown): ActionErrorCode {
     case "invalid_split":
     case "invalid_account":
     case "goal_archived":
+    case "investment_archived":
     case "insufficient_goal_balance":
     case "invalid_range":
       return "invalid_input";
