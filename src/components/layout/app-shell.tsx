@@ -2,12 +2,22 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { QuickEntryProvider } from "@/features/transactions/components/quick-entry/quick-entry-provider";
 import type { QuickEntryData } from "@/features/transactions/components/quick-entry/types";
+import { AppLockGuard } from "./app-lock-guard";
 import { BottomNav } from "./bottom-nav";
 import { LiveUpdates } from "./live-updates";
 import { PullToRefresh } from "./pull-to-refresh";
 import { Sidebar } from "./sidebar";
 
-export function AppShell({ children, quickEntry }: { children: ReactNode; quickEntry: QuickEntryData }) {
+export function AppShell({
+  children,
+  quickEntry,
+  lockTimeout = null,
+}: {
+  children: ReactNode;
+  quickEntry: QuickEntryData;
+  /** Minutes, when this device has the app lock on (ADR-050). */
+  lockTimeout?: number | null;
+}) {
   const t = useTranslations("nav");
   return (
     <QuickEntryProvider data={quickEntry}>
@@ -30,6 +40,7 @@ export function AppShell({ children, quickEntry }: { children: ReactNode; quickE
         </main>
         <BottomNav />
       </div>
+      {lockTimeout !== null ? <AppLockGuard timeoutMinutes={lockTimeout} /> : null}
     </QuickEntryProvider>
   );
 }

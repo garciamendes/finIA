@@ -56,6 +56,12 @@ Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the s
 5. **Summary, anomalies, what-if**: tap "Escrever resumo com IA", tap "Explicar com IA" on an anomaly and change "Guardar a mais por mês": the what-if numbers change without AI.
 6. **Off switch**: Configurações → IA → turn "Usar recursos de IA" off. The assistant shows a notice and the AI box disappears from Adicionar. With a low `AI_MONTHLY_TOKEN_CAP_PER_HOUSEHOLD`, the limit notice appears.
 
+## App lock (ADR-050)
+
+- Opt-in per device in Configurações → Segurança → **Bloqueio do app**. Nothing to configure in Supabase or Vercel: the cookies are signed with `APP_LOCK_SECRET` when set, otherwise with a key derived from `SUPABASE_SECRET_KEY` / `DATABASE_URL`. Changing that secret (or the DB password, when it is the source) locks every device that had the lock on; their users tap **Entrar de outro jeito** and sign in again.
+- Uses the app's own host as the WebAuthn RP ID, so a lock set up on one domain does not carry over to another; turning it off and on again fixes it.
+- Manual test on iPhone (installed app): Segurança → Ativar bloqueio → Face ID. Close the app from the switcher, wait past the chosen time, open it: the lock screen asks for Face ID before anything shows. Send the app to the background with the "Sempre que voltar ao app" option and come back after 10 s: the page is covered until Face ID passes. In the app switcher the app shows a blank screen.
+
 ## Two-step verification (TOTP)
 
 - TOTP is on by default in Supabase Auth (Authentication → Multi-Factor → Authenticator app: enabled). Nothing to pay or switch on.

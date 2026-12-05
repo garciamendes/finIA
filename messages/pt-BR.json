@@ -1578,5 +1578,25 @@
       "blackQuarter": "3 meses fechados com sobra"
     },
     "pastTitle": "Desafios anteriores"
+  },
+  "appLock": {
+    "cardTitle": "Bloqueio do app",
+    "cardDescription": "Peça Face ID, Touch ID ou a biometria do aparelho para abrir o app. Vale só para este aparelho.",
+    "turnOn": "Ativar bloqueio",
+    "turnOff": "Desativar bloqueio",
+    "onHere": "Ativado neste aparelho",
+    "notSupported": "Este aparelho ou navegador não tem Face ID, Touch ID ou biometria disponível.",
+    "timeoutLabel": "Pedir de novo",
+    "timeoutNow": "Sempre que voltar ao app",
+    "timeoutMinutes": "Depois de {count, plural, one {# minuto} other {# minutos}} fora do app",
+    "enabledToast": "Bloqueio ativado. O app vai pedir sua biometria para abrir.",
+    "disabledToast": "Bloqueio desativado neste aparelho.",
+    "lockedTitle": "ByeMoney está bloqueado",
+    "lockedSubtitle": "Use o Face ID ou a biometria do aparelho para ver suas finanças.",
+    "unlock": "Desbloquear",
+    "failed": "Não deu para confirmar sua biometria. Tente de novo.",
+    "unavailable": "O bloqueio deste aparelho não pode ser usado. Entre de outro jeito para continuar.",
+    "otherWay": "Entrar de outro jeito",
+    "otherWayHint": "Você sai da conta, entra com o código por e-mail e o bloqueio fica desativado até você ligar de novo."
   }
 }
