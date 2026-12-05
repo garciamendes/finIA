@@ -25,7 +25,7 @@ export default async function SecondStepPage({
   const next = safeNextPath((await searchParams).next) ?? "/";
   const state = await getSessionState();
   if (state.status === "signed_out") redirect({ href: "/login", locale });
-  if (state.status === "signed_in") redirect({ href: next, locale });
+  if (state.status === "signed_in" || state.status === "locked") redirect({ href: next, locale });
   const t = await getTranslations("mfa");
 
   return (

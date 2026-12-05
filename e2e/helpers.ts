@@ -102,7 +102,12 @@ async function retryIfEmailThrottled(page: Page, send: Locator) {
 
 export async function skipPasskeyPrompt(page: Page) {
   const notNow = page.getByRole("button", { name: "Not now" });
-  if (await notNow.isVisible({ timeout: 5_000 }).catch(() => false)) await notNow.click();
+  // isVisible() does not wait, so wait for the prompt explicitly.
+  const shown = await notNow
+    .waitFor({ timeout: 5_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (shown) await notNow.click();
 }
 
 export async function signIn(page: Page, email: string) {

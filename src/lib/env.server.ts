@@ -4,6 +4,8 @@ import { z } from "zod";
 const serverSchema = z.object({
   DATABASE_URL: z.string().min(1),
   SUPABASE_SECRET_KEY: z.string().min(1).optional(),
+  /** Signs the app lock cookies (ADR-050). Optional: derived from the secrets above when missing. */
+  APP_LOCK_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
   /** Shared secret Vercel Cron sends as `Authorization: Bearer <CRON_SECRET>` (at least 32 characters). */
   CRON_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
   /** Web push (VAPID). Push is off when either is missing. */

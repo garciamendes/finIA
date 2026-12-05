@@ -1578,5 +1578,25 @@
       "blackQuarter": "3 months closed with money left"
     },
     "pastTitle": "Past challenges"
+  },
+  "appLock": {
+    "cardTitle": "App lock",
+    "cardDescription": "Ask for Face ID, Touch ID or the device's biometrics to open the app. Applies to this device only.",
+    "turnOn": "Turn on app lock",
+    "turnOff": "Turn off app lock",
+    "onHere": "On for this device",
+    "notSupported": "This device or browser has no Face ID, Touch ID or biometrics available.",
+    "timeoutLabel": "Ask again",
+    "timeoutNow": "Every time you come back",
+    "timeoutMinutes": "After {count, plural, one {# minute} other {# minutes}} away",
+    "enabledToast": "App lock is on. The app will ask for your biometrics to open.",
+    "disabledToast": "App lock is off for this device.",
+    "lockedTitle": "ByeMoney is locked",
+    "lockedSubtitle": "Use Face ID or your device's biometrics to see your finances.",
+    "unlock": "Unlock",
+    "failed": "Couldn't confirm your biometrics. Try again.",
+    "unavailable": "This device's lock can't be used. Sign in another way to continue.",
+    "otherWay": "Sign in another way",
+    "otherWayHint": "You'll be signed out, sign in with the email code, and the lock stays off until you turn it on again."
   }
 }

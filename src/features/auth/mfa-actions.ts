@@ -94,7 +94,7 @@ export async function verifyLoginTotp(input: { code: string }): Promise<ActionRe
   if (!parsed.success) return fail("invalid_input");
   const state = await getSessionState();
   if (state.status === "signed_out") return fail("unauthorized");
-  if (state.status === "signed_in") return ok();
+  if (state.status !== "second_step") return ok();
   const supabase = await createSupabaseServerClient();
   return verifyTotp(supabase, state.user, parsed.data.code);
 }

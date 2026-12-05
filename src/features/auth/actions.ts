@@ -14,6 +14,7 @@ import {
   type CredentialRequestOptionsJSON,
   type PasskeyChallenge,
 } from "@/lib/auth/passkeys";
+import { clearAppLock } from "@/lib/auth/app-lock";
 import { canRemovePasskey, defaultPasskeyName } from "@/lib/auth/login-methods";
 import { needsSecondStep } from "@/lib/auth/mfa";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -168,7 +169,12 @@ export async function deleteMyPasskey(input: { passkeyId: string }): Promise<Act
   return result.ok ? ok() : fail(result.error);
 }
 
+/**
+ * Signs out on this device. The app lock (ADR-050) goes with the session, so
+ * signing out is also the way past the lock when Face ID is not available.
+ */
 export async function signOut(): Promise<ActionResult> {
+  await clearAppLock();
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut({ scope: "local" });
   return ok();
