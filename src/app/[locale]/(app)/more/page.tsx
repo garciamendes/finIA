@@ -8,6 +8,7 @@ import {
   HandCoins,
   Landmark,
   Palette,
+  PartyPopper,
   Repeat,
   Settings,
   ShieldCheck,
@@ -29,6 +30,7 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
   const links = [
     { href: "/insights", label: t("insights"), icon: Activity },
     { href: "/challenges", label: t("challenges"), icon: Trophy },
+    { href: "/recap", label: t("recap"), icon: PartyPopper },
     { href: "/assistant", label: t("assistant"), icon: Sparkles },
     { href: "/accounts", label: t("accounts"), icon: Wallet },
     { href: "/wallet", label: t("wallet"), icon: Coins },
