@@ -867,7 +867,7 @@ export const pushSubscriptions = pgTable(
   ],
 ).enableRLS();
 
-export const NOTIFICATION_KINDS = ["bills", "budgets", "invites", "goals", "weekly"] as const;
+export const NOTIFICATION_KINDS = ["bills", "budgets", "invites", "goals", "weekly", "subscriptions"] as const;
 
 /** Which push notifications a user wants. A missing row means all on. */
 export const notificationPreferences = pgTable("notification_preferences", {
@@ -880,6 +880,8 @@ export const notificationPreferences = pgTable("notification_preferences", {
   goals: boolean("goals").notNull().default(true),
   /** Monday summary of last week (spending, streak, challenges). */
   weekly: boolean("weekly").notNull().default(true),
+  /** A detected subscription got more expensive (ADR-055). */
+  subscriptions: boolean("subscriptions").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS();
 
@@ -933,6 +935,29 @@ export const challenges = pgTable(
       sql`(${t.kind} = 'no_category') = (${t.categoryId} is not null) and (${t.kind} = 'no_spend_days') = (${t.target} is not null)`,
     ),
     check("challenges_target_range", sql`${t.target} is null or ${t.target} between 1 and 31`),
+  ],
+).enableRLS();
+
+/**
+ * "This is not a subscription": a detected subscription (by its key, see
+ * src/features/subscriptions/detect.ts) a user hid from their own list and
+ * alerts (ADR-055). Subscriptions themselves are derived from entries on read.
+ */
+export const subscriptionDismissals = pgTable(
+  "subscription_dismissals",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.householdId, t.key] }),
+    check("subscription_dismissals_key_length", sql`char_length(${t.key}) between 1 and 120`),
   ],
 ).enableRLS();
 
@@ -1052,7 +1077,7 @@ export const investmentEntries = pgTable(
 export const BANK_PROVIDERS = ["pluggy"] as const;
 
 /**
- * A member's own Open Finance credentials (ADR-051). Personal: only the member
+ * A member's own Open Finance credentials (ADR-056). Personal: only the member
  * who saved them can see or use them. The secret is encrypted by the app
  * (AES-256-GCM with BANK_SYNC_KEY) before it reaches the database.
  */

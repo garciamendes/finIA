@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, Check, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Copy, Sparkles } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ColorIcon } from "@/components/ui/color-dot";
@@ -30,7 +30,7 @@ export function proposalValues(result: AssistResult, defaultAccountId: string): 
       occurredOn: p.occurredOn,
       description: p.description,
       categoryId: p.categoryId,
-      accountId: defaultAccountId,
+      accountId: p.accountId ?? defaultAccountId,
     };
   }
   const p = result.proposal;
@@ -122,9 +122,32 @@ export function ProposalCard({
             <span className="text-muted-foreground">{t("noCategory")}</span>
           )}
         </Row>
-        <Row label={t("account")}>{account?.name ?? "—"}</Row>
+        <Row label={t("account")}>
+          <span className="flex flex-col">
+            <span>{account?.name ?? "—"}</span>
+            {receipt?.payment ? (
+              <span className="text-xs text-muted-foreground">{t(`payment.${receipt.payment}`)}</span>
+            ) : null}
+          </span>
+        </Row>
       </dl>
 
+      {receipt?.possibleDuplicate ? (
+        <p
+          className="flex items-start gap-2 rounded-card border border-warning/40 bg-warning/10 px-3 py-2 text-xs"
+          data-testid="ai-proposal-duplicate"
+        >
+          <Copy className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          {t("possibleDuplicate", {
+            what: receipt.possibleDuplicate.description || t("anEntry"),
+            date: format.dateTime(dayToDate(receipt.possibleDuplicate.occurredOn), {
+              day: "numeric",
+              month: "short",
+              timeZone: "UTC",
+            }),
+          })}
+        </p>
+      ) : null}
       {receipt && receipt.items.length > 0 ? (
         <details className="rounded-card border px-4 py-2 text-sm">
           <summary className="min-h-9 cursor-pointer py-2 font-medium">
@@ -146,7 +169,11 @@ export function ProposalCard({
           {t("itemsDiffer", { items: money(receipt!.itemsTotalMinor!), total: money(receipt!.totalMinor) })}
         </p>
       ) : null}
-      {receipt ? <p className="text-xs text-muted-foreground">{t("receiptAttached")}</p> : null}
+      {receipt ? (
+        <p className="text-xs text-muted-foreground">
+          {t(result.kind === "receipt" && result.file.type === "application/pdf" ? "pdfAttached" : "receiptAttached")}
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" onClick={onAdjust} disabled={saving}>

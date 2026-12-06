@@ -9,7 +9,7 @@ import { bankSyncConfigured } from "./crypto";
 import { BankError } from "./pluggy";
 
 /**
- * Daily automatic import (ADR-051): for each member who turned it on, reads
+ * Daily automatic import (ADR-056): for each member who turned it on, reads
  * new lines of every linked account and imports the ones that are clearly new
  * (same rules as the import review; possible duplicates are left out), with
  * the suggested categories. Runs as that member under RLS. Returns how many

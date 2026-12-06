@@ -12,6 +12,7 @@ import {
   Settings,
   Shapes,
   Sparkles,
+  TvMinimalPlay,
   Users,
   Wallet,
   type LucideIcon,
@@ -30,6 +31,7 @@ export type NavItem = {
     | "/wealth"
     | "/categories"
     | "/recurring"
+    | "/subscriptions"
     | "/budgets"
     | "/splits"
     | "/insights"
@@ -46,6 +48,7 @@ export type NavItem = {
     | "wealth"
     | "categories"
     | "recurring"
+    | "subscriptions"
     | "budgets"
     | "splits"
     | "insights"
@@ -68,6 +71,7 @@ export const SIDEBAR_EXTRA: NavItem[] = [
   { href: "/wealth", labelKey: "wealth", icon: Landmark },
   { href: "/budgets", labelKey: "budgets", icon: Gauge },
   { href: "/recurring", labelKey: "recurring", icon: Repeat },
+  { href: "/subscriptions", labelKey: "subscriptions", icon: TvMinimalPlay },
   { href: "/splits", labelKey: "splits", icon: HandCoins },
   { href: "/categories", labelKey: "categories", icon: Shapes },
   { href: "/household", labelKey: "household", icon: Users },

@@ -3,22 +3,26 @@ import {
   FileUp,
   ChevronRight,
   Coins,
+  CreditCard,
   Download,
   Gauge,
   HandCoins,
   Landmark,
   Palette,
+  PartyPopper,
   Repeat,
   Settings,
   ShieldCheck,
   Shapes,
   Sparkles,
   Trophy,
+  TvMinimalPlay,
   Users,
   Wallet,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/layout/page-header";
+import { DiscreetToggle } from "@/features/discreet/components/discreet-toggle";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { Link } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
@@ -29,13 +33,16 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
   const links = [
     { href: "/insights", label: t("insights"), icon: Activity },
     { href: "/challenges", label: t("challenges"), icon: Trophy },
+    { href: "/recap", label: t("recap"), icon: PartyPopper },
     { href: "/assistant", label: t("assistant"), icon: Sparkles },
     { href: "/accounts", label: t("accounts"), icon: Wallet },
     { href: "/wallet", label: t("wallet"), icon: Coins },
+    { href: "/installments", label: t("installments"), icon: CreditCard },
     { href: "/wealth", label: t("wealth"), icon: Landmark },
     { href: "/import", label: t("import"), icon: FileUp },
     { href: "/budgets", label: t("budgets"), icon: Gauge },
     { href: "/recurring", label: t("recurring"), icon: Repeat },
+    { href: "/subscriptions", label: t("subscriptions"), icon: TvMinimalPlay },
     { href: "/splits", label: t("splits"), icon: HandCoins },
     { href: "/categories", label: t("categories"), icon: Shapes },
     { href: "/household", label: t("household"), icon: Users },
@@ -49,7 +56,7 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")} action={<DiscreetToggle className="-my-2 -mr-2 md:hidden" />} />
       <ul className="flex flex-col divide-y rounded-card border bg-surface">
         {links.map(({ href, label, icon: Icon }) => (
           <li key={href}>

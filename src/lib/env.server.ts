@@ -29,7 +29,7 @@ const serverSchema = z.object({
     z.coerce.number().int().min(0).default(500_000),
   ),
   /**
-   * Bank sync (Open Finance, ADR-051): base64 of 32 random bytes that encrypts
+   * Bank sync (Open Finance, ADR-056): base64 of 32 random bytes that encrypts
    * members' provider secrets. Bank sync is off when it is missing.
    */
   BANK_SYNC_KEY: z.preprocess(

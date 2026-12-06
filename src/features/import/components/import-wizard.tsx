@@ -31,7 +31,7 @@ export type ImportAccount = {
   id: string;
   name: string;
   isCard: boolean;
-  /** Linked to a bank account through Open Finance (ADR-051). */
+  /** Linked to a bank account through Open Finance (ADR-056). */
   bankLinked?: boolean;
 };
 export type ImportCategory = { id: string; label: string; kind: "expense" | "income" };

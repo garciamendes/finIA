@@ -11,4 +11,5 @@ export const preferencesSchema = z.object({
   invites: z.boolean(),
   goals: z.boolean(),
   weekly: z.boolean(),
+  subscriptions: z.boolean(),
 });

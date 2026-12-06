@@ -13,6 +13,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   invites: true,
   goals: true,
   weekly: true,
+  subscriptions: true,
 };
 
 /**

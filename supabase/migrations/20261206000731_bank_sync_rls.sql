@@ -1,4 +1,4 @@
--- Bank sync through Open Finance (ADR-051). Connections are personal: each
+-- Bank sync through Open Finance (ADR-056). Connections are personal: each
 -- member keeps their own provider credentials (the free personal plans only
 -- cover the holder's own accounts), and nobody else in the household can see
 -- or use them. Imported entries go through import_batches like files do.

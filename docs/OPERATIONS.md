@@ -50,7 +50,7 @@ Known iOS quirks to watch:
 Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the switch and this month's usage.
 
 1. **Natural-language entry**: tap Adicionar, type "gastei 45 na padaria ontem" in "Descreva ou fotografe um recibo" and tap "Preencher com IA". Check amount, date (yesterday), category and account on the proposal, then tap Salvar. Repeat with "padaria 12": the category should say "Pelas suas escolhas anteriores".
-2. **Receipt on iPhone**: in the installed PWA, tap the camera icon and photograph a receipt (HEIC works: the photo is converted to JPEG on the device). Check total, date and items, and the warning when the items do not add up to the total. Save and open the entry: the receipt is attached.
+2. **Receipt on iPhone**: in the installed PWA, tap the camera icon and photograph a receipt (HEIC works: the photo is converted to JPEG on the device). Check total, date and items, and the warning when the items do not add up to the total. Save and open the entry: the receipt is attached. Then tap the camera icon again and pick "Fototeca" (a screenshot works) or "Escolher arquivo" with an NF-e PDF: the account follows "Crédito no recibo" when there is a single card, and reading the same receipt again shows "Talvez já esteja lançado".
 3. **Import**: import a statement with unknown merchants; on the review step tap "Sugerir categorias com IA" and check the "Sugerida pela IA" label.
 4. **Assistant** (Mais → Assistente): use the suggestions and ask about spending, budgets and goals. Numbers must match the rest of the app. Other members' private entries never show up.
 5. **Summary, anomalies, what-if**: tap "Escrever resumo com IA", tap "Explicar com IA" on an anomaly and change "Guardar a mais por mês": the what-if numbers change without AI.
@@ -62,7 +62,7 @@ Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the s
 - Uses the app's own host as the WebAuthn RP ID, so a lock set up on one domain does not carry over to another; turning it off and on again fixes it.
 - Manual test on iPhone (installed app): Segurança → Ativar bloqueio → Face ID. Close the app from the switcher, wait past the chosen time, open it: the lock screen asks for Face ID before anything shows. Send the app to the background with the "Sempre que voltar ao app" option and come back after 10 s: the page is covered until Face ID passes. In the app switcher the app shows a blank screen.
 
-## Bank sync (ADR-051)
+## Bank sync (ADR-056)
 
 1. Vercel env (Production, server-only): `BANK_SYNC_KEY` from `openssl rand -base64 32`, then redeploy. Without it the "Bank (Open Finance)" settings page says it is not set up and nothing calls Pluggy.
 2. Apply migrations `20261206000724_bank_sync` and `20261206000731_bank_sync_rls` (`pnpm db:push`).
