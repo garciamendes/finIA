@@ -1721,5 +1721,10 @@
     "paidHelp": "On a card, an installment counts as paid once the bill's due date has passed. On other accounts, on the entry's day, or when you mark it as paid.",
     "finishedTitle": "{count, plural, one {# purchase paid off} other {# purchases paid off}}",
     "finishedOn": "{count}x · paid off in {month}"
+  },
+  "discreet": {
+    "hide": "Hide amounts",
+    "show": "Show amounts",
+    "label": "Discreet mode"
   }
 }

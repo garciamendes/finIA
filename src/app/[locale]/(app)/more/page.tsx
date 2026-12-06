@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/layout/page-header";
+import { DiscreetToggle } from "@/features/discreet/components/discreet-toggle";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { Link } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
@@ -53,7 +54,7 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")} action={<DiscreetToggle className="-my-2 -mr-2 md:hidden" />} />
       <ul className="flex flex-col divide-y rounded-card border bg-surface">
         {links.map(({ href, label, icon: Icon }) => (
           <li key={href}>

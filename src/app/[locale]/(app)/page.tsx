@@ -1,6 +1,7 @@
 import { AlertTriangle, BarChart3, ChevronRight, Fingerprint, Users, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
+import { DiscreetToggle } from "@/features/discreet/components/discreet-toggle";
 import { Button } from "@/components/ui/button";
 import { listAccounts, usableAccounts } from "@/features/accounts/queries";
 import { Celebrations } from "@/features/engagement/components/celebrations";
@@ -133,11 +134,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <header className="flex flex-col">
         <span className="flex items-center justify-between gap-2">
           <span className="truncate text-sm text-muted-foreground">{current.name}</span>
-          {engagement.streak.current > 0 ? (
-            <Link href="/challenges" className="shrink-0 rounded-pill">
-              <StreakChip streak={engagement.streak} />
-            </Link>
-          ) : null}
+          <span className="-my-2 flex shrink-0 items-center gap-1">
+            {engagement.streak.current > 0 ? (
+              <Link href="/challenges" className="shrink-0 rounded-pill">
+                <StreakChip streak={engagement.streak} />
+              </Link>
+            ) : null}
+            {/* The desktop sidebar has its own. */}
+            <DiscreetToggle className="-mr-2 md:hidden" />
+          </span>
         </span>
         <h1 className="text-[clamp(26px,8vw,40px)] leading-tight font-bold tracking-tight">
           {name ? t(GREETING[part], { name }) : t(`${GREETING[part]}NoName`)}{" "}

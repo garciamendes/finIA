@@ -1721,5 +1721,10 @@
     "paidHelp": "No cartão, a parcela conta como paga quando passa o vencimento da fatura. Nas outras contas, no dia do lançamento, ou quando você marca como pago.",
     "finishedTitle": "{count, plural, one {# compra quitada} other {# compras quitadas}}",
     "finishedOn": "{count}x · quitada em {month}"
+  },
+  "discreet": {
+    "hide": "Esconder valores",
+    "show": "Mostrar valores",
+    "label": "Modo discreto"
   }
 }
