@@ -248,7 +248,7 @@ export async function notifyWeeklySummary(now: Date = new Date()): Promise<numbe
 export const SUBSCRIPTION_ALERT_DAYS = 14;
 
 /**
- * Daily (cron): a detected subscription charged more than before (ADR-051).
+ * Daily (cron): a detected subscription charged more than before (ADR-055).
  * Detected as each user (RLS), skipping the ones they hid; one push per
  * subscription and price rise, so it never repeats.
  */

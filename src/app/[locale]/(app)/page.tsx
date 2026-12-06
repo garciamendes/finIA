@@ -1,6 +1,7 @@
 import { AlertTriangle, BarChart3, ChevronRight, Fingerprint, Users, Wallet } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/layout/empty-state";
+import { DiscreetToggle } from "@/features/discreet/components/discreet-toggle";
 import { Button } from "@/components/ui/button";
 import { listAccounts, usableAccounts } from "@/features/accounts/queries";
 import { Celebrations } from "@/features/engagement/components/celebrations";
@@ -10,11 +11,15 @@ import { loadEngagement } from "@/features/engagement/queries";
 import { DueSoon } from "@/features/home/components/due-soon";
 import { MonthBills } from "@/features/home/components/month-bills";
 import { MonthSummaryCard } from "@/features/home/components/month-summary-card";
+import { monthForecast } from "@/features/home/month-forecast";
+import { spendingPace } from "@/features/home/queries";
 import { dayPart, type DayPart } from "@/features/home/delight";
 import { pickDueSoon } from "@/features/home/due-soon";
 import { cashRunway, monthSummary } from "@/features/home/month-summary";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { loadInsights } from "@/features/insights/queries";
+import { RecapBanner } from "@/features/recap/components/recap-banner";
+import { recapBannerYear } from "@/features/recap/recap";
 import { mergeUpcoming, type UpcomingEntry } from "@/features/recurring/components/upcoming-list";
 import { postDueRecurring, upcomingBills, type UpcomingBill } from "@/features/recurring/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
@@ -70,7 +75,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const today = todayIn(current.timezone);
   const part = dayPart(current.timezone);
   const lastDay = monthEnd(today);
-  const [accounts, recent, scheduled, dueBills, insights, paid, engagement] = await Promise.all([
+  const [accounts, recent, scheduled, dueBills, insights, paid, engagement, pace] = await Promise.all([
     listAccounts(user.claims, current.id),
     listTransactions(user.claims, current.id, {}, null, 5),
     // Card purchases are already in the card bill below.
@@ -79,6 +84,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     loadInsights(user.claims, current, today),
     listMonthBillsPosted(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
     loadEngagement(user.claims, current, today),
+    spendingPace(user.claims, current.id, today),
   ]);
   // Rule occurrences, card bills and entries already typed in with a future date.
   const until = addDays(today, UPCOMING_HOME_DAYS);
@@ -94,6 +100,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     dueOn: i.bill.dueOn,
     amountMinor: i.bill.kind === "entry" ? i.bill.item.amountMinor : i.bill.amountMinor,
     direction: i.direction,
+    kind: i.bill.kind,
   }));
   const summary = monthSummary({
     today,
@@ -101,22 +108,41 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     spentMinor: insights.months.at(-1)?.expenseMinor ?? 0,
     upcoming: dueItems,
   });
-  const runway = cashRunway({ today, liquidMinor: insights.liquidMinor, upcoming: dueItems });
+  const forecast = monthForecast({
+    today,
+    liquidMinor: insights.liquidMinor,
+    upcoming: dueItems,
+    dailySpendMinor: pace.dailyMinor,
+  });
+  const runway = cashRunway({
+    today,
+    liquidMinor: insights.liquidMinor,
+    upcoming: dueItems,
+    dailySpendMinor: pace.dailyMinor,
+  });
   const hasData = recent.items.length > 0;
   const hasAnything = hasData || items.length > 0 || paid.length > 0;
   const budgetWarnings = insights.budgets.filter((b) => b.budgetMinor !== null && b.level !== "ok");
   const total = accounts.filter((a) => !a.archived).reduce((sum, a) => sum + a.balanceMinor, 0);
+  // December and January: invite to the year in review once the last months have data.
+  const recapYear = insights.months.some((m) => m.incomeMinor > 0 || m.expenseMinor > 0)
+    ? recapBannerYear(today)
+    : null;
 
   return (
     <>
       <header className="flex flex-col">
         <span className="flex items-center justify-between gap-2">
           <span className="truncate text-sm text-muted-foreground">{current.name}</span>
-          {engagement.streak.current > 0 ? (
-            <Link href="/challenges" className="shrink-0 rounded-pill">
-              <StreakChip streak={engagement.streak} />
-            </Link>
-          ) : null}
+          <span className="-my-2 flex shrink-0 items-center gap-1">
+            {engagement.streak.current > 0 ? (
+              <Link href="/challenges" className="shrink-0 rounded-pill">
+                <StreakChip streak={engagement.streak} />
+              </Link>
+            ) : null}
+            {/* The desktop sidebar has its own. */}
+            <DiscreetToggle className="-mr-2 md:hidden" />
+          </span>
         </span>
         <h1 className="text-[clamp(26px,8vw,40px)] leading-tight font-bold tracking-tight">
           {name ? t(GREETING[part], { name }) : t(`${GREETING[part]}NoName`)}{" "}
@@ -128,12 +154,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <MonthSummaryCard
         summary={summary}
         balanceMinor={total}
-        forecastMinor={hasAnything ? insights.forecast.endOfMonth.expectedMinor : null}
+        forecast={hasAnything ? forecast : null}
+        paceDays={pace.days}
         runway={runway}
         today={today}
         currency={current.currency}
         locale={locale}
       />
+      {recapYear ? <RecapBanner year={recapYear} /> : null}
       <PendingList householdId={current.id} currency={current.currency} />
       <DueSoon items={dueSoon} today={today} currency={current.currency} locale={locale} />
       {hasAnything ? (

@@ -3676,86 +3676,6 @@
       },
       "isRLSEnabled": true
     },
-    "public.subscription_dismissals": {
-      "name": "subscription_dismissals",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "household_id": {
-          "name": "household_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "subscription_dismissals_user_id_users_id_fk": {
-          "name": "subscription_dismissals_user_id_users_id_fk",
-          "tableFrom": "subscription_dismissals",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "tableTo": "users",
-          "schemaTo": "auth",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "subscription_dismissals_household_id_households_id_fk": {
-          "name": "subscription_dismissals_household_id_households_id_fk",
-          "tableFrom": "subscription_dismissals",
-          "columnsFrom": [
-            "household_id"
-          ],
-          "tableTo": "households",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {
-        "subscription_dismissals_user_id_household_id_key_pk": {
-          "name": "subscription_dismissals_user_id_household_id_key_pk",
-          "columns": [
-            "user_id",
-            "household_id",
-            "key"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "subscription_dismissals_key_length": {
-          "name": "subscription_dismissals_key_length",
-          "value": "char_length(\"subscription_dismissals\".\"key\") between 1 and 120"
-        }
-      },
-      "isRLSEnabled": true
-    },
     "public.tags": {
       "name": "tags",
       "schema": "",
@@ -4711,6 +4631,86 @@
         "transactions_installment_shape": {
           "name": "transactions_installment_shape",
           "value": "(\"transactions\".\"installment_plan_id\" is null and \"transactions\".\"installment_number\" is null)\n        or (\"transactions\".\"installment_plan_id\" is not null and \"transactions\".\"installment_number\" between 1 and 24)"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.subscription_dismissals": {
+      "name": "subscription_dismissals",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "household_id": {
+          "name": "household_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "subscription_dismissals_user_id_users_id_fk": {
+          "name": "subscription_dismissals_user_id_users_id_fk",
+          "tableFrom": "subscription_dismissals",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "subscription_dismissals_household_id_households_id_fk": {
+          "name": "subscription_dismissals_household_id_households_id_fk",
+          "tableFrom": "subscription_dismissals",
+          "columnsFrom": [
+            "household_id"
+          ],
+          "tableTo": "households",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "subscription_dismissals_user_id_household_id_key_pk": {
+          "name": "subscription_dismissals_user_id_household_id_key_pk",
+          "columns": [
+            "user_id",
+            "household_id",
+            "key"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "subscription_dismissals_key_length": {
+          "name": "subscription_dismissals_key_length",
+          "value": "char_length(\"subscription_dismissals\".\"key\") between 1 and 120"
         }
       },
       "isRLSEnabled": true

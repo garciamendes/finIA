@@ -880,7 +880,7 @@ export const notificationPreferences = pgTable("notification_preferences", {
   goals: boolean("goals").notNull().default(true),
   /** Monday summary of last week (spending, streak, challenges). */
   weekly: boolean("weekly").notNull().default(true),
-  /** A detected subscription got more expensive (ADR-051). */
+  /** A detected subscription got more expensive (ADR-055). */
   subscriptions: boolean("subscriptions").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS();
@@ -941,7 +941,7 @@ export const challenges = pgTable(
 /**
  * "This is not a subscription": a detected subscription (by its key, see
  * src/features/subscriptions/detect.ts) a user hid from their own list and
- * alerts (ADR-051). Subscriptions themselves are derived from entries on read.
+ * alerts (ADR-055). Subscriptions themselves are derived from entries on read.
  */
 export const subscriptionDismissals = pgTable(
   "subscription_dismissals",

@@ -187,12 +187,19 @@
     {
       "idx": 26,
       "version": "7",
+      "when": 1796515567690,
+      "tag": "20261206000607_cash_spending_pace",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
       "when": 1796515583756,
       "tag": "20261206000623_subscriptions",
       "breakpoints": true
     },
     {
-      "idx": 27,
+      "idx": 28,
       "version": "7",
       "when": 1796515587145,
       "tag": "20261206000627_subscriptions_rls",

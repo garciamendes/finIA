@@ -7,10 +7,15 @@ import type { ReactNode } from "react";
 import { SPLASH_GATE } from "@/components/layout/splash-gate";
 import { SPLASH_CSS } from "@/components/layout/splash-styles";
 import { AppProviders } from "@/components/providers/app-providers";
+import { discreetScript } from "@/features/discreet/runtime";
+import { CURRENCIES } from "@/features/households/schemas";
 import { routing } from "@/i18n/routing";
 import { APP_NAME } from "@/lib/config";
 import { startupImages } from "@/lib/pwa/startup-images";
 import "../globals.css";
+
+/** Hides amounts before the first paint when discreet mode is on (ADR-054). */
+const DISCREET_SCRIPT = discreetScript(CURRENCIES);
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -62,6 +67,7 @@ export default async function LocaleLayout({
       <body>
         <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: SPLASH_GATE }} />
+        <script dangerouslySetInnerHTML={{ __html: DISCREET_SCRIPT }} />
         <NextIntlClientProvider>
           <AppProviders>{children}</AppProviders>
         </NextIntlClientProvider>

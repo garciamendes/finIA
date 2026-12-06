@@ -1,4 +1,4 @@
--- Subscriptions (ADR-051): detected on read from entries. Each user can hide a
+-- Subscriptions (ADR-055): detected on read from entries. Each user can hide a
 -- detected subscription from their own list and alerts ("not a subscription");
 -- the hidden keys are private to that user.
 

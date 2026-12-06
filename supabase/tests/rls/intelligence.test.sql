@@ -90,9 +90,17 @@ VALUES (pg_temp.id('h1'), 'income', 5000, pg_temp.id('acc_main'), '2026-04-01'),
 SELECT pg_temp.assert((SELECT expense_minor FROM public.daily_flows(pg_temp.id('h1'), '2026-04-01', '2026-04-30') WHERE day = '2026-04-02') = 1000, 'daily flows include others'' private entries as amounts');
 SELECT pg_temp.assert((SELECT income_minor FROM public.daily_flows(pg_temp.id('h1'), '2026-04-01', '2026-04-30') WHERE day = '2026-04-01') = 5000, 'daily flows sum income');
 SELECT pg_temp.assert(public.first_entry_day(pg_temp.id('h1')) = '2026-04-01', 'first entry day');
+INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on)
+VALUES (pg_temp.id('h1'), 'expense', 4000, pg_temp.id('card'), '2026-04-03');
+INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on, paid_on, affects_balance)
+VALUES (pg_temp.id('h1'), 'expense', 900, pg_temp.id('acc_main'), '2026-04-03', '2026-04-03', false);
+SELECT pg_temp.assert(public.variable_cash_spending(pg_temp.id('h1'), '2026-04-01', '2026-04-30') = 1000, 'cash spending counts private entries and skips card purchases and entries paid outside the wallet');
+SELECT pg_temp.assert(public.variable_cash_spending(pg_temp.id('h1'), '2026-04-03', '2026-04-30') = 0, 'cash spending respects the range');
+SELECT pg_temp.assert_fails($$SELECT public.variable_cash_spending(pg_temp.id('h1'), '2020-01-01', '2026-01-01')$$, 'cash spending rejects very long ranges');
 SELECT pg_temp.assert_fails($$SELECT * FROM public.daily_flows(pg_temp.id('h1'), '2020-01-01', '2026-01-01')$$, 'daily flows reject very long ranges');
 SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000d4');
 SELECT pg_temp.assert_fails($$SELECT * FROM public.daily_flows(pg_temp.id('h1'), '2026-04-01', '2026-04-30')$$, 'other households cannot read daily flows');
 SELECT pg_temp.assert_fails($$SELECT public.first_entry_day(pg_temp.id('h1'))$$, 'other households cannot read the first entry day');
+SELECT pg_temp.assert_fails($$SELECT public.variable_cash_spending(pg_temp.id('h1'), '2026-04-01', '2026-04-30')$$, 'other households cannot read cash spending');
 SELECT pg_temp.logout();
