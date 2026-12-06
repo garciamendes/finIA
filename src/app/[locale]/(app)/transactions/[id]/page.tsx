@@ -89,7 +89,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           {transaction.isPrivate ? <Badge variant="outline">{t("badgePrivate")}</Badge> : null}
           {transaction.installment ? (
-            <Badge variant="outline">
+            <Link className={cn(badgeVariants({ variant: "outline" }), "min-h-8")} href="/installments">
               {t("badgeInstallment", {
                 number: transaction.installment.number,
                 count: transaction.installment.count,
@@ -98,7 +98,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
                   currency: household.currency,
                 }),
               })}
-            </Badge>
+            </Link>
           ) : null}
           {transaction.recurringRuleId ? (
             <Link className={cn(badgeVariants(), "min-h-8")} href={`/recurring/${transaction.recurringRuleId}`}>

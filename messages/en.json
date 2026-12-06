@@ -450,7 +450,8 @@
     "wallet": "Household wallet",
     "challenges": "Challenges & achievements",
     "recap": "Year in review",
-    "wealth": "Net worth and investments"
+    "wealth": "Net worth and investments",
+    "installments": "Installment purchases"
   },
   "settings": {
     "title": "Settings",
@@ -1693,5 +1694,32 @@
     "seeChallenges": "Challenges",
     "bannerTitle": "Your {year} in review is ready",
     "bannerBody": "Where the money went, what was left and what you achieved."
+  },
+  "installments": {
+    "title": "Installment purchases",
+    "description": "How much is left on each purchase and when each one ends.",
+    "emptyTitle": "No installment purchases",
+    "emptyDescription": "When you add an expense with +, choose how many installments it has. They show up here with what is left and when they end.",
+    "remainingTitle": "Still to pay",
+    "activeCount": "{count, plural, one {# purchase in progress} other {# purchases in progress}}",
+    "allDone": "all paid off in {month}",
+    "thisMonth": "Due this month",
+    "nextMonth": "Next month",
+    "nothingLeft": "All paid off! No installments ahead.",
+    "monthsTitle": "Month by month",
+    "monthsHelp": "How much of the installments falls in each month. Your budget gets lighter as they end.",
+    "ending": "{count, plural, one {Ends: {names}} other {End: {names}}}",
+    "untitled": "Installment purchase",
+    "activeTitle": "In progress",
+    "progress": "{paid} of {count} paid",
+    "perMonth": "{count}x {amount}",
+    "left": "{count, plural, one {# installment left} other {# installments left}}",
+    "next": "Next: installment {number} on {date}",
+    "nextToday": "Installment {number} is due today",
+    "ends": "Ends in {month}",
+    "meter": "{paid} of {count} installments paid",
+    "paidHelp": "On a card, an installment counts as paid once the bill's due date has passed. On other accounts, on the entry's day, or when you mark it as paid.",
+    "finishedTitle": "{count, plural, one {# purchase paid off} other {# purchases paid off}}",
+    "finishedOn": "{count}x · paid off in {month}"
   }
 }
