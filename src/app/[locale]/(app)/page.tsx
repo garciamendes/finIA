@@ -111,7 +111,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     upcoming: dueItems,
     dailySpendMinor: pace.dailyMinor,
   });
-  const runway = cashRunway({ today, liquidMinor: insights.liquidMinor, upcoming: dueItems });
+  const runway = cashRunway({
+    today,
+    liquidMinor: insights.liquidMinor,
+    upcoming: dueItems,
+    dailySpendMinor: pace.dailyMinor,
+  });
   const hasData = recent.items.length > 0;
   const hasAnything = hasData || items.length > 0 || paid.length > 0;
   const budgetWarnings = insights.budgets.filter((b) => b.budgetMinor !== null && b.level !== "ok");

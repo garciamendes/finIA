@@ -40,7 +40,7 @@ export async function MonthForecastDetails({
   const tone = negative || dipsBelow ? "var(--expense)" : "var(--income)";
 
   const rows: Array<{ key: string; label: string; hint?: string; minor: number; sign: "" | "-" | "+" }> = [
-    { key: "start", label: t("start"), minor: forecast.startMinor, sign: "" },
+    { key: "start", label: t("start"), hint: t("startHint"), minor: forecast.startMinor, sign: "" },
   ];
   if (forecast.billsMinor) rows.push({ key: "bills", label: t("bills"), minor: forecast.billsMinor, sign: "-" });
   if (forecast.invoicesMinor)
@@ -89,7 +89,7 @@ export async function MonthForecastDetails({
                 x2={CHART_W}
                 y1={chart.zeroY}
                 y2={chart.zeroY}
-                stroke="var(--muted-foreground)"
+                stroke="var(--text-muted)"
                 strokeDasharray="3 3"
                 strokeWidth={1}
                 opacity={0.6}
