@@ -37,6 +37,8 @@ async function toJpeg(file: File): Promise<Blob> {
   }
 }
 
+const isPdf = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+
 /** "Describe it" box and receipt camera button at the top of the quick entry sheet. */
 export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => void }) {
   const t = useTranslations("ai.entry");
@@ -69,9 +71,11 @@ export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => 
   async function submitPhoto(file: File) {
     setBusy("receipt");
     try {
-      const jpeg = await toJpeg(file);
+      // PDFs (NF-e, e-mailed invoices, Pix proofs) go as they are; photos are shrunk to JPEG.
+      const pdf = isPdf(file);
+      const upload = pdf ? file : await toJpeg(file);
       const body = new FormData();
-      body.set("file", jpeg, "receipt.jpg");
+      body.set("file", upload, pdf ? "receipt.pdf" : "receipt.jpg");
       const result = await readReceipt(body);
       if (!result.ok) {
         toast.error(
@@ -83,7 +87,7 @@ export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => 
         );
         return;
       }
-      onResult({ kind: "receipt", proposal: result.data, file: jpeg });
+      onResult({ kind: "receipt", proposal: result.data, file: upload });
     } catch {
       toast.error(errorMessage("ai_unavailable"));
     } finally {
@@ -138,8 +142,8 @@ export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => 
         <input
           ref={fileInput}
           type="file"
-          accept="image/*"
-          capture="environment"
+          // No `capture`: the phone offers camera, photo library (screenshots, WhatsApp photos) and files.
+          accept="image/*,application/pdf,.pdf"
           className="sr-only"
           tabIndex={-1}
           aria-hidden

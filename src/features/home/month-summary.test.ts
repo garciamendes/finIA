@@ -52,6 +52,20 @@ describe("summaryBar", () => {
 });
 
 describe("cashRunway", () => {
+  it("spends the everyday average on each day after today", () => {
+    const r = cashRunway({
+      today: "2026-12-05",
+      liquidMinor: 100_000,
+      dailySpendMinor: 5_000,
+      upcoming: [
+        { dueOn: "2026-12-10", amountMinor: 60_000, direction: "out" },
+        { dueOn: "2026-12-20", amountMinor: 300_000, direction: "in" },
+      ],
+    });
+    // Dec 19: 100k − 60k − 14 days × 5k.
+    expect(r).toEqual({ untilOn: "2026-12-19", incomeOn: "2026-12-20", lowMinor: -30_000, lowOn: "2026-12-19" });
+  });
+
   it("finds the lowest point before the next income", () => {
     const r = cashRunway({
       today: "2026-12-04",

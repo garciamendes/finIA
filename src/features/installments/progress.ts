@@ -8,7 +8,7 @@ import { addMonths, monthStart } from "@/lib/dates";
  * - on a credit card, the due date of its invoice is in the past, or
  * - on any other account, its day has come (it already left the balance).
  * The card rule is an approximation: an invoice paid early still counts its
- * installments as pending until the due date passes (ADR-051).
+ * installments as pending until the due date passes (ADR-053).
  */
 
 export type InstallmentRow = {
