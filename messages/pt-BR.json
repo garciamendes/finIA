@@ -128,7 +128,6 @@
     "budgetWarningTitle": "{count, plural, one {Um orçamento precisa de atenção} other {# orçamentos precisam de atenção}}",
     "budgetWarningItem": "{category} {percent}%",
     "balanceNow": "{month} · saldo atual",
-    "forecastOn": "Previsão para o fim do mês:",
     "spent": "Já gasto",
     "toPay": "A pagar",
     "left": "Sobra",
@@ -171,7 +170,24 @@
       "okIncome": "Até a entrada de {date}, o saldo não fica abaixo de {amount}",
       "okMonth": "Até o fim do mês, o saldo não fica abaixo de {amount}"
     },
-    "unpaid": "Não paga"
+    "unpaid": "Não paga",
+    "forecast": {
+      "summary": "Previsão para {date}:",
+      "start": "Saldo em conta hoje",
+      "bills": "Contas e agendados",
+      "invoices": "Faturas de cartão",
+      "income": "A receber",
+      "everyday": "Gastos do dia a dia",
+      "everydayHint": "{amount} por dia × {days, plural, one {# dia} other {# dias}}",
+      "end": "Previsão para {date}",
+      "today": "Hoje",
+      "low": "Mais baixo em {date}",
+      "lowNegative": "Fica negativo em {date}",
+      "chartLabel": "Saldo previsto dia a dia: {start} hoje, {end} em {date}. Mais baixo: {low} em {lowDate}.",
+      "note": "Gastos do dia a dia é a média dos últimos {days, plural, one {# dia} other {# dias}} em dinheiro, Pix e débito. Compras no cartão ficam de fora porque entram na fatura.",
+      "noteNoHistory": "Ainda não há gastos do dia a dia para tirar uma média. A previsão conta só as contas e faturas.",
+      "more": "Ver os próximos meses"
+    }
   },
   "transactions": {
     "title": "Lançamentos",

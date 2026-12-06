@@ -128,7 +128,6 @@
     "budgetWarningTitle": "{count, plural, one {A budget needs attention} other {# budgets need attention}}",
     "budgetWarningItem": "{category} {percent}%",
     "balanceNow": "{month} · current balance",
-    "forecastOn": "Expected at month end:",
     "spent": "Spent",
     "toPay": "To pay",
     "left": "Left",
@@ -171,7 +170,24 @@
       "okIncome": "Until the income on {date}, your balance stays at {amount} or more",
       "okMonth": "Until the end of the month, your balance stays at {amount} or more"
     },
-    "unpaid": "Unpaid"
+    "unpaid": "Unpaid",
+    "forecast": {
+      "summary": "Expected on {date}:",
+      "start": "Cash today",
+      "bills": "Bills and scheduled",
+      "invoices": "Card bills",
+      "income": "Coming in",
+      "everyday": "Everyday spending",
+      "everydayHint": "{amount} a day × {days, plural, one {# day} other {# days}}",
+      "end": "Expected on {date}",
+      "today": "Today",
+      "low": "Lowest on {date}",
+      "lowNegative": "Goes negative on {date}",
+      "chartLabel": "Expected cash day by day: {start} today, {end} on {date}. Lowest: {low} on {lowDate}.",
+      "note": "Everyday spending is the average of the last {days, plural, one {# day} other {# days}} paid in cash, transfer or debit. Card purchases are left out because they go on the card bill.",
+      "noteNoHistory": "No everyday spending yet to average. The forecast counts only bills and card bills.",
+      "more": "See the coming months"
+    }
   },
   "transactions": {
     "title": "Transactions",

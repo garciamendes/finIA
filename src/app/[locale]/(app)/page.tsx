@@ -10,6 +10,8 @@ import { loadEngagement } from "@/features/engagement/queries";
 import { DueSoon } from "@/features/home/components/due-soon";
 import { MonthBills } from "@/features/home/components/month-bills";
 import { MonthSummaryCard } from "@/features/home/components/month-summary-card";
+import { monthForecast } from "@/features/home/month-forecast";
+import { spendingPace } from "@/features/home/queries";
 import { dayPart, type DayPart } from "@/features/home/delight";
 import { pickDueSoon } from "@/features/home/due-soon";
 import { cashRunway, monthSummary } from "@/features/home/month-summary";
@@ -70,7 +72,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const today = todayIn(current.timezone);
   const part = dayPart(current.timezone);
   const lastDay = monthEnd(today);
-  const [accounts, recent, scheduled, dueBills, insights, paid, engagement] = await Promise.all([
+  const [accounts, recent, scheduled, dueBills, insights, paid, engagement, pace] = await Promise.all([
     listAccounts(user.claims, current.id),
     listTransactions(user.claims, current.id, {}, null, 5),
     // Card purchases are already in the card bill below.
@@ -79,6 +81,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     loadInsights(user.claims, current, today),
     listMonthBillsPosted(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
     loadEngagement(user.claims, current, today),
+    spendingPace(user.claims, current.id, today),
   ]);
   // Rule occurrences, card bills and entries already typed in with a future date.
   const until = addDays(today, UPCOMING_HOME_DAYS);
@@ -94,12 +97,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     dueOn: i.bill.dueOn,
     amountMinor: i.bill.kind === "entry" ? i.bill.item.amountMinor : i.bill.amountMinor,
     direction: i.direction,
+    kind: i.bill.kind,
   }));
   const summary = monthSummary({
     today,
     liquidMinor: insights.liquidMinor,
     spentMinor: insights.months.at(-1)?.expenseMinor ?? 0,
     upcoming: dueItems,
+  });
+  const forecast = monthForecast({
+    today,
+    liquidMinor: insights.liquidMinor,
+    upcoming: dueItems,
+    dailySpendMinor: pace.dailyMinor,
   });
   const runway = cashRunway({ today, liquidMinor: insights.liquidMinor, upcoming: dueItems });
   const hasData = recent.items.length > 0;
@@ -128,7 +138,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <MonthSummaryCard
         summary={summary}
         balanceMinor={total}
-        forecastMinor={hasAnything ? insights.forecast.endOfMonth.expectedMinor : null}
+        forecast={hasAnything ? forecast : null}
+        paceDays={pace.days}
         runway={runway}
         today={today}
         currency={current.currency}
