@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from "vitest";
+import { bankDay, bankExternalId, parseItemIds, toImportRows, type BankTransaction } from "./rows";
+
+vi.mock("server-only", () => ({}));
+
+const opts = { timeZone: "America/Sao_Paulo", digits: 2, today: "2026-12-05" };
+const line = (patch: Partial<BankTransaction>): BankTransaction => ({
+  id: "t1",
+  amount: -10,
+  date: "2026-12-01T15:00:00.000Z",
+  type: "DEBIT",
+  status: "POSTED",
+  description: "Padaria",
+  ...patch,
+});
+
+describe("bankDay", () => {
+  it("keeps midnight UTC as the calendar day", () => {
+    expect(bankDay("2026-12-01T00:00:00.000Z", "America/Sao_Paulo")).toBe("2026-12-01");
+  });
+  it("converts other instants to the household day", () => {
+    expect(bankDay("2026-12-01T02:30:00.000Z", "America/Sao_Paulo")).toBe("2026-11-30");
+    expect(bankDay("2026-12-01T03:00:00.000Z", "America/Sao_Paulo")).toBe("2026-12-01");
+  });
+  it("rejects garbage", () => {
+    expect(bankDay("yesterday", "America/Sao_Paulo")).toBeNull();
+  });
+});
+
+describe("toImportRows", () => {
+  it("signs by DEBIT/CREDIT, whatever the amount sign", () => {
+    const { rows } = toImportRows(
+      [
+        line({ id: "a", amount: 25.5, type: "DEBIT" }),
+        line({ id: "b", amount: -25.5, type: "DEBIT" }),
+        line({ id: "c", amount: 100, type: "CREDIT" }),
+      ],
+      opts,
+    );
+    expect(rows.map((r) => r.amountMinor)).toEqual([-2550, -2550, 10000]);
+  });
+  it("uses the amount sign when there is no type", () => {
+    const { rows } = toImportRows([line({ type: null, amount: 3 })], opts);
+    expect(rows[0]!.amountMinor).toBe(300);
+  });
+  it("prefers the amount in the account currency", () => {
+    const { rows } = toImportRows([line({ amount: 10, amountInAccountCurrency: 52.37 })], opts);
+    expect(rows[0]!.amountMinor).toBe(-5237);
+  });
+  it("skips pending, future and repeated lines; counts unreadable ones", () => {
+    const { rows, invalid } = toImportRows(
+      [
+        line({ id: "p", status: "PENDING" }),
+        line({ id: "f", date: "2027-01-05T00:00:00.000Z" }),
+        line({ id: "x", amount: 0 }),
+        line({ id: "y", date: "nope" }),
+        line({ id: "same" }),
+        line({ id: "same" }),
+      ],
+      opts,
+    );
+    expect(rows).toHaveLength(1);
+    expect(invalid).toBe(2);
+  });
+  it("adds the installment to the description and sorts by date", () => {
+    const { rows } = toImportRows(
+      [
+        line({
+          id: "2",
+          date: "2026-12-03T00:00:00.000Z",
+          description: "Loja",
+          creditCardMetadata: { installmentNumber: 3, totalInstallments: 10 },
+        }),
+        line({ id: "1", date: "2026-11-20T00:00:00.000Z", description: "  Mercado   Bom " }),
+      ],
+      opts,
+    );
+    expect(rows.map((r) => r.description)).toEqual(["Mercado Bom", "Loja (3/10)"]);
+  });
+});
+
+describe("bankExternalId", () => {
+  it("prefers the bank's own Open Finance id", () => {
+    expect(bankExternalId({ id: "x", providerId: "abc" })).toBe("of:abc");
+    expect(bankExternalId({ id: "x", providerId: null })).toBe("pluggy:x");
+  });
+  it("stays within 100 characters", () => {
+    expect(bankExternalId({ id: "x", providerId: "a".repeat(200) }).length).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("parseItemIds", () => {
+  it("splits on lines, commas and spaces, without repeats", () => {
+    expect(parseItemIds("a-1\nb-2, a-1  c-3")).toEqual(["a-1", "b-2", "c-3"]);
+  });
+});

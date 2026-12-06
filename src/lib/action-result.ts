@@ -22,6 +22,11 @@ export type ActionErrorCode =
   | "ai_unavailable"
   | "ai_limit"
   | "ai_failed"
+  | "bank_disabled"
+  | "bank_auth"
+  | "bank_item"
+  | "bank_unavailable"
+  | "bank_not_linked"
   | "unexpected";
 
 export type ActionResult<T = undefined> =

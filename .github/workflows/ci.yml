@@ -78,6 +78,9 @@ jobs:
             # AI flows run against the local stub API started by Playwright (e2e/support/anthropic-stub.mjs).
             echo "ANTHROPIC_API_KEY=e2e-stub"
             echo "ANTHROPIC_BASE_URL=http://127.0.0.1:4010"
+            # Bank sync runs against the local Pluggy stub (e2e/support/pluggy-stub.mjs).
+            echo "BANK_SYNC_KEY=$(openssl rand -base64 32)"
+            echo "PLUGGY_API_URL=http://127.0.0.1:4020"
           } > .env.local
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build

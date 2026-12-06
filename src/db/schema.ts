@@ -400,7 +400,7 @@ export const installmentPlans = pgTable(
   ],
 ).enableRLS();
 
-export const IMPORT_SOURCES = ["csv", "ofx"] as const;
+export const IMPORT_SOURCES = ["csv", "ofx", "bank"] as const;
 
 /** One bank statement file imported into an account. Undo soft-deletes its entries. */
 export const importBatches = pgTable(
@@ -427,7 +427,7 @@ export const importBatches = pgTable(
       foreignColumns: [accounts.id, accounts.householdId],
       name: "import_batches_account_fk",
     }).onDelete("cascade"),
-    check("import_batches_source_check", sql`${t.source} in ('csv', 'ofx')`),
+    check("import_batches_source_check", sql`${t.source} in ('csv', 'ofx', 'bank')`),
     check("import_batches_file_name_length", sql`char_length(${t.fileName}) between 1 and 200`),
     check("import_batches_counts", sql`${t.importedCount} >= 0 and ${t.skippedCount} >= 0`),
   ],
@@ -1049,6 +1049,82 @@ export const investmentEntries = pgTable(
   ],
 ).enableRLS();
 
+export const BANK_PROVIDERS = ["pluggy"] as const;
+
+/**
+ * A member's own Open Finance credentials (ADR-051). Personal: only the member
+ * who saved them can see or use them. The secret is encrypted by the app
+ * (AES-256-GCM with BANK_SYNC_KEY) before it reaches the database.
+ */
+export const bankConnections = pgTable(
+  "bank_connections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: BANK_PROVIDERS }).notNull().default("pluggy"),
+    clientId: text("client_id").notNull(),
+    clientSecretEnc: text("client_secret_enc").notNull(),
+    /** Connections (one per bank) the member authorized, e.g. Meu Pluggy item ids. */
+    itemIds: text("item_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Import new bank lines every day without a review step. */
+    autoImport: boolean("auto_import").notNull().default(false),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("bank_connections_household_user_key").on(t.householdId, t.userId),
+    uniqueIndex("bank_connections_id_household_key").on(t.id, t.householdId),
+    check("bank_connections_provider_check", sql`${t.provider} in ('pluggy')`),
+    check("bank_connections_client_id_length", sql`char_length(${t.clientId}) between 1 and 200`),
+    check("bank_connections_secret_length", sql`char_length(${t.clientSecretEnc}) between 1 and 1000`),
+    check("bank_connections_items", sql`cardinality(${t.itemIds}) <= 10`),
+    check("bank_connections_error_length", sql`${t.lastError} is null or char_length(${t.lastError}) <= 200`),
+  ],
+).enableRLS();
+
+/** Which bank account feeds which ByeMoney account. */
+export const bankAccountLinks = pgTable(
+  "bank_account_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id").notNull(),
+    connectionId: uuid("connection_id").notNull(),
+    /** The account id at the provider. */
+    providerAccountId: text("provider_account_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    /** Bank name and account shown in the app, e.g. "Nubank · Cartão". */
+    label: text("label").notNull(),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("bank_account_links_provider_key").on(t.connectionId, t.providerAccountId),
+    uniqueIndex("bank_account_links_account_key").on(t.connectionId, t.accountId),
+    foreignKey({
+      columns: [t.connectionId, t.householdId],
+      foreignColumns: [bankConnections.id, bankConnections.householdId],
+      name: "bank_account_links_connection_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.accountId, t.householdId],
+      foreignColumns: [accounts.id, accounts.householdId],
+      name: "bank_account_links_account_fk",
+    }).onDelete("cascade"),
+    check("bank_account_links_provider_length", sql`char_length(${t.providerAccountId}) between 1 and 100`),
+    check("bank_account_links_label_length", sql`char_length(${t.label}) between 1 and 120`),
+  ],
+).enableRLS();
+
 export type Profile = typeof profiles.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type HouseholdMember = typeof householdMembers.$inferSelect;
@@ -1073,3 +1149,5 @@ export type NotificationPreferences = typeof notificationPreferences.$inferSelec
 export type Challenge = typeof challenges.$inferSelect;
 export type Investment = typeof investments.$inferSelect;
 export type InvestmentEntry = typeof investmentEntries.$inferSelect;
+export type BankConnection = typeof bankConnections.$inferSelect;
+export type BankAccountLink = typeof bankAccountLinks.$inferSelect;
