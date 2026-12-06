@@ -237,7 +237,7 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
 
   async function attachReceipt(transactionId: string, file: Blob) {
     const body = new FormData();
-    body.set("file", file, "receipt.jpg");
+    body.set("file", file, file.type === "application/pdf" ? "receipt.pdf" : "receipt.jpg");
     const response = await fetch(`/api/transactions/${transactionId}/attachments`, { method: "POST", body }).catch(
       () => null,
     );

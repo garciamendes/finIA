@@ -11,6 +11,7 @@ import {
   resolveDate,
   resolveEntry,
   resolveReceipt,
+  resolveReceiptAccount,
   type CategoryOption,
   type EntryModelOutput,
   type ResolveContext,
@@ -87,7 +88,7 @@ function ctx(learned: Array<[string, string]> = []): ResolveContext {
     today: "2026-12-02",
     digits: 2,
     categories: refList(cats, "c").byRef,
-    accounts: refList([{ id: "acc-1", name: "Nubank" }], "a").byRef,
+    accounts: refList([{ id: "acc-1", name: "Nubank", type: "checking" as const }], "a").byRef,
     suggest: {
       categories: cats.map((c) => ({ id: c.id, name: c.name, kind: c.kind, archived: false })),
       learned: new Map(learned),
@@ -192,6 +193,8 @@ describe("receipt", () => {
           { description: "", amountText: "1,00" },
         ],
         category: "c1",
+        payment: null,
+        account: null,
       },
       ctx(),
     );
@@ -205,7 +208,7 @@ describe("receipt", () => {
   });
 
   it("uses today for a future date and fails without a total", () => {
-    const base = { isReceipt: true, merchant: "Loja", items: [], category: null };
+    const base = { isReceipt: true, merchant: "Loja", items: [], category: null, payment: null, account: null };
     const future = resolveReceipt({ ...base, totalText: "10,00", date: "2027-05-01" }, ctx());
     expect(future.ok && future.proposal.occurredOn).toBe("2026-12-02");
     expect(resolveReceipt({ ...base, totalText: "total", date: null }, ctx())).toEqual({
@@ -215,6 +218,58 @@ describe("receipt", () => {
     expect(resolveReceipt({ ...base, isReceipt: false, totalText: "1", date: null }, ctx())).toMatchObject({
       reason: "not_receipt",
     });
+  });
+});
+
+describe("receipt account", () => {
+  const accounts = refList(
+    [
+      { id: "chk", name: "Itaú", type: "checking" as const },
+      { id: "card", name: "Nubank", type: "credit_card" as const },
+      { id: "wallet", name: "Carteira", type: "cash" as const },
+    ],
+    "a",
+  ).byRef;
+
+  it("uses the account printed on the receipt", () => {
+    expect(resolveReceiptAccount(null, "a1", accounts)).toBe("chk");
+    expect(resolveReceiptAccount("credit", "a2", accounts)).toBe("card");
+  });
+
+  it("ignores a printed account that contradicts the payment kind", () => {
+    expect(resolveReceiptAccount("credit", "a1", accounts)).toBe("card");
+  });
+
+  it("picks the only account of the payment kind, never one of several", () => {
+    expect(resolveReceiptAccount("credit", null, accounts)).toBe("card");
+    expect(resolveReceiptAccount("cash", null, accounts)).toBe("wallet");
+    expect(resolveReceiptAccount("pix", null, accounts)).toBeNull();
+    const twoCards = refList(
+      [
+        { id: "c1", name: "Nubank", type: "credit_card" as const },
+        { id: "c2", name: "Inter", type: "credit_card" as const },
+      ],
+      "a",
+    ).byRef;
+    expect(resolveReceiptAccount("credit", null, twoCards)).toBeNull();
+    expect(resolveReceiptAccount("credit", "a9", twoCards)).toBeNull();
+  });
+
+  it("carries payment and account into the proposal", () => {
+    const r = resolveReceipt(
+      {
+        isReceipt: true,
+        merchant: "Posto",
+        totalText: "200,00",
+        date: null,
+        items: [],
+        category: null,
+        payment: "credit",
+        account: null,
+      },
+      { ...ctx(), accounts },
+    );
+    expect(r.ok && r.proposal).toMatchObject({ payment: "credit", accountId: "card", possibleDuplicate: null });
   });
 });
 

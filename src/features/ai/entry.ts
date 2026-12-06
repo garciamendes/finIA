@@ -35,11 +35,20 @@ export const receiptModelSchema = z.object({
     .array(z.object({ description: z.string(), amountText: z.string() }))
     .describe("line items as printed (at most 30); empty if unreadable"),
   category: z.string().nullable().describe("ref of the best expense category from the list, or null"),
+  payment: z
+    .enum(["credit", "debit", "pix", "cash", "other"])
+    .nullable()
+    .describe("how it was paid, only if printed (e.g. 'CARTAO DE CREDITO', 'PIX', 'DINHEIRO'); else null"),
+  account: z.string().nullable().describe("ref of an account only if the receipt prints that bank or card name"),
 });
 export type ReceiptModelOutput = z.infer<typeof receiptModelSchema>;
 
 export type CategoryOption = { id: string; name: string; kind: "expense" | "income"; parentName: string | null };
-export type AccountOption = { id: string; name: string };
+export type AccountOption = {
+  id: string;
+  name: string;
+  type: "checking" | "savings" | "cash" | "investment" | "credit_card";
+};
 
 /** Short refs ("c1", "a2") instead of ids: fewer tokens and the model cannot invent a valid id. */
 export function refList<T extends { id: string }>(items: T[], prefix: string) {
@@ -136,6 +145,8 @@ export function resolveEntry(
   };
 }
 
+export type ReceiptPayment = "credit" | "debit" | "pix" | "cash" | "other";
+
 export type ReceiptProposal = {
   totalMinor: number;
   occurredOn: string;
@@ -145,7 +156,37 @@ export type ReceiptProposal = {
   items: Array<{ description: string; amountMinor: number }>;
   /** Sum of the items computed here; differs from the total when items were missed or misread. */
   itemsTotalMinor: number | null;
+  /** How the receipt says it was paid, when printed. */
+  payment: ReceiptPayment | null;
+  /** The account the receipt points to (named on it, or the only account of the printed payment kind). */
+  accountId: string | null;
+  /** An existing expense with the same total a few days around the receipt date, if any. */
+  possibleDuplicate: { description: string | null; occurredOn: string } | null;
 };
+
+const PAYMENT_ACCOUNT_TYPE: Partial<Record<ReceiptPayment, AccountOption["type"]>> = {
+  credit: "credit_card",
+  cash: "cash",
+};
+
+/**
+ * The account for a receipt: the one the model saw printed on it, or else the
+ * only account of the kind the payment method implies (credit → the single
+ * credit card, cash → the single cash wallet). Never a guess between several.
+ */
+export function resolveReceiptAccount(
+  payment: ReceiptPayment | null,
+  modelRef: string | null,
+  accounts: Map<string, AccountOption>,
+): string | null {
+  const named = modelRef ? accounts.get(modelRef) : undefined;
+  const wanted = payment ? PAYMENT_ACCOUNT_TYPE[payment] : undefined;
+  // A named account must not contradict the printed payment kind (a debit receipt naming the bank's credit card).
+  if (named && (!wanted || named.type === wanted)) return named.id;
+  if (!wanted) return null;
+  const candidates = [...accounts.values()].filter((a) => a.type === wanted);
+  return candidates.length === 1 ? candidates[0]!.id : null;
+}
 
 export function resolveReceipt(
   out: ReceiptModelOutput,
@@ -174,6 +215,9 @@ export function resolveReceipt(
       categorySource: category.source,
       items,
       itemsTotalMinor: items.length ? items.reduce((s, i) => s + i.amountMinor, 0) : null,
+      payment: out.payment,
+      accountId: resolveReceiptAccount(out.payment, out.account, ctx.accounts),
+      possibleDuplicate: null,
     },
   };
 }

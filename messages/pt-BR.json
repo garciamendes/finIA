@@ -1347,12 +1347,12 @@
       "label": "Descreva ou fotografe um recibo",
       "placeholder": "ex.: gastei 45 no mercado ontem",
       "send": "Preencher com IA",
-      "receipt": "Ler foto de recibo",
+      "receipt": "Ler recibo ou nota (foto ou PDF)",
       "thinking": "Lendo sua anotação…",
       "readingReceipt": "Lendo o recibo…",
       "notUnderstood": "Não encontrei um valor nisso. Tente algo como “gastei 45 no mercado ontem”.",
-      "receiptUnreadable": "Não consegui ler um total nessa foto. Tente uma foto mais nítida e de perto.",
-      "receiptInvalid": "Use uma foto JPEG, PNG ou WebP de até 5 MB.",
+      "receiptUnreadable": "Não consegui ler um total nesse recibo. Tente uma foto mais nítida e de perto.",
+      "receiptInvalid": "Use uma foto (JPEG, PNG ou WebP) ou um PDF de até 5 MB.",
       "proposalTitle": "Está certo?",
       "proposalHint": "Preenchido pela IA. Confira antes de salvar.",
       "amount": "Valor",
@@ -1371,7 +1371,17 @@
       "itemsDiffer": "Os itens somam {items}, não {total}. Confira o total antes de salvar.",
       "receiptAttached": "A foto será anexada ao lançamento.",
       "adjust": "Ajustar",
-      "confirm": "Salvar"
+      "confirm": "Salvar",
+      "pdfAttached": "O PDF será anexado ao lançamento.",
+      "payment": {
+        "credit": "Crédito no recibo",
+        "debit": "Débito no recibo",
+        "pix": "Pix no recibo",
+        "cash": "Dinheiro no recibo",
+        "other": "Outro pagamento no recibo"
+      },
+      "possibleDuplicate": "Talvez já esteja lançado: {what} em {date}, com o mesmo valor.",
+      "anEntry": "uma despesa"
     },
     "chat": {
       "title": "Pergunte sobre o seu dinheiro",
