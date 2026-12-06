@@ -62,6 +62,8 @@ function respond(body) {
         { description: "Coffee", amountText: "20.00" },
       ],
       category: firstRef(lastText, "expense"),
+      payment: "credit",
+      account: null,
     });
   }
   if (system.startsWith("You categorize")) {

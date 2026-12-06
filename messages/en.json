@@ -1330,12 +1330,12 @@
       "label": "Describe it or snap a receipt",
       "placeholder": "e.g. spent 45 at the market yesterday",
       "send": "Fill in with AI",
-      "receipt": "Read a receipt photo",
+      "receipt": "Read a receipt (photo or PDF)",
       "thinking": "Reading your note…",
       "readingReceipt": "Reading the receipt…",
       "notUnderstood": "I couldn't find one amount in that. Try something like “spent 45 at the market yesterday”.",
-      "receiptUnreadable": "I couldn't read a total on that photo. Try a sharper, closer photo.",
-      "receiptInvalid": "Use a JPEG, PNG or WebP photo up to 5 MB.",
+      "receiptUnreadable": "I couldn't read a total on that receipt. Try a sharper, closer photo.",
+      "receiptInvalid": "Use a photo (JPEG, PNG or WebP) or a PDF up to 5 MB.",
       "proposalTitle": "Is this right?",
       "proposalHint": "Filled in by AI. Check before saving.",
       "amount": "Amount",
@@ -1354,7 +1354,17 @@
       "itemsDiffer": "The items add up to {items}, not {total}. Check the total before saving.",
       "receiptAttached": "The photo will be attached to the entry.",
       "adjust": "Adjust",
-      "confirm": "Save"
+      "confirm": "Save",
+      "pdfAttached": "The PDF will be attached to the entry.",
+      "payment": {
+        "credit": "Credit on the receipt",
+        "debit": "Debit on the receipt",
+        "pix": "Pix on the receipt",
+        "cash": "Cash on the receipt",
+        "other": "Other payment on the receipt"
+      },
+      "possibleDuplicate": "You may have entered this already: {what} on {date} with the same amount.",
+      "anEntry": "an expense"
     },
     "chat": {
       "title": "Ask about your money",

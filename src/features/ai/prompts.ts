@@ -20,7 +20,7 @@ Rules:
 }
 
 export function receiptPrompt(locale: string, today: string) {
-  return `You read a photo of a purchase receipt or invoice. Today is ${today}.
+  return `You read a photo or PDF of a purchase receipt, invoice (e.g. a Brazilian NFC-e/NF-e/DANFE) or payment proof. Today is ${today}.
 Extract what is printed; never compute or guess amounts.
 - "isReceipt": false if the image is not a receipt, bill or invoice, or is unreadable.
 - "merchant": the store or company name, short.
@@ -28,6 +28,9 @@ Extract what is printed; never compute or guess amounts.
 - "date": the purchase date as YYYY-MM-DD if printed, else null. Receipts from Brazil use DD/MM/YYYY.
 - "items": up to 30 line items with their printed line totals copied exactly; empty if unclear.
 - "category": the ref of the best expense category from the list, or null when unsure.
+- "payment": how it was paid only if printed: "credit" (crédito), "debit" (débito), "pix", "cash" (dinheiro) or "other" (voucher, boleto…); null if not printed.
+- "account": the ref of an account from the list only if the receipt prints that bank or card name; otherwise null. Never pick one just because it exists.
+- In a PDF with several pages, use the page with the purchase total.
 Write "merchant" and item descriptions as printed (${languageName(locale)} receipts keep their language).`;
 }
 

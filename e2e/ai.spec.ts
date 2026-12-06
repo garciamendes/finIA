@@ -52,6 +52,19 @@ test("natural-language entry and receipt photo become confirmed entries", async 
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.getByRole("img", { name: /receipt/i })).toBeVisible();
+
+  // The same purchase again, now as a PDF (e.g. an NF-e): the payment kind is shown and the
+  // entry saved above is flagged as a possible duplicate before anything is saved.
+  await page.goto("/en");
+  await openQuickEntry(page);
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+  await sheet
+    .getByTestId("receipt-input")
+    .setInputFiles({ name: "nota.pdf", mimeType: "application/pdf", buffer: pdf });
+  await expect(page.getByTestId("ai-proposal-amount")).toHaveText("−$23.50");
+  await expect(page.getByTestId("ai-proposal")).toContainText("Credit on the receipt");
+  await expect(page.getByTestId("ai-proposal-duplicate")).toContainText("Corner Market");
+  await expect(page.getByTestId("ai-proposal")).toContainText("The PDF will be attached");
 });
 
 test("import suggests categories with AI for lines the hints miss", async ({ page }) => {
