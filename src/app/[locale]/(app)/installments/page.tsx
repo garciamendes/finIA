@@ -48,6 +48,11 @@ export default async function InstallmentsPage({ params }: { params: Promise<{ l
       ...(sameYear(day) ? {} : { year: "numeric" }),
       timeZone: "UTC",
     });
+  // Compact month for the bars: "dez.", then "jan. 27" once the year changes.
+  const barLabel = (day: string) =>
+    sameYear(day)
+      ? monthLabel(day)
+      : `${format.dateTime(dayToDate(day), { month: "short", timeZone: "UTC" })} ${day.slice(2, 4)}`;
   const cutoff = addMonths(monthStart(today), -FINISHED_MONTHS);
   const finished = overview.finished.filter((p) => p.endsOn >= cutoff);
 
@@ -121,8 +126,8 @@ export default async function InstallmentsPage({ params }: { params: Promise<{ l
               {overview.months.map((m) => (
                 <li key={m.month} className="flex flex-col gap-1" data-testid="installments-month">
                   <div className="flex items-center gap-3 text-sm">
-                    <span className="w-16 shrink-0 text-muted-foreground first-letter:uppercase">
-                      {monthLabel(m.month)}
+                    <span className="w-16 shrink-0 whitespace-nowrap text-muted-foreground first-letter:uppercase">
+                      {barLabel(m.month)}
                     </span>
                     <div className="h-2.5 flex-1 overflow-hidden rounded-pill bg-surface-muted" aria-hidden>
                       <div
