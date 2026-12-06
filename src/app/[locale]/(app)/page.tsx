@@ -15,6 +15,8 @@ import { pickDueSoon } from "@/features/home/due-soon";
 import { cashRunway, monthSummary } from "@/features/home/month-summary";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { loadInsights } from "@/features/insights/queries";
+import { RecapBanner } from "@/features/recap/components/recap-banner";
+import { recapBannerYear } from "@/features/recap/recap";
 import { mergeUpcoming, type UpcomingEntry } from "@/features/recurring/components/upcoming-list";
 import { postDueRecurring, upcomingBills, type UpcomingBill } from "@/features/recurring/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
@@ -106,6 +108,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const hasAnything = hasData || items.length > 0 || paid.length > 0;
   const budgetWarnings = insights.budgets.filter((b) => b.budgetMinor !== null && b.level !== "ok");
   const total = accounts.filter((a) => !a.archived).reduce((sum, a) => sum + a.balanceMinor, 0);
+  // December and January: invite to the year in review once the last months have data.
+  const recapYear = insights.months.some((m) => m.incomeMinor > 0 || m.expenseMinor > 0)
+    ? recapBannerYear(today)
+    : null;
 
   return (
     <>
@@ -134,6 +140,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         currency={current.currency}
         locale={locale}
       />
+      {recapYear ? <RecapBanner year={recapYear} /> : null}
       <PendingList householdId={current.id} currency={current.currency} />
       <DueSoon items={dueSoon} today={today} currency={current.currency} locale={locale} />
       {hasAnything ? (
