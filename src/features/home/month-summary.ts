@@ -64,31 +64,39 @@ export type CashRunway = {
 /**
  * Lowest point of cash before the next income arrives (ADR-045): starting
  * from cash today, takes out each bill on its due date (overdue ones today)
+ * and the average everyday spending on each day after today (ADR-051),
  * until the day before the next expected income, or the month's end when no
- * income is coming. Null when no bill falls in that window, since the
- * balance then never moves down.
+ * income is coming. Null when no bill falls in that window, since there is
+ * nothing to warn about.
  */
-export function cashRunway(input: { today: string; liquidMinor: number; upcoming: DueItem[] }): CashRunway | null {
+export function cashRunway(input: {
+  today: string;
+  liquidMinor: number;
+  upcoming: DueItem[];
+  dailySpendMinor?: number;
+}): CashRunway | null {
   const due = (item: DueItem) => (item.dueOn < input.today ? input.today : item.dueOn);
-  const sorted = input.upcoming
-    .filter((i) => i.direction !== "none")
-    .sort((a, b) => due(a).localeCompare(due(b)) || (a.direction === "out" ? -1 : 1));
-  const incomeOn = sorted.find((i) => i.direction === "in" && due(i) > input.today)?.dueOn ?? null;
+  const moving = input.upcoming.filter((i) => i.direction !== "none");
+  const incomeOn =
+    moving
+      .filter((i) => i.direction === "in" && due(i) > input.today)
+      .map(due)
+      .sort()[0] ?? null;
   const untilOn = incomeOn ? addDays(incomeOn, -1) : monthEnd(input.today);
-  let balance = input.liquidMinor;
-  let lowMinor = balance;
+  if (!moving.some((i) => i.direction === "out" && due(i) <= untilOn)) return null;
+  const daily = Math.max(0, input.dailySpendMinor ?? 0);
+  let known = input.liquidMinor;
+  let lowMinor = Number.POSITIVE_INFINITY;
   let lowOn = input.today;
-  let moved = false;
-  for (const item of sorted) {
-    const on = due(item);
-    if (on > untilOn) break;
-    balance += item.direction === "out" ? -item.amountMinor : item.amountMinor;
-    if (item.direction === "out") moved = true;
+  for (let i = 0, day = input.today; day <= untilOn; i++, day = addDays(input.today, i)) {
+    for (const item of moving) {
+      if (due(item) === day) known += item.direction === "out" ? -item.amountMinor : item.amountMinor;
+    }
+    const balance = known - Math.round(daily * i);
     if (balance < lowMinor) {
       lowMinor = balance;
-      lowOn = on;
+      lowOn = day;
     }
   }
-  if (!moved) return null;
   return { untilOn, incomeOn, lowMinor, lowOn };
 }
