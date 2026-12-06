@@ -336,3 +336,15 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 - Without it, and for SVG chart labels (where highlights and CSS blur are unreliable), the parent element gets `data-money` and CSS blurs it (SVG labels are hidden).
 - `data-discreet-ignore` opts an element out; the quick-entry amount being typed uses it.
   **Consequences.** Text inputs (edit forms) still show their values. Push notifications and emails are not affected. The bars keep the width of the amount, so the number of digits can be guessed. Any new currency added to `CURRENCIES` is picked up automatically.
+
+## ADR-055 Subscriptions detected from entries, with price rise alerts
+
+**Context.** The owner wants the app to find expenses that repeat every month (streaming, apps), show what they cost per month and per year, and warn when one gets more expensive. There is no bank connection, so the only source is the entries people log or import.
+**Decision.** Subscriptions are derived on read (`src/features/subscriptions/detect.ts`), nothing is stored about them:
+
+- Expense entries of the last 13 months, read as the viewer (RLS, so other members' private entries never show up), minus installment purchases, are grouped by the merchant key of their description (`merchantKey`, the same normalisation the statement import uses), or by recurring rule when there is no description.
+- A group is a subscription when its latest charges came 20 to 70 days apart (a month, or two when one month was not logged) at least three times, or twice when a monthly recurring rule posted them, and the price stayed within 5% in at least half of the steps. That keeps a price rise from hiding a subscription, while a supermarket visited monthly at varying amounts does not count. The 5% tolerance also absorbs foreign currency card charges.
+- Active means charged in the last 45 days; older ones are listed as stopped (probably cancelled) for 180 days. The total per month is the sum of the latest price of active ones; per year is twelve times that.
+- A price rise is the latest step up of more than 5%. `/subscriptions` shows it as a badge for 60 days, with the charge history. The daily cron pushes it once per user, subscription and rise (`notification_log`), when the higher charge is at most 14 days old; preference `notification_preferences.subscriptions` (default on).
+- "Not a subscription" hides one for the user who taps it only (`subscription_dismissals`, own rows only, with the `require_mfa` policy): it leaves their list, totals and alerts and can be shown again.
+  **Consequences.** Detection depends on consistent descriptions: "Netflix" and "Netflix mensal" are two groups. Entries without a description and not posted by a rule are never detected. Yearly subscriptions are not detected. Rent or other fixed monthly bills can show up; they can be hidden.

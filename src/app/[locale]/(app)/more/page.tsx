@@ -16,6 +16,7 @@ import {
   Shapes,
   Sparkles,
   Trophy,
+  TvMinimalPlay,
   Users,
   Wallet,
 } from "lucide-react";
@@ -41,6 +42,7 @@ export default async function MorePage({ params }: { params: Promise<{ locale: s
     { href: "/import", label: t("import"), icon: FileUp },
     { href: "/budgets", label: t("budgets"), icon: Gauge },
     { href: "/recurring", label: t("recurring"), icon: Repeat },
+    { href: "/subscriptions", label: t("subscriptions"), icon: TvMinimalPlay },
     { href: "/splits", label: t("splits"), icon: HandCoins },
     { href: "/categories", label: t("categories"), icon: Shapes },
     { href: "/household", label: t("household"), icon: Users },

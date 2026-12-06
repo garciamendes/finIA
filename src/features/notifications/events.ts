@@ -5,6 +5,8 @@ import { db, withRls } from "@/db/client";
 import { loadEngagement } from "@/features/engagement/queries";
 import { isSummaryDay, percentChange, previousWeek } from "@/features/engagement/weekly";
 import { upcomingBills } from "@/features/recurring/queries";
+import { recentIncrease } from "@/features/subscriptions/detect";
+import { listSubscriptions } from "@/features/subscriptions/queries";
 import { addDays, todayIn } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { crossedMilestones } from "@/lib/push/message";
@@ -237,6 +239,59 @@ export async function notifyWeeklySummary(now: Date = new Date()): Promise<numbe
           };
         },
       });
+    });
+  }
+  return sent;
+}
+
+/** Price rises are pushed when the higher charge is at most this old (entries are often logged late). */
+export const SUBSCRIPTION_ALERT_DAYS = 14;
+
+/**
+ * Daily (cron): a detected subscription charged more than before (ADR-055).
+ * Detected as each user (RLS), skipping the ones they hid; one push per
+ * subscription and price rise, so it never repeats.
+ */
+export async function notifySubscriptionIncreases(): Promise<number> {
+  if (!pushConfigured()) return 0;
+  const targets = await db().execute<{ user_id: string; household_id: string; timezone: string; currency: string }>(sql`
+    select distinct m.user_id, m.household_id, h.timezone, h.currency
+    from public.household_members m
+    join public.households h on h.id = m.household_id
+    join public.push_subscriptions s on s.user_id = m.user_id
+    left join public.notification_preferences p on p.user_id = m.user_id
+    where coalesce(p.subscriptions, true)
+  `);
+  let sent = 0;
+  for (const target of targets) {
+    await safely("subscriptions", async () => {
+      const today = todayIn(target.timezone);
+      const claims = { sub: target.user_id, role: "authenticated" };
+      const subscriptions = await listSubscriptions(claims, target.household_id, today);
+      for (const s of subscriptions) {
+        const inc = s.hidden ? null : recentIncrease(s, today, SUBSCRIPTION_ALERT_DAYS);
+        if (!inc) continue;
+        sent += await notify({
+          userIds: [target.user_id],
+          kind: "subscriptions",
+          key: `subscription:${target.household_id}:${s.key}:${inc.on}`,
+          build: async (locale) => {
+            const t = await getTranslations({ locale, namespace: "push" });
+            const fmt = (minor: number) => formatMoney(minor, target.currency, locale);
+            return {
+              title: t("subscriptionUpTitle", { name: s.name }),
+              body: t("subscriptionUpBody", {
+                from: fmt(inc.fromMinor),
+                to: fmt(inc.toMinor),
+                percent: inc.percent,
+                yearly: fmt((inc.toMinor - inc.fromMinor) * 12),
+              }),
+              url: `/${locale}/subscriptions`,
+              tag: `subscription-${target.household_id}-${s.key}`,
+            };
+          },
+        });
+      }
     });
   }
   return sent;

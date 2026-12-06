@@ -25,7 +25,8 @@
     "releaseToRefresh": "Solte para atualizar",
     "refreshing": "Atualizando…",
     "wallet": "Carteira da casa",
-    "wealth": "Patrimônio"
+    "wealth": "Patrimônio",
+    "subscriptions": "Assinaturas"
   },
   "common": {
     "loading": "Carregando…",
@@ -451,7 +452,8 @@
     "challenges": "Desafios e conquistas",
     "recap": "Retrospectiva",
     "wealth": "Patrimônio e investimentos",
-    "installments": "Compras parceladas"
+    "installments": "Compras parceladas",
+    "subscriptions": "Assinaturas"
   },
   "settings": {
     "title": "Configurações",
@@ -1302,14 +1304,16 @@
       "budgets": "Alertas de orçamento",
       "goals": "Marcos das metas",
       "invites": "Novos membros",
-      "weekly": "Resumo da semana"
+      "weekly": "Resumo da semana",
+      "subscriptions": "Assinaturas mais caras"
     },
     "kindHints": {
       "bills": "Na véspera do vencimento de uma conta ou fatura.",
       "budgets": "Quando uma categoria chega a 80% ou 100% do orçamento.",
       "goals": "Quando uma meta chega à metade ou é concluída.",
       "invites": "Quando alguém entra por um convite (donos).",
-      "weekly": "Toda segunda: quanto a casa gastou, sua sequência e os desafios."
+      "weekly": "Toda segunda: quanto a casa gastou, sua sequência e os desafios.",
+      "subscriptions": "Quando uma assinatura passa a cobrar mais."
     }
   },
   "push": {
@@ -1331,7 +1335,9 @@
     "weeklyTop": "Maior gasto: {category}",
     "weeklyStreak": "🔥 {count} dias seguidos",
     "weeklyChallenges": "{count, plural, one {⚡ # desafio rolando} other {⚡ # desafios rolando}}",
-    "weeklyQuiet": "Semana tranquila. Bora manter o ritmo?"
+    "weeklyQuiet": "Semana tranquila. Bora manter o ritmo?",
+    "subscriptionUpTitle": "{name} ficou mais cara",
+    "subscriptionUpBody": "De {from} para {to} por mês (+{percent}%). São {yearly} a mais por ano."
   },
   "ai": {
     "title": "Assistente",
@@ -1726,5 +1732,37 @@
     "hide": "Esconder valores",
     "show": "Mostrar valores",
     "label": "Modo discreto"
+  },
+  "subscriptions": {
+    "title": "Assinaturas",
+    "description": "Gastos que se repetem todo mês, encontrados nos seus lançamentos.",
+    "perMonth": "Por mês",
+    "perYear": "Por ano",
+    "perMonthShort": "por mês",
+    "perYearOf": "{amount} por ano",
+    "activeCount": "{count, plural, =0 {Nenhuma assinatura ativa} one {# assinatura ativa} other {# assinaturas ativas}}",
+    "activeTitle": "Ativas",
+    "increasesTitle": "Ficaram mais caras",
+    "increaseLine": "{name}: de {from} para {to} (+{percent}%)",
+    "increasesHint": "Juntos, esses aumentos custam {amount} a mais por ano.",
+    "risePercent": "+{percent}%",
+    "rose": "Subiu",
+    "nextCharge": "Próxima por volta de {date}",
+    "everyDay": "Todo dia {day} · {account}",
+    "lastCharge": "Última em {date} · {account}",
+    "since": "Desde {date}, {count, plural, one {# cobrança} other {# cobranças}}",
+    "historyLabel": "Histórico de cobranças",
+    "stoppedCount": "{count, plural, one {# parada} other {# paradas}}",
+    "stoppedHint": "Sem cobrança há mais de 45 dias. Talvez tenham sido canceladas.",
+    "hiddenCount": "{count, plural, one {# oculta} other {# ocultas}}",
+    "hide": "Não é assinatura",
+    "show": "Mostrar de novo",
+    "hideHint": "Some da lista e dos avisos só para você.",
+    "hiddenHint": "Oculta: fora do total e dos avisos.",
+    "hiddenToast": "{name} saiu da lista",
+    "undo": "Desfazer",
+    "emptyTitle": "Nenhuma assinatura encontrada ainda",
+    "emptyDescription": "Quando um gasto com o mesmo nome se repetir por três meses seguidos, com o mesmo valor, ele aparece aqui.",
+    "howItWorks": "Detectadas pelos lançamentos com o mesmo nome, cobrados todo mês com valor parecido (ou por uma recorrência mensal). Compras parceladas ficam de fora. Lançamentos privados de outros membros não entram."
   }
 }
