@@ -28,6 +28,19 @@ const serverSchema = z.object({
     (v) => (v === "" ? undefined : v),
     z.coerce.number().int().min(0).default(500_000),
   ),
+  /**
+   * Bank sync (Open Finance, ADR-056): base64 of 32 random bytes that encrypts
+   * members' provider secrets. Bank sync is off when it is missing.
+   */
+  BANK_SYNC_KEY: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z
+      .string()
+      .refine((v) => Buffer.from(v, "base64").length === 32, "must be base64 of 32 bytes")
+      .optional(),
+  ),
+  /** Only for tests; https://api.pluggy.ai otherwise. */
+  PLUGGY_API_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().default("https://api.pluggy.ai")),
   RATE_LIMIT_DISABLED: z
     .enum(["true", "false"])
     .default("false")

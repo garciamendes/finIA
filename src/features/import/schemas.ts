@@ -23,7 +23,7 @@ export const commitImportSchema = z.object({
   id: z.uuid(),
   householdId: z.uuid(),
   accountId: z.uuid(),
-  source: z.enum(["csv", "ofx"]),
+  source: z.enum(["csv", "ofx", "bank"]),
   fileName: z.string().trim().min(1).max(200),
   rows: z
     .array(importRowSchema.extend({ categoryId: z.uuid().nullable() }))

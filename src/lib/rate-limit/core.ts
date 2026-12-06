@@ -63,4 +63,5 @@ export const RATE_LIMITS = {
   mfaVerifyPerIp: { limit: 30, windowSeconds: 15 * 60 },
   aiPerUserMinute: { limit: 10, windowSeconds: 60 },
   aiPerUserHour: { limit: 120, windowSeconds: 60 * 60 },
+  bankPerUserHour: { limit: 30, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

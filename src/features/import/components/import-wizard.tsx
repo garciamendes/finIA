@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, FileUp, Loader2, Sparkles } from "lucide-react";
+import { AlertTriangle, FileUp, Landmark, Loader2, Sparkles } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { suggestCategoriesWithAi } from "@/features/ai/actions";
+import { fetchBankRows } from "@/features/bank/actions";
 import { MAX_CATEGORIZE_LINES } from "@/features/ai/schemas";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -26,7 +27,13 @@ import { parseOfx } from "../ofx";
 import type { SuggestionSource } from "../suggest";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, type ImportRow } from "../types";
 
-export type ImportAccount = { id: string; name: string; isCard: boolean };
+export type ImportAccount = {
+  id: string;
+  name: string;
+  isCard: boolean;
+  /** Linked to a bank account through Open Finance (ADR-056). */
+  bankLinked?: boolean;
+};
 export type ImportCategory = { id: string; label: string; kind: "expense" | "income" };
 
 type Line = ImportRow & {
@@ -65,7 +72,7 @@ export function ImportWizard({
   const errorMessage = useActionErrorMessage();
   const ids = useId();
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
-  const [file, setFile] = useState<{ name: string; source: "csv" | "ofx" } | null>(null);
+  const [file, setFile] = useState<{ name: string; source: "csv" | "ofx" | "bank" } | null>(null);
   const [step, setStep] = useState<Step>({ name: "file" });
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(PAGE);
@@ -142,6 +149,27 @@ export function ImportWizard({
       if (positive > rows.length / 2) mapping.invert = true;
     }
     setStep({ name: "map", cells, mapping });
+  }
+
+  async function fromBank() {
+    setWarning(null);
+    setBusy(true);
+    let result: Awaited<ReturnType<typeof fetchBankRows>>;
+    try {
+      result = await fetchBankRows({ householdId, accountId });
+    } finally {
+      setBusy(false);
+    }
+    if (!result.ok) {
+      toast.error(errorMessage(result.error, result.retryAfterSeconds));
+      return;
+    }
+    if (result.data.rows.length === 0) {
+      toast.info(t("bankNothingNew"));
+      return;
+    }
+    setFile({ name: `Open Finance · ${result.data.label}`.slice(0, 200), source: "bank" });
+    await review(result.data.rows, result.data.invalid);
   }
 
   async function submit(lines: Line[]) {
@@ -225,6 +253,21 @@ export function ImportWizard({
               ))}
             </NativeSelect>
           </div>
+          {account?.bankLinked ? (
+            <div className="flex flex-col gap-2 rounded-card border bg-surface p-4">
+              <p className="text-sm text-muted-foreground">{t("bankHint")}</p>
+              <Button
+                type="button"
+                className="self-start"
+                disabled={busy}
+                onClick={() => void fromBank()}
+                data-testid="import-from-bank"
+              >
+                {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Landmark aria-hidden />}
+                {t("fromBank")}
+              </Button>
+            </div>
+          ) : null}
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${ids}-file`}>{t("file")}</Label>
             <label

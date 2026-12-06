@@ -62,6 +62,13 @@ Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the s
 - Uses the app's own host as the WebAuthn RP ID, so a lock set up on one domain does not carry over to another; turning it off and on again fixes it.
 - Manual test on iPhone (installed app): Segurança → Ativar bloqueio → Face ID. Close the app from the switcher, wait past the chosen time, open it: the lock screen asks for Face ID before anything shows. Send the app to the background with the "Sempre que voltar ao app" option and come back after 10 s: the page is covered until Face ID passes. In the app switcher the app shows a blank screen.
 
+## Bank sync (ADR-056)
+
+1. Vercel env (Production, server-only): `BANK_SYNC_KEY` from `openssl rand -base64 32`, then redeploy. Without it the "Bank (Open Finance)" settings page says it is not set up and nothing calls Pluggy.
+2. Apply migrations `20261206000724_bank_sync` and `20261206000731_bank_sync_rls` (`pnpm db:push`).
+3. Each member: Settings → Bank (Open Finance) and follow the steps (Meu Pluggy, Pluggy dashboard application, MeuPluggy connector in Demo, item ids). The daily cron (`/api/cron/recurring`) imports for members who turned on "Import automatically every day".
+4. Keep `BANK_SYNC_KEY` stable: a new key makes every member re-enter their Client Secret.
+
 ## Two-step verification (TOTP)
 
 - TOTP is on by default in Supabase Auth (Authentication → Multi-Factor → Authenticator app: enabled). Nothing to pay or switch on.

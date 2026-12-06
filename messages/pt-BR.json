@@ -68,7 +68,12 @@
     "ai_limit": "Sua casa atingiu o limite de IA deste mês. Ele renova no dia 1º.",
     "ai_failed": "A IA não conseguiu dar uma resposta confiável. Tente de novo ou faça manualmente.",
     "invalid_app_code": "Código incorreto. Confira o app e tente de novo.",
-    "invalid_recovery_code": "Esse código de recuperação está errado ou já foi usado."
+    "invalid_recovery_code": "Esse código de recuperação está errado ou já foi usado.",
+    "bank_disabled": "A sincronização com o banco não está configurada neste servidor.",
+    "bank_auth": "A Pluggy não aceitou o Client ID e o Secret. Confira no painel da Pluggy.",
+    "bank_item": "A Pluggy não encontrou um dos IDs de conexão. Copie de novo no painel.",
+    "bank_unavailable": "Não deu para falar com a Pluggy agora. Tente de novo em alguns minutos.",
+    "bank_not_linked": "Esta conta ainda não está ligada a uma conta do banco."
   },
   "validation": {
     "emailInvalid": "Digite um e-mail válido.",
@@ -484,7 +489,9 @@
     "data": "Exportar dados",
     "dataDescription": "Baixe os lançamentos em CSV ou um backup completo.",
     "ai": "IA",
-    "aiDescription": "Ligue ou desligue os recursos de IA e veja o uso do mês"
+    "aiDescription": "Ligue ou desligue os recursos de IA e veja o uso do mês",
+    "bank": "Banco (Open Finance)",
+    "bankDescription": "Traga os lançamentos do banco sozinhos, com a sua conta Pluggy"
   },
   "security": {
     "title": "Segurança",
@@ -1235,7 +1242,11 @@
     "historyLine": "{account} · {count, plural, one {# lançamento} other {# lançamentos}} · {date} · {who}",
     "undoneBadge": "Desfeita",
     "aiSuggest": "{count, plural, one {Sugerir # categoria com IA} other {Sugerir # categorias com IA}}",
-    "aiSuggested": "{count, plural, =0 {A IA não teve uma sugestão confiável.} one {A IA sugeriu # categoria. Revise antes de importar.} other {A IA sugeriu # categorias. Revise antes de importar.}}"
+    "aiSuggested": "{count, plural, =0 {A IA não teve uma sugestão confiável.} one {A IA sugeriu # categoria. Revise antes de importar.} other {A IA sugeriu # categorias. Revise antes de importar.}}",
+    "fromBank": "Buscar do banco",
+    "bankHint": "Esta conta está ligada ao seu banco. Busque os lançamentos novos e revise antes de salvar.",
+    "bankNothingNew": "Nada novo no banco desde a última sincronização.",
+    "bankSetup": "Quer que os lançamentos venham direto do banco? <link>Ligue seu banco</link>."
   },
   "export": {
     "title": "Exportar dados",
@@ -1764,5 +1775,44 @@
     "emptyTitle": "Nenhuma assinatura encontrada ainda",
     "emptyDescription": "Quando um gasto com o mesmo nome se repetir por três meses seguidos, com o mesmo valor, ele aparece aqui.",
     "howItWorks": "Detectadas pelos lançamentos com o mesmo nome, cobrados todo mês com valor parecido (ou por uma recorrência mensal). Compras parceladas ficam de fora. Lançamentos privados de outros membros não entram."
+  },
+  "bank": {
+    "title": "Banco (Open Finance)",
+    "description": "Os lançamentos do seu banco entram sozinhos, pela sua conta grátis do Meu Pluggy.",
+    "notConfigured": "A sincronização com o banco ainda não está configurada neste servidor (falta a BANK_SYNC_KEY).",
+    "howTitle": "Como conectar",
+    "howDescription": "Grátis para até 5 bancos por pessoa, só para contas no seu próprio CPF. Cada pessoa da casa conecta os próprios bancos. A Pluggy atualiza os dados uma vez por dia.",
+    "step1": "Crie uma conta em <meu>meu.pluggy.ai</meu> e conecte seus bancos lá (cada banco pede sua aprovação no app dele).",
+    "step2": "Entre em <dash>dashboard.pluggy.ai</dash> com o mesmo e-mail, crie uma aplicação e copie o Client ID e o Client Secret.",
+    "step3": "Na aplicação, abra Demo → Conectar conta, escolha \"MeuPluggy\" (não o seu banco) e copie o Item ID de cada banco conectado.",
+    "step4": "Cole tudo abaixo e escolha qual conta do ByeMoney recebe cada conta do banco.",
+    "credentialsTitle": "Suas chaves da Pluggy",
+    "credentialsDescription": "Só você vê e usa. O secret fica guardado criptografado.",
+    "clientId": "Client ID",
+    "clientSecret": "Client Secret",
+    "secretSaved": "Guardado. Deixe vazio para manter.",
+    "secretHint": "Aparece só uma vez no painel da Pluggy. Quem tiver ele consegue ler seus dados do banco.",
+    "itemIds": "Item IDs",
+    "itemIdsHint": "Um por banco, um por linha.",
+    "autoImport": "Importar sozinho todo dia",
+    "autoImportHint": "Os lançamentos novos entram com a categoria sugerida. Possíveis duplicados ficam para você revisar.",
+    "connect": "Conectar",
+    "saveAndCheck": "Salvar e conferir",
+    "disconnect": "Desconectar",
+    "saved": "Conectado à Pluggy",
+    "removed": "Banco desconectado. Os lançamentos importados continuam.",
+    "autoOn": "Importação diária ligada",
+    "autoOff": "Importação diária desligada",
+    "lastError": "A última importação automática falhou. Salve as chaves de novo para conferir.",
+    "accountsTitle": "Contas do banco",
+    "accountsDescription": "Escolha para onde vai cada uma. Depois use \"Buscar do banco\" na tela de importação, ou ligue a importação diária.",
+    "noBankAccounts": "A Pluggy ainda não devolveu contas para esses Item IDs.",
+    "kindCard": "Cartão",
+    "kindBank": "Conta",
+    "dontImport": "Não importar",
+    "linked": "Conta ligada",
+    "unlinked": "Conta desligada",
+    "lastSync": "última sincronização {when}",
+    "neverSynced": "ainda não sincronizada"
   }
 }

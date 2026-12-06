@@ -8,6 +8,9 @@ import { getCurrentHousehold } from "@/features/households/queries";
 import { ImportHistory } from "@/features/import/components/import-history";
 import { ImportWizard } from "@/features/import/components/import-wizard";
 import { aiStatus } from "@/lib/ai/server";
+import { bankSyncConfigured } from "@/features/bank/crypto";
+import { getMyBankConnection } from "@/features/bank/queries";
+import { Link } from "@/i18n/navigation";
 import { listImportBatches } from "@/features/import/queries";
 import { redirect } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
@@ -28,12 +31,14 @@ export default async function ImportPage({ params }: { params: Promise<{ locale:
   if (!current) return redirect({ href: "/households/new", locale });
   if (!can(current.role, "transactions.create")) return redirect({ href: "/transactions", locale });
 
-  const [accounts, categories, batches, ai] = await Promise.all([
+  const [accounts, categories, batches, ai, bank] = await Promise.all([
     listAccounts(user.claims, current.id),
     listCategories(user.claims, current.id),
     listImportBatches(user.claims, current.id),
     aiStatus(user, current.id),
+    getMyBankConnection(user.claims, current.id),
   ]);
+  const bankLinked = new Set(bank?.links.map((l) => l.accountId) ?? []);
   const active = categories.filter((c) => !c.archived);
   const byId = new Map(active.map((c) => [c.id, c]));
   const options = active
@@ -57,10 +62,22 @@ export default async function ImportPage({ params }: { params: Promise<{ locale:
               id: a.id,
               name: a.name,
               isCard: a.type === "credit_card",
+              bankLinked: bankLinked.has(a.id),
             }))}
             categories={options}
             ai={ai.status === "ready"}
           />
+          {bankSyncConfigured() && bankLinked.size === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">
+              {t.rich("bankSetup", {
+                link: (chunks) => (
+                  <Link className="underline" href="/settings/bank">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
       <Card>
