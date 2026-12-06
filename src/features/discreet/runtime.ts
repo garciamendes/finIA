@@ -1,5 +1,5 @@
 /**
- * Discreet mode (ADR-051): one tap hides every amount in the app, remembered per
+ * Discreet mode (ADR-054): one tap hides every amount in the app, remembered per
  * device in localStorage.
  *
  * Amounts are formatted in ~90 places, many inside translated sentences, so the

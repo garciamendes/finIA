@@ -14,7 +14,7 @@ import { APP_NAME } from "@/lib/config";
 import { startupImages } from "@/lib/pwa/startup-images";
 import "../globals.css";
 
-/** Hides amounts before the first paint when discreet mode is on (ADR-051). */
+/** Hides amounts before the first paint when discreet mode is on (ADR-054). */
 const DISCREET_SCRIPT = discreetScript(CURRENCIES);
 
 export function generateStaticParams() {

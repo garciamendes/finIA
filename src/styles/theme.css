@@ -41,6 +41,20 @@
   --palette-pink: #db2777;
   --palette-rose: #e11d48;
 
+  /* Year in review cards: white text sits on these in both themes. */
+  --recap-indigo-from: #3730a3;
+  --recap-indigo-to: #7c3aed;
+  --recap-emerald-from: #065f46;
+  --recap-emerald-to: #0f766e;
+  --recap-rose-from: #9f1239;
+  --recap-rose-to: #c2410c;
+  --recap-sky-from: #075985;
+  --recap-sky-to: #4338ca;
+  --recap-fuchsia-from: #86198f;
+  --recap-fuchsia-to: #be185d;
+  --recap-amber-from: #92400e;
+  --recap-amber-to: #be123c;
+
   --card-radius: 12px;
   --pill-radius: 9999px;
   --motion-fast: 150ms;
@@ -90,6 +104,19 @@
   --palette-fuchsia: #e879f9;
   --palette-pink: #f472b6;
   --palette-rose: #fb7185;
+
+  --recap-indigo-from: #312e81;
+  --recap-indigo-to: #6d28d9;
+  --recap-emerald-from: #064e3b;
+  --recap-emerald-to: #115e59;
+  --recap-rose-from: #881337;
+  --recap-rose-to: #9a3412;
+  --recap-sky-from: #0c4a6e;
+  --recap-sky-to: #3730a3;
+  --recap-fuchsia-from: #701a75;
+  --recap-fuchsia-to: #9d174d;
+  --recap-amber-from: #78350f;
+  --recap-amber-to: #9f1239;
 
   color-scheme: dark;
 }

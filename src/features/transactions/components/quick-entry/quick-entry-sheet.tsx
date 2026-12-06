@@ -237,7 +237,7 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
 
   async function attachReceipt(transactionId: string, file: Blob) {
     const body = new FormData();
-    body.set("file", file, "receipt.jpg");
+    body.set("file", file, file.type === "application/pdf" ? "receipt.pdf" : "receipt.jpg");
     const response = await fetch(`/api/transactions/${transactionId}/attachments`, { method: "POST", body }).catch(
       () => null,
     );
@@ -391,7 +391,7 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         aria-live="polite"
         aria-label={t("amount")}
         data-testid="quick-entry-amount"
-        // The amount being typed stays visible in discreet mode (ADR-051).
+        // The amount being typed stays visible in discreet mode (ADR-054).
         data-discreet-ignore
         className={cn(
           "py-2 text-center text-[40px] leading-none font-semibold tracking-tight tabular-nums",

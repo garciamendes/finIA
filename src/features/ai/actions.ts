@@ -1,7 +1,7 @@
 "use server";
 
 import type Anthropic from "@anthropic-ai/sdk";
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, between, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { withRls } from "@/db/client";
@@ -14,7 +14,7 @@ import { unverifiedNumbers } from "@/lib/ai/numbers";
 import { redact, redactField } from "@/lib/ai/redact";
 import { AiError, callModel, generate, requireAi, withAi, type AiContext } from "@/lib/ai/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { dayToDate, todayIn } from "@/lib/dates";
+import { addDays, dayToDate, todayIn } from "@/lib/dates";
 import { currencyDigits, formatMoney } from "@/lib/money";
 import { CHAT_TOOLS, runTool, ToolInputError, type ToolContext } from "./chat-tools";
 import { loadAnomalies, loadMonthFacts, summaryMonths } from "./data";
@@ -136,7 +136,7 @@ async function entryContext(ctx: AiContext): Promise<ResolveContext & { category
     digits: currencyDigits(ctx.household.currency),
     categories: refList(categoryList, "c").byRef,
     accounts: refList(
-      usableAccounts(accounts, ctx.user.id).map((a) => ({ id: a.id, name: a.name })),
+      usableAccounts(accounts, ctx.user.id).map((a) => ({ id: a.id, name: a.name, type: a.type })),
       "a",
     ).byRef,
     suggest,
@@ -185,22 +185,61 @@ export async function parseEntryText(input: unknown): Promise<ActionResult<Entry
 }
 
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
-type ReceiptMime = "image/jpeg" | "image/png" | "image/webp";
+type ReceiptMime = "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
 
-function sniffImage(bytes: Uint8Array): ReceiptMime | null {
+function sniffReceipt(bytes: Uint8Array): ReceiptMime | null {
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
   const ascii = (a: number, b: number) => String.fromCharCode(...bytes.subarray(a, b));
   if (bytes.length > 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  if (bytes.length > 5 && ascii(0, 5) === "%PDF-") return "application/pdf";
   return null;
 }
 
-/** Reads a receipt photo (JPEG/PNG/WebP up to 5 MB; the client converts HEIC). Nothing is saved here. */
+/** The receipt as a content block: images as `image`, PDFs (NF-e, e-mailed invoices, Pix proofs) as `document`. */
+function receiptBlock(bytes: Uint8Array, mediaType: ReceiptMime): Anthropic.ContentBlockParam {
+  const data = Buffer.from(bytes).toString("base64");
+  return mediaType === "application/pdf"
+    ? { type: "document", source: { type: "base64", media_type: mediaType, data } }
+    : { type: "image", source: { type: "base64", media_type: mediaType, data } };
+}
+
+/** How many days around the receipt date an expense with the same total counts as "maybe already entered". */
+const DUPLICATE_WINDOW_DAYS = 3;
+
+async function findPossibleDuplicate(ctx: AiContext, proposal: ReceiptProposal) {
+  const [row] = await withRls(ctx.user.claims, (tx) =>
+    tx
+      .select({ description: transactions.description, occurredOn: transactions.occurredOn })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.householdId, ctx.household.id),
+          eq(transactions.type, "expense"),
+          eq(transactions.amountMinor, proposal.totalMinor),
+          isNull(transactions.deletedAt),
+          between(
+            transactions.occurredOn,
+            addDays(proposal.occurredOn, -DUPLICATE_WINDOW_DAYS),
+            addDays(proposal.occurredOn, DUPLICATE_WINDOW_DAYS),
+          ),
+        ),
+      )
+      .orderBy(desc(transactions.occurredOn))
+      .limit(1),
+  );
+  return row ?? null;
+}
+
+/**
+ * Reads a receipt: a photo (JPEG/PNG/WebP; the client converts HEIC) or a PDF,
+ * up to 5 MB. Nothing is saved here.
+ */
 export async function readReceipt(formData: FormData): Promise<ActionResult<ReceiptProposal>> {
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_RECEIPT_BYTES) return fail("invalid_input");
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const mediaType = sniffImage(bytes);
+  const mediaType = sniffReceipt(bytes);
   if (!mediaType) return fail("invalid_input");
   const access = await requireAi("receipt", "transactions.create");
   if (!access.ok) return access as Fail;
@@ -208,6 +247,7 @@ export async function readReceipt(formData: FormData): Promise<ActionResult<Rece
   const locale = await getLocale();
   const result = await withAi(async () => {
     const data = await entryContext(ctx);
+    const accountLines = [...data.accounts.entries()].map(([ref, a]) => `${ref}: ${a.name}`).join("\n");
     const out = await generate(ctx, receiptModelSchema, {
       system: receiptPrompt(locale, data.today),
       maxTokens: 4096,
@@ -215,11 +255,11 @@ export async function readReceipt(formData: FormData): Promise<ActionResult<Rece
         {
           role: "user",
           content: [
+            receiptBlock(bytes, mediaType),
             {
-              type: "image",
-              source: { type: "base64", media_type: mediaType, data: Buffer.from(bytes).toString("base64") },
+              type: "text",
+              text: `Expense categories:\n${categoryLines(data.categories, ["expense"])}\n\nAccounts:\n${accountLines}`,
             },
-            { type: "text", text: `Expense categories:\n${categoryLines(data.categories, ["expense"])}` },
           ],
         },
       ],
@@ -228,7 +268,13 @@ export async function readReceipt(formData: FormData): Promise<ActionResult<Rece
     if (!resolved.ok) throw new AiError("ai_failed");
     return resolved.proposal;
   });
-  return result.ok ? ok(result.data) : fail(result.error);
+  if (!result.ok) return fail(result.error);
+  // A hint only: a failed lookup must not lose the reading the household already paid for.
+  const possibleDuplicate = await findPossibleDuplicate(ctx, result.data).catch((error) => {
+    console.error("[ai] duplicate lookup failed", error);
+    return null;
+  });
+  return ok({ ...result.data, possibleDuplicate });
 }
 
 /** Import fallback: categories for lines the learned map, history and keywords could not place. */

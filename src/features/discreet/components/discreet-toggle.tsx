@@ -17,7 +17,7 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(DISCREET_EVENT, onChange);
 }
 
-/** Eye button that hides or shows every amount on this device (ADR-051). */
+/** Eye button that hides or shows every amount on this device (ADR-054). */
 export function DiscreetToggle({ className }: { className?: string }) {
   const t = useTranslations("discreet");
   const hidden = useSyncExternalStore(
