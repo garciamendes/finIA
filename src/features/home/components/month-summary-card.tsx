@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronRight, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { CountUpMoney } from "@/components/ui/count-up";
 import { Link } from "@/i18n/navigation";
@@ -6,6 +6,8 @@ import { dayToDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { monthMood } from "../delight";
+import type { MonthForecast } from "../month-forecast";
+import { MonthForecastDetails } from "./month-forecast-details";
 import { summaryBar, type CashRunway, type MonthSummary } from "../month-summary";
 
 /** Striped fill for money that is committed but not paid yet. */
@@ -24,7 +26,8 @@ const MOOD_STYLE = {
 export async function MonthSummaryCard({
   summary,
   balanceMinor,
-  forecastMinor,
+  forecast,
+  paceDays,
   runway,
   today,
   currency,
@@ -32,7 +35,10 @@ export async function MonthSummaryCard({
 }: {
   summary: MonthSummary;
   balanceMinor: number;
-  forecastMinor: number | null;
+  /** Cash expected at the month's end; null hides the line (nothing recorded yet). */
+  forecast: MonthForecast | null;
+  /** Days of history behind the everyday spending average. */
+  paceDays: number;
   /** Lowest cash point before the next income; null hides the line. */
   runway: CashRunway | null;
   today: string;
@@ -79,18 +85,8 @@ export async function MonthSummaryCard({
           data-testid="total-balance"
         />
       </Link>
-      {forecastMinor !== null ? (
-        <Link
-          href="/insights"
-          className="-mt-3 flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
-          data-testid="forecast-eom"
-        >
-          {t("forecastOn")}
-          <span className={cn("font-semibold tabular-nums", forecastMinor < 0 ? "text-expense" : "text-income")}>
-            {fmt(forecastMinor)}
-          </span>
-          <ChevronRight className="size-4" aria-hidden />
-        </Link>
+      {forecast ? (
+        <MonthForecastDetails forecast={forecast} paceDays={paceDays} currency={currency} locale={locale} />
       ) : null}
 
       <div
