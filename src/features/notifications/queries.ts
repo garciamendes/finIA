@@ -14,7 +14,14 @@ export async function getNotificationSettings(
       .where(eq(notificationPreferences.userId, claims.sub));
     const [count] = await tx.select({ n: sql<number>`count(*)::int` }).from(pushSubscriptions);
     const preferences = prefs
-      ? { bills: prefs.bills, budgets: prefs.budgets, invites: prefs.invites, goals: prefs.goals, weekly: prefs.weekly }
+      ? {
+          bills: prefs.bills,
+          budgets: prefs.budgets,
+          invites: prefs.invites,
+          goals: prefs.goals,
+          weekly: prefs.weekly,
+          subscriptions: prefs.subscriptions,
+        }
       : DEFAULT_PREFERENCES;
     return { preferences, devices: count?.n ?? 0 };
   });

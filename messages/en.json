@@ -25,7 +25,8 @@
     "releaseToRefresh": "Release to refresh",
     "refreshing": "Refreshing…",
     "wallet": "Household wallet",
-    "wealth": "Net worth"
+    "wealth": "Net worth",
+    "subscriptions": "Subscriptions"
   },
   "common": {
     "loading": "Loading…",
@@ -432,7 +433,8 @@
     "assistant": "Assistant",
     "wallet": "Household wallet",
     "challenges": "Challenges & achievements",
-    "wealth": "Net worth and investments"
+    "wealth": "Net worth and investments",
+    "subscriptions": "Subscriptions"
   },
   "settings": {
     "title": "Settings",
@@ -1283,14 +1285,16 @@
       "budgets": "Budget alerts",
       "goals": "Goal milestones",
       "invites": "New members",
-      "weekly": "Weekly summary"
+      "weekly": "Weekly summary",
+      "subscriptions": "Subscription price rises"
     },
     "kindHints": {
       "bills": "The day before a bill or card is due.",
       "budgets": "When a category reaches 80% or 100% of its budget.",
       "goals": "When a goal reaches half way or is complete.",
       "invites": "When someone joins through an invite (owners).",
-      "weekly": "Every Monday: what the household spent, your streak and challenges."
+      "weekly": "Every Monday: what the household spent, your streak and challenges.",
+      "subscriptions": "When a subscription starts charging more."
     }
   },
   "push": {
@@ -1312,7 +1316,9 @@
     "weeklyTop": "Top spend: {category}",
     "weeklyStreak": "🔥 {count} days in a row",
     "weeklyChallenges": "{count, plural, one {⚡ # challenge running} other {⚡ # challenges running}}",
-    "weeklyQuiet": "A quiet week. Keep it up?"
+    "weeklyQuiet": "A quiet week. Keep it up?",
+    "subscriptionUpTitle": "{name} got more expensive",
+    "subscriptionUpBody": "From {from} to {to} a month (+{percent}%). That is {yearly} more a year."
   },
   "ai": {
     "title": "Assistant",
@@ -1598,5 +1604,37 @@
     "unavailable": "This device's lock can't be used. Sign in another way to continue.",
     "otherWay": "Sign in another way",
     "otherWayHint": "You'll be signed out, sign in with the email code, and the lock stays off until you turn it on again."
+  },
+  "subscriptions": {
+    "title": "Subscriptions",
+    "description": "Expenses that repeat every month, found in your entries.",
+    "perMonth": "Per month",
+    "perYear": "Per year",
+    "perMonthShort": "a month",
+    "perYearOf": "{amount} a year",
+    "activeCount": "{count, plural, =0 {No active subscriptions} one {# active subscription} other {# active subscriptions}}",
+    "activeTitle": "Active",
+    "increasesTitle": "Got more expensive",
+    "increaseLine": "{name}: from {from} to {to} (+{percent}%)",
+    "increasesHint": "Together, these rises cost {amount} more a year.",
+    "risePercent": "+{percent}%",
+    "rose": "Went up",
+    "nextCharge": "Next around {date}",
+    "everyDay": "Every month on the {day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} · {account}",
+    "lastCharge": "Last on {date} · {account}",
+    "since": "Since {date}, {count, plural, one {# charge} other {# charges}}",
+    "historyLabel": "Charge history",
+    "stoppedCount": "{count, plural, one {# stopped} other {# stopped}}",
+    "stoppedHint": "No charge for over 45 days. They may have been cancelled.",
+    "hiddenCount": "{count, plural, one {# hidden} other {# hidden}}",
+    "hide": "Not a subscription",
+    "show": "Show again",
+    "hideHint": "Leaves the list and alerts, only for you.",
+    "hiddenHint": "Hidden: left out of the total and alerts.",
+    "hiddenToast": "{name} left the list",
+    "undo": "Undo",
+    "emptyTitle": "No subscriptions found yet",
+    "emptyDescription": "When an expense with the same name repeats for three months in a row at the same price, it shows up here.",
+    "howItWorks": "Found from entries with the same name, charged every month at a similar price (or by a monthly recurring entry). Installment purchases are left out. Other members' private entries are not included."
   }
 }

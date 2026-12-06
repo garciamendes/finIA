@@ -183,6 +183,20 @@
       "when": 1796395729800,
       "tag": "20261204040429_security_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796515583756,
+      "tag": "20261206000623_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796515587145,
+      "tag": "20261206000627_subscriptions_rls",
+      "breakpoints": true
     }
   ]
 }
