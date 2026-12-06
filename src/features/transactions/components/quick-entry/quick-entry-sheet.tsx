@@ -291,6 +291,7 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
           <div className="flex flex-col">
             <SheetTitle className="pr-0">{type === "transfer" ? t("pickDestination") : t("pickCategory")}</SheetTitle>
             <span
+              data-discreet-ignore
               className={cn(
                 "text-sm font-medium tabular-nums",
                 type === "income" ? "text-income" : type === "expense" ? "text-expense" : "text-muted-foreground",
@@ -390,6 +391,8 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
         aria-live="polite"
         aria-label={t("amount")}
         data-testid="quick-entry-amount"
+        // The amount being typed stays visible in discreet mode (ADR-051).
+        data-discreet-ignore
         className={cn(
           "py-2 text-center text-[40px] leading-none font-semibold tracking-tight tabular-nums",
           amountMinor === 0 && "text-muted-foreground",

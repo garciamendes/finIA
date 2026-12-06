@@ -77,6 +77,23 @@
   }
 }
 
+/* Discreet mode (ADR-051): amounts found by src/features/discreet/runtime.ts. */
+::highlight(discreet) {
+  color: transparent;
+  background-color: color-mix(in srgb, var(--text-muted) 30%, transparent);
+}
+
+html[data-discreet] [data-money] {
+  filter: blur(0.4em);
+  user-select: none;
+}
+
+/* SVG chart labels: CSS blur does not apply to SVG text everywhere, so hide them. */
+html[data-discreet] svg [data-money] {
+  filter: none;
+  visibility: hidden;
+}
+
 @utility money {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";

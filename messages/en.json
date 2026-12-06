@@ -1598,5 +1598,10 @@
     "unavailable": "This device's lock can't be used. Sign in another way to continue.",
     "otherWay": "Sign in another way",
     "otherWayHint": "You'll be signed out, sign in with the email code, and the lock stays off until you turn it on again."
+  },
+  "discreet": {
+    "hide": "Hide amounts",
+    "show": "Show amounts",
+    "label": "Discreet mode"
   }
 }
