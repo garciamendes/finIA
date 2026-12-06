@@ -431,6 +431,7 @@
     "import": "Importar extrato",
     "assistant": "Assistente",
     "wallet": "Carteira da casa",
+    "installments": "Compras parceladas",
     "challenges": "Desafios e conquistas",
     "wealth": "Patrimônio e investimentos"
   },
@@ -1598,5 +1599,32 @@
     "unavailable": "O bloqueio deste aparelho não pode ser usado. Entre de outro jeito para continuar.",
     "otherWay": "Entrar de outro jeito",
     "otherWayHint": "Você sai da conta, entra com o código por e-mail e o bloqueio fica desativado até você ligar de novo."
+  },
+  "installments": {
+    "title": "Compras parceladas",
+    "description": "Quanto falta pagar de cada compra e quando cada uma termina.",
+    "emptyTitle": "Nenhuma compra parcelada",
+    "emptyDescription": "Ao lançar uma despesa no +, escolha em quantas vezes foi. As parcelas aparecem aqui, com quanto falta e quando acabam.",
+    "remainingTitle": "Ainda falta pagar",
+    "activeCount": "{count, plural, one {# compra em andamento} other {# compras em andamento}}",
+    "allDone": "tudo quitado em {month}",
+    "thisMonth": "Parcelas deste mês",
+    "nextMonth": "No próximo mês",
+    "nothingLeft": "Tudo quitado! Nenhuma parcela pela frente.",
+    "monthsTitle": "Mês a mês",
+    "monthsHelp": "Quanto das parcelas cai em cada mês. Seu orçamento fica mais leve conforme elas terminam.",
+    "ending": "{count, plural, one {Termina: {names}} other {Terminam: {names}}}",
+    "untitled": "Compra parcelada",
+    "activeTitle": "Em andamento",
+    "progress": "{paid} de {count} pagas",
+    "perMonth": "{count}x de {amount}",
+    "left": "{count, plural, one {falta # parcela} other {faltam # parcelas}}",
+    "next": "Próxima: parcela {number} em {date}",
+    "nextToday": "Parcela {number} vence hoje",
+    "ends": "Termina em {month}",
+    "meter": "{paid} de {count} parcelas pagas",
+    "paidHelp": "No cartão, a parcela conta como paga quando passa o vencimento da fatura. Nas outras contas, no dia do lançamento, ou quando você marca como pago.",
+    "finishedTitle": "{count, plural, one {# compra quitada} other {# compras quitadas}}",
+    "finishedOn": "{count}x · quitada em {month}"
   }
 }

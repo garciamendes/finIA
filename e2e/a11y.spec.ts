@@ -16,6 +16,7 @@ const SCREENS = [
   "/en/recurring",
   "/en/splits",
   "/en/wallet",
+  "/en/installments",
   "/en/insights",
   "/en/goals",
   "/en/import",
