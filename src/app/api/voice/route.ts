@@ -8,7 +8,7 @@ import { checkRateLimits, RATE_LIMITS } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 
 /**
- * Voice commands from outside the app, e.g. a Siri Shortcut (ADR-057):
+ * Voice commands from outside the app, e.g. a Siri Shortcut (ADR-058):
  * `POST` with `Authorization: Bearer <key>` and `{ "text": "padaria 30" }`
  * (or the text as a plain body). Answers with one sentence to speak, as plain
  * text, always with status 200 so Shortcuts says it; `?format=json` returns

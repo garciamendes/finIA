@@ -1,6 +1,6 @@
 import { APP_NAME } from "@/lib/config";
 
-/** Voice commands (ADR-057): the assistant's name and the words around it. */
+/** Voice commands (ADR-058): the assistant's name and the words around it. */
 
 export const DEFAULT_ASSISTANT_NAME = APP_NAME;
 export const MAX_ASSISTANT_NAME = 30;

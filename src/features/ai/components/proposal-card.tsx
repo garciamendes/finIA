@@ -198,7 +198,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** "editar padaria para 30": the entry it changes, before and after, for one-tap confirmation (ADR-057). */
+/** "editar padaria para 30": the entry it changes, before and after, for one-tap confirmation (ADR-058). */
 export function EditProposalCard({
   edit,
   currency,

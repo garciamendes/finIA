@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createHousehold, signIn, uniqueEmail } from "./helpers";
 
-// Voice commands (ADR-057) against the AI stub: the Siri endpoint with a
+// Voice commands (ADR-058) against the AI stub: the Siri endpoint with a
 // personal key, edits by voice, and the in-app deep link.
 
 test("voice key adds and edits entries; the deep link opens the edit card", async ({ page }) => {

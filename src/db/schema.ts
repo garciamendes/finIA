@@ -43,7 +43,7 @@ export const profiles = pgTable(
     passkeyPromptDismissedAt: timestamp("passkey_prompt_dismissed_at", { withTimezone: true }),
     /** AI features (natural-language entry, receipts, chat, summaries). Off means nothing is sent to the model. */
     aiEnabled: boolean("ai_enabled").notNull().default(true),
-    /** Name of the voice assistant ("Ei Júnior…"); null means the app name (ADR-057). */
+    /** Name of the voice assistant ("Ei Júnior…"); null means the app name (ADR-058). */
     assistantName: text("assistant_name"),
     /** Household shown by default. Validated against membership on read. */
     currentHouseholdId: uuid("current_household_id").references((): AnyPgColumn => households.id, {
@@ -663,6 +663,37 @@ export const transactionSplits = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * Running tab ("conta acumulada", ADR-057): small purchases noted during the
+ * month on one expense, paid in one go. A trigger keeps the parent entry's
+ * amount equal to the sum of its items.
+ */
+export const transactionItems = pgTable(
+  "transaction_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    transactionId: uuid("transaction_id").notNull(),
+    householdId: uuid("household_id").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    /** Day of the purchase, in the household's time zone. */
+    occurredOn: date("occurred_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("transaction_items_transaction_idx").on(t.transactionId, t.occurredOn, t.createdAt),
+    index("transaction_items_household_idx").on(t.householdId),
+    foreignKey({
+      columns: [t.transactionId, t.householdId],
+      foreignColumns: [transactions.id, transactions.householdId],
+      name: "transaction_items_transaction_fk",
+    }).onDelete("cascade"),
+    check("transaction_items_amount_positive", sql`${t.amountMinor} > 0 and ${t.amountMinor} < 100000000000000`),
+    check("transaction_items_note_length", sql`char_length(${t.note}) <= 120`),
+  ],
+).enableRLS();
+
 /** "Settle up": a member paying another member back. */
 export const settlements = pgTable(
   "settlements",
@@ -1185,7 +1216,7 @@ export type BankAccountLink = typeof bankAccountLinks.$inferSelect;
 
 /**
  * Personal key for voice commands from outside the app (Siri Shortcut,
- * ADR-057). One per member and household; only its SHA-256 hash is stored.
+ * ADR-058). One per member and household; only its SHA-256 hash is stored.
  */
 export const voiceTokens = pgTable(
   "voice_tokens",

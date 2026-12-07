@@ -73,7 +73,9 @@
     "bank_auth": "Pluggy did not accept the Client ID and Secret. Check them in the Pluggy dashboard.",
     "bank_item": "Pluggy did not find one of the connection ids. Copy it again from the dashboard.",
     "bank_unavailable": "Couldn't reach Pluggy right now. Try again in a few minutes.",
-    "bank_not_linked": "This account isn't linked to a bank account yet."
+    "bank_not_linked": "This account isn't linked to a bank account yet.",
+    "tab_paid": "This tab is already paid. Start next month's tab to keep noting purchases.",
+    "last_tab_item": "A tab needs at least one purchase. To drop it, delete the entry."
   },
   "validation": {
     "emailInvalid": "Enter a valid email address.",
@@ -302,7 +304,8 @@
       "saved": "Marked as paid",
       "markShort": "Pay",
       "markShortLabel": "Mark {name} as paid"
-    }
+    },
+    "tabAmountHint": "Tab total: the sum of the purchases below."
   },
   "goals": {
     "title": "Goals",
@@ -458,7 +461,8 @@
     "recap": "Year in review",
     "wealth": "Net worth and investments",
     "installments": "Installment purchases",
-    "subscriptions": "Subscriptions"
+    "subscriptions": "Subscriptions",
+    "tabs": "Running tabs"
   },
   "settings": {
     "title": "Settings",
@@ -1830,6 +1834,61 @@
     "lastSync": "last sync {when}",
     "neverSynced": "not synced yet"
   },
+  "tabs": {
+    "title": "Running tabs",
+    "description": "Note small purchases during the month and always know the total before you pay.",
+    "emptyTitle": "No running tabs yet",
+    "emptyDescription": "For places where you buy now and pay at the end of the month, like the bakery. Each purchase adds up to the total.",
+    "noneOpen": "No open tabs. Start one when you buy something to pay later.",
+    "openTotal": "{count, plural, one {# open tab} other {# open tabs}}: {amount} so far",
+    "paidHeading": "Paid recently",
+    "new": "New tab",
+    "newTitle": "New running tab",
+    "newHint": "Note the first purchase now. The rest goes on the same tab until you pay it.",
+    "startNext": "Start next month's",
+    "startNextTitle": "New tab: {name}",
+    "name": "Where",
+    "namePlaceholder": "Bakery",
+    "firstAmount": "First purchase",
+    "amount": "Amount",
+    "note": "What was it",
+    "notePlaceholder": "Bread (optional)",
+    "day": "Day",
+    "due": "Pay on",
+    "dueHint": "The total shows up in the month's bills on this day.",
+    "account": "Pay from",
+    "category": "Category",
+    "noCategory": "No category",
+    "createSubmit": "Start tab",
+    "created": "{name} tab started",
+    "add": "Note a purchase",
+    "addSubmit": "Add to the tab",
+    "addTitle": "Add to {name}",
+    "addTo": "Add a purchase to {name}",
+    "added": "{amount} noted. Total: {total}",
+    "removed": "Purchase removed",
+    "removeLabel": "Remove the purchase of {amount}",
+    "untitled": "Tab",
+    "entryTitle": "Purchases on this tab",
+    "itemCount": "{count, plural, one {# purchase} other {# purchases}}",
+    "dueOn": "pay on {date}",
+    "wasDue": "was due {date}",
+    "paidOn": "paid {date}",
+    "soFar": "So far",
+    "soFarSentence": "So far: {amount}",
+    "paidTotal": "Paid",
+    "paidNote": "Paid. New purchases go on next month's tab.",
+    "showItems": "See the {count, plural, one {purchase} other {# purchases}}",
+    "hideItems": "Hide purchases",
+    "purchase": "Purchase",
+    "homeTitle": "Running tabs",
+    "seeAll": "See all",
+    "convertTitle": "Running tab",
+    "convertHint": "Paying this at the end of the month? Note each purchase here and the amount adds up by itself.",
+    "convert": "Note purchases on this entry",
+    "convertNote": "Up to now",
+    "converted": "Now a running tab. Note the next purchase below."
+  },
   "voice": {
     "title": "Voice commands",
     "description": "Add and fix expenses by talking, in the app or with Siri.",
@@ -1890,6 +1949,8 @@
         "ai_unavailable": "AI is unavailable right now. Try again shortly.",
         "ai_failed": "I didn't catch an amount. Say something like bakery 30.",
         "not_found": "That entry changed before I could update it. Open the app to check.",
+        "tab_paid": "This running tab is already paid. Start next month's in the app.",
+        "invalid_input": "A running tab only goes up by voice. To remove a purchase, open the app.",
         "unexpected": "Something went wrong. Open the app to check."
       }
     }

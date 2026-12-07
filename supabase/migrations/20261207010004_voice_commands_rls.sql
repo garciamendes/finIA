@@ -1,4 +1,4 @@
--- Voice commands (ADR-057). Each member names their own assistant and may
+-- Voice commands (ADR-058). Each member names their own assistant and may
 -- create one personal key per household for a Siri Shortcut. Only the key's
 -- SHA-256 hash is stored; the server looks it up without RLS and then runs the
 -- command under RLS as that member.

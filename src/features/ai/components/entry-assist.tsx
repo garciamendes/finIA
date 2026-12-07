@@ -44,7 +44,7 @@ const isPdf = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(
 /**
  * "Describe it" box, microphone and receipt camera button at the top of the
  * quick entry sheet. Speech goes through the browser's own recognition and is
- * then handled like typed text (ADR-057).
+ * then handled like typed text (ADR-058).
  */
 export function EntryAssist({
   onResult,

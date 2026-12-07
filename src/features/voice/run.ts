@@ -54,7 +54,7 @@ async function keyOwner(token: string): Promise<KeyOwner | null> {
 /**
  * The claims a voice key acts with. The key can only be created from a fully
  * signed-in session (two-step verification included), so it counts as aal2,
- * like a passkey (ADR-057). RLS still applies to everything it does.
+ * like a passkey (ADR-058). RLS still applies to everything it does.
  */
 function keyClaims(userId: string): JwtClaims {
   return { sub: userId, role: "authenticated", aal: "aal2", amr: [{ method: "voice_key" }] };
@@ -68,7 +68,9 @@ type SpokenError =
   | "ai_limit"
   | "ai_unavailable"
   | "ai_failed"
-  | "not_found";
+  | "not_found"
+  | "tab_paid"
+  | "invalid_input";
 
 const STATUS: Record<SpokenError, number> & Partial<Record<ActionErrorCode, number>> = {
   unauthorized: 401,
@@ -79,6 +81,8 @@ const STATUS: Record<SpokenError, number> & Partial<Record<ActionErrorCode, numb
   ai_unavailable: 503,
   ai_failed: 422,
   not_found: 409,
+  tab_paid: 409,
+  invalid_input: 422,
 };
 
 /** Runs "padaria 30" / "editar padaria para 30" for the owner of `token`. */

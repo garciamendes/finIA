@@ -76,7 +76,7 @@ export function QuickEntryProvider({ data, children }: { data: QuickEntryData; c
     setOpen(true);
   }, []);
 
-  // Deep links for voice (ADR-057): `?voice=1` opens the sheet listening, `?text=padaria%2030` sends that text.
+  // Deep links for voice (ADR-058): `?voice=1` opens the sheet listening, `?text=padaria%2030` sends that text.
   // A Siri/Assistant shortcut or a home screen bookmark can open them.
   useEffect(() => {
     if (data.state !== "ready") return;

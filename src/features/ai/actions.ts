@@ -59,7 +59,7 @@ export async function setAiEnabled(input: unknown): Promise<ActionResult> {
 
 /**
  * "gastei 45 no mercado ontem" → a proposal the user confirms. "editar padaria
- * para 30" also finds the entry to change (ADR-057). Nothing is saved here.
+ * para 30" also finds the entry to change (ADR-058). Nothing is saved here.
  */
 export async function parseEntryText(input: unknown): Promise<ActionResult<EntryCommand>> {
   const parsed = entryTextSchema.safeParse(input);

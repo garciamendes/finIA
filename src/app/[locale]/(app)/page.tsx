@@ -22,6 +22,8 @@ import { RecapBanner } from "@/features/recap/components/recap-banner";
 import { recapBannerYear } from "@/features/recap/recap";
 import { mergeUpcoming, type UpcomingEntry } from "@/features/recurring/components/upcoming-list";
 import { postDueRecurring, upcomingBills, type UpcomingBill } from "@/features/recurring/queries";
+import { HomeTabs } from "@/features/tabs/components/home-tabs";
+import { listTabs } from "@/features/tabs/queries";
 import { PendingList } from "@/features/transactions/components/pending-list";
 import { TransactionRow } from "@/features/transactions/components/transaction-row";
 import { listMonthBillsPosted, listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
@@ -75,7 +77,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const today = todayIn(current.timezone);
   const part = dayPart(current.timezone);
   const lastDay = monthEnd(today);
-  const [accounts, recent, scheduled, dueBills, insights, paid, engagement, pace] = await Promise.all([
+  const [accounts, recent, scheduled, dueBills, insights, paid, engagement, pace, tabs] = await Promise.all([
     listAccounts(user.claims, current.id),
     listTransactions(user.claims, current.id, {}, null, 5),
     // Card purchases are already in the card bill below.
@@ -85,6 +87,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     listMonthBillsPosted(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
     loadEngagement(user.claims, current, today),
     spendingPace(user.claims, current.id, today),
+    listTabs(user.claims, current.id, today),
   ]);
   // Rule occurrences, card bills and entries already typed in with a future date.
   const until = addDays(today, UPCOMING_HOME_DAYS);
@@ -164,6 +167,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {recapYear ? <RecapBanner year={recapYear} /> : null}
       <PendingList householdId={current.id} currency={current.currency} />
       <DueSoon items={dueSoon} today={today} currency={current.currency} locale={locale} />
+      <HomeTabs
+        tabs={tabs.open}
+        editable={tabs.open
+          .filter(
+            (tab) =>
+              can(current.role, "transactions.edit_any") ||
+              (tab.createdBy === user.id && can(current.role, "transactions.edit_own")),
+          )
+          .map((tab) => tab.id)}
+        currency={current.currency}
+        today={today}
+      />
       {hasAnything ? (
         <MonthBills
           due={dueThisMonth.slice(0, DUE_HOME_ROWS)}

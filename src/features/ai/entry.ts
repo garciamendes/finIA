@@ -64,7 +64,7 @@ export type CategorySource = "learned" | "history" | "keyword" | "ai";
 export type EntryAction = "add" | "set" | "increase";
 
 export type EntryProposal = {
-  /** "set"/"increase" ask to change an existing entry named by `description` (ADR-057). */
+  /** "set"/"increase" ask to change an existing entry named by `description` (ADR-058). */
   action: EntryAction;
   type: "expense" | "income";
   amountMinor: number;

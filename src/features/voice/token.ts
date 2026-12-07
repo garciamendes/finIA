@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-/** Personal voice keys (ADR-057). The plaintext is shown once; only the hash is stored. */
+/** Personal voice keys (ADR-058). The plaintext is shown once; only the hash is stored. */
 
 export const VOICE_TOKEN_PREFIX = "bmv_";
 

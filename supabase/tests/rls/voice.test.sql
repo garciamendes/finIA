@@ -1,4 +1,4 @@
--- RLS tests for voice commands (ADR-057): the assistant name and personal voice keys.
+-- RLS tests for voice commands (ADR-058): the assistant name and personal voice keys.
 -- Users: ana (owner of H1), bruno (member of H1), dave (owner of H2).
 
 INSERT INTO auth.users (id, email) VALUES

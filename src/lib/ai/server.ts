@@ -85,7 +85,7 @@ export class AiError extends Error {
 export async function requireAi(
   feature: AiFeature,
   capability: Action = "household.view",
-  /** A caller authenticated another way (voice key, ADR-057) and the household it is bound to. */
+  /** A caller authenticated another way (voice key, ADR-058) and the household it is bound to. */
   as?: { user: CurrentUser; householdId: string },
 ): Promise<{ ok: true; ctx: AiContext } | { ok: false; error: ActionErrorCode; retryAfterSeconds?: number }> {
   if (!aiConfigured()) return { ok: false, error: "ai_unavailable" };
