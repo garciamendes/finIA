@@ -89,7 +89,7 @@ export function HomeReceipts({
           <h2 id="receipts-heading" className="font-semibold">
             {t("receiptsTitle", { count: visible.length })}
           </h2>
-          <span className="text-sm text-muted-foreground">{t("receiptsHint")}</span>
+          <span className="text-sm text-muted-foreground">{t("receiptsHint", { count: visible.length })}</span>
         </span>
       </div>
       <ul className="flex flex-col divide-y overflow-hidden rounded-card border bg-surface">
@@ -115,6 +115,7 @@ export function HomeReceipts({
                     accounts={accounts}
                     currency={currency}
                     today={today}
+                    short
                     className="flex-1"
                   />
                   <Button

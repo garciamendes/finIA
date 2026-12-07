@@ -169,8 +169,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         currency={current.currency}
         locale={locale}
       />
-      {recapYear ? <RecapBanner year={recapYear} /> : null}
-      <PendingList householdId={current.id} currency={current.currency} />
       <HomeReceipts
         items={awaiting}
         editable={awaiting.filter((e) => canEditEntry(e.createdBy.id)).map((e) => e.id)}
@@ -180,6 +178,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         currency={current.currency}
         today={today}
       />
+      {recapYear ? <RecapBanner year={recapYear} /> : null}
+      <PendingList householdId={current.id} currency={current.currency} />
       <DueSoon items={dueSoon} today={today} currency={current.currency} locale={locale} />
       <HomeTabs
         tabs={tabs.open}

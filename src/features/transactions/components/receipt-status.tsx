@@ -13,7 +13,6 @@ import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { useRouter } from "@/i18n/navigation";
 import { dayToDate } from "@/lib/dates";
 import { formatMoney, minorToInput, parseAmount } from "@/lib/money";
-import { cn } from "@/lib/utils";
 import { confirmReceipt, deleteTransaction, setAwaitingReceipt } from "../actions";
 import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from "../attachment-files";
 import { defaultReceivedOn, type ReceiptAccount as Account, type ExpectedIncome as Entry } from "../receipt";
@@ -51,7 +50,7 @@ export function ReceiptStatus({
         </span>
       </span>
       {canEdit ? (
-        <span className="flex w-full flex-wrap gap-2">
+        <span className="flex w-full flex-col gap-2 sm:flex-row">
           <ConfirmReceiptButton
             entry={entry}
             accounts={accounts}
@@ -101,7 +100,7 @@ export function ConfirmReceiptButton({
   accounts,
   currency,
   today,
-  compact = false,
+  short = false,
   autoOpen = false,
   className,
 }: {
@@ -109,7 +108,8 @@ export function ConfirmReceiptButton({
   accounts: Account[];
   currency: string;
   today: string;
-  compact?: boolean;
+  /** "Received" (named for screen readers) instead of "Yes, I received it", for lists. */
+  short?: boolean;
   autoOpen?: boolean;
   className?: string;
 }) {
@@ -121,16 +121,15 @@ export function ConfirmReceiptButton({
   return (
     <>
       <Button
-        className={cn(compact && "gap-1 px-3 text-xs [&_svg]:size-3.5", className)}
-        size={compact ? "sm" : "default"}
-        aria-label={compact ? t("receipt.yesShortLabel", { name: entry.label ?? "" }) : undefined}
+        className={className}
+        aria-label={short ? t("receipt.yesShortLabel", { name: entry.label ?? "" }) : undefined}
         onClick={() => {
           setSession((s) => s + 1);
           setOpen(true);
         }}
       >
         <Check aria-hidden />
-        {compact ? t("receipt.yesShort") : t("receipt.yes")}
+        {short ? t("receipt.yesShort") : t("receipt.yes")}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent closeLabel={tc("close")} aria-describedby={undefined}>
@@ -235,7 +234,8 @@ function ConfirmReceiptForm({
         }
       }}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+      {/* Stacked: a native date field is too wide to share a 360px row. */}
+      <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="received-on">{t("receipt.date")}</Label>
           <Input

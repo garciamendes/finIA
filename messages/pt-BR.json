@@ -198,7 +198,7 @@
       "more": "Ver os próximos meses"
     },
     "receiptsTitle": "{count, plural, one {Você recebeu esta entrada?} other {Você recebeu estas entradas?}}",
-    "receiptsHint": "Elas só entram no saldo quando você confirmar.",
+    "receiptsHint": "{count, plural, one {Ela só entra no saldo quando você confirmar.} other {Elas só entram no saldo quando você confirmar.}}",
     "receiptsToday": "Prevista para hoje",
     "receiptsYesterday": "Prevista para ontem",
     "receiptsSince": "Prevista para {date}",
@@ -276,7 +276,7 @@
       "notes": "observações",
       "paid_on": "pagamento",
       "affects_balance": "desconto na carteira",
-      "awaiting_receipt": "aguardando confirmação"
+      "awaiting_receipt": "recebimento"
     },
     "paidBy": "Quem pagou",
     "privateAuthorOnly": "Só quem lançou pode mudar isso.",

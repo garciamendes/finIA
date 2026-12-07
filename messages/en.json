@@ -198,7 +198,7 @@
       "more": "See the coming months"
     },
     "receiptsTitle": "{count, plural, one {Did you receive this income?} other {Did you receive these incomes?}}",
-    "receiptsHint": "They only count in the balance once you confirm.",
+    "receiptsHint": "{count, plural, one {It only counts in the balance once you confirm it.} other {They only count in the balance once you confirm them.}}",
     "receiptsToday": "Expected today",
     "receiptsYesterday": "Expected yesterday",
     "receiptsSince": "Expected on {date}",
@@ -276,7 +276,7 @@
       "notes": "notes",
       "paid_on": "payment",
       "affects_balance": "wallet deduction",
-      "awaiting_receipt": "awaiting confirmation"
+      "awaiting_receipt": "receipt"
     },
     "paidBy": "Paid by",
     "privateAuthorOnly": "Only the person who added it can change this.",
