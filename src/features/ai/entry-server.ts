@@ -1,0 +1,184 @@
+import "server-only";
+import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
+import { withRls } from "@/db/client";
+import { categories, merchantCategoryMap, transactions } from "@/db/schema";
+import { listAccounts, usableAccounts } from "@/features/accounts/queries";
+import { historyMap, type SuggestContext } from "@/features/import/suggest";
+import { redact } from "@/lib/ai/redact";
+import { AiError, generate, type AiContext } from "@/lib/ai/server";
+import { addDays, dayToDate, todayIn } from "@/lib/dates";
+import { currencyDigits } from "@/lib/money";
+import { can } from "@/lib/permissions/capabilities";
+import {
+  editedAmount,
+  entryModelSchema,
+  pickEditTarget,
+  refList,
+  resolveEntry,
+  type CategoryOption,
+  type EntryCommand,
+  type EntryProposal,
+  type ResolveContext,
+} from "./entry";
+import { entryPrompt } from "./prompts";
+
+/** How far back a voice edit looks for the entry it names. */
+const EDIT_LOOKBACK_DAYS = 120;
+
+/** Categories, accounts and the learned/past merchant maps, as the user can see them. */
+export async function entryContext(ctx: AiContext): Promise<ResolveContext & { categoryList: CategoryOption[] }> {
+  const hh = ctx.household.id;
+  const [rows, accounts] = await Promise.all([
+    withRls(ctx.user.claims, async (tx) =>
+      Promise.all([
+        tx
+          .select({
+            id: categories.id,
+            name: categories.name,
+            kind: categories.kind,
+            parentId: categories.parentId,
+            archivedAt: categories.archivedAt,
+          })
+          .from(categories)
+          .where(eq(categories.householdId, hh)),
+        tx
+          .select({
+            merchant: merchantCategoryMap.merchant,
+            kind: merchantCategoryMap.kind,
+            categoryId: merchantCategoryMap.categoryId,
+          })
+          .from(merchantCategoryMap)
+          .where(eq(merchantCategoryMap.householdId, hh)),
+        tx
+          .select({
+            description: transactions.description,
+            kind: transactions.type,
+            categoryId: transactions.categoryId,
+          })
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.householdId, hh),
+              isNull(transactions.deletedAt),
+              isNotNull(transactions.categoryId),
+              isNotNull(transactions.description),
+            ),
+          )
+          .orderBy(desc(transactions.occurredOn))
+          .limit(2000),
+      ]),
+    ),
+    listAccounts(ctx.user.claims, hh),
+  ]);
+  const [cats, learned, past] = rows;
+  const names = new Map(cats.map((c) => [c.id, c.name]));
+  const active = cats.filter((c) => c.archivedAt === null);
+  const categoryList: CategoryOption[] = active.map((c) => ({
+    id: c.id,
+    name: c.name,
+    kind: c.kind,
+    parentName: c.parentId ? (names.get(c.parentId) ?? null) : null,
+  }));
+  const suggest: SuggestContext = {
+    categories: cats.map((c) => ({ id: c.id, name: c.name, kind: c.kind, archived: c.archivedAt !== null })),
+    learned: new Map(learned.map((l) => [`${l.kind}:${l.merchant}`, l.categoryId])),
+    history: historyMap(
+      past
+        .filter((p): p is typeof p & { kind: "expense" | "income" } => p.kind !== "transfer")
+        .map((p) => ({ description: p.description, kind: p.kind, categoryId: p.categoryId })),
+    ),
+  };
+  return {
+    today: todayIn(ctx.household.timezone),
+    digits: currencyDigits(ctx.household.currency),
+    categories: refList(categoryList, "c").byRef,
+    accounts: refList(
+      usableAccounts(accounts, ctx.user.id).map((a) => ({ id: a.id, name: a.name, type: a.type })),
+      "a",
+    ).byRef,
+    suggest,
+    categoryList,
+  };
+}
+
+export function categoryLines(byRef: Map<string, CategoryOption>, kinds: Array<"expense" | "income">) {
+  return [...byRef.entries()]
+    .filter(([, c]) => kinds.includes(c.kind))
+    .map(([ref, c]) => `${ref}: ${c.kind} / ${c.parentName ? `${c.parentName} > ` : ""}${c.name}`)
+    .join("\n");
+}
+
+/**
+ * The entry a "set"/"increase" command changes: the latest matching one this
+ * member may edit. Split and installment entries are left out, because their
+ * amount is tied to shares or to a plan.
+ */
+export async function findEditTarget(ctx: AiContext, proposal: EntryProposal, today: string) {
+  const mineOnly = !can(ctx.household.role, "transactions.edit_any");
+  const rows = await withRls(ctx.user.claims, (tx) =>
+    tx
+      .select({
+        id: transactions.id,
+        type: transactions.type,
+        description: transactions.description,
+        amountMinor: transactions.amountMinor,
+        occurredOn: transactions.occurredOn,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.householdId, ctx.household.id),
+          isNull(transactions.deletedAt),
+          inArray(transactions.type, ["expense", "income"]),
+          gte(transactions.occurredOn, addDays(today, -EDIT_LOOKBACK_DAYS)),
+          isNull(transactions.splitMode),
+          isNull(transactions.installmentPlanId),
+          isNotNull(transactions.description),
+          mineOnly ? eq(transactions.createdBy, ctx.user.id) : undefined,
+        ),
+      )
+      .orderBy(desc(transactions.occurredOn), desc(transactions.createdAt))
+      .limit(300),
+  );
+  return pickEditTarget(rows, proposal.type, proposal.description);
+}
+
+/** Text → proposal (and the entry to edit, if any). Throws AiError. */
+export async function proposeEntry(ctx: AiContext, rawText: string, locale: string): Promise<EntryCommand> {
+  const data = await entryContext(ctx);
+  const text = redact(rawText);
+  const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(dayToDate(data.today));
+  const out = await generate(ctx, entryModelSchema, {
+    system: entryPrompt(locale, data.today, weekday),
+    maxTokens: 1024,
+    messages: [
+      {
+        role: "user",
+        content: `Categories:\n${categoryLines(data.categories, ["expense", "income"])}\n\nAccounts:\n${[
+          ...data.accounts.entries(),
+        ]
+          .map(([ref, a]) => `${ref}: ${a.name}`)
+          .join("\n")}\n\nNote: ${text}`,
+      },
+    ],
+  });
+  const resolved = resolveEntry(text, out, data);
+  if (!resolved.ok) throw new AiError("ai_failed");
+  const proposal = resolved.proposal;
+  if (proposal.action === "add") return { ...proposal, edit: null };
+  const target = await findEditTarget(ctx, proposal, data.today);
+  const toMinor = target ? editedAmount(proposal.action, target.amountMinor, proposal.amountMinor) : null;
+  // Nothing to edit (or an impossible amount): offer it as a new entry instead.
+  if (!target || toMinor === null) return { ...proposal, action: "add", edit: null };
+  return {
+    ...proposal,
+    edit: {
+      transactionId: target.id,
+      description: target.description ?? proposal.description,
+      occurredOn: target.occurredOn,
+      type: proposal.type,
+      fromMinor: target.amountMinor,
+      toMinor,
+    },
+  };
+}

@@ -495,7 +495,9 @@
     "ai": "IA",
     "aiDescription": "Ligue ou desligue os recursos de IA e veja o uso do mês",
     "bank": "Banco (Open Finance)",
-    "bankDescription": "Traga os lançamentos do banco sozinhos, com a sua conta Pluggy"
+    "bankDescription": "Traga os lançamentos do banco sozinhos, com a sua conta Pluggy",
+    "voice": "Comando de voz",
+    "voiceDescription": "Lance gastos falando, no app ou pela Siri"
   },
   "security": {
     "title": "Segurança",
@@ -1404,7 +1406,20 @@
         "other": "Outro pagamento no recibo"
       },
       "possibleDuplicate": "Talvez já esteja lançado: {what} em {date}, com o mesmo valor.",
-      "anEntry": "uma despesa"
+      "anEntry": "uma despesa",
+      "listen": "Falar com {name}",
+      "stopListening": "Parar de ouvir",
+      "listening": "Ouvindo… diga, por exemplo, “padaria 30”",
+      "micDenied": "Permita o microfone para falar com {name}.",
+      "noSpeech": "Não ouvi nada. Toque no microfone e tente de novo.",
+      "speechFailed": "O reconhecimento de voz falhou. Use o microfone do teclado.",
+      "editTitle": "Atualizar lançamento?",
+      "editHint": "{description}, de {date}",
+      "editFrom": "Antes",
+      "editTo": "Agora",
+      "editConfirm": "Atualizar",
+      "editAsNew": "Lançar como novo",
+      "edited": "{description} atualizado para {amount}"
     },
     "chat": {
       "title": "Pergunte sobre o seu dinheiro",
@@ -1873,5 +1888,71 @@
     "convert": "Anotar compras neste lançamento",
     "convertNote": "Até hoje",
     "converted": "Agora é uma conta acumulada. Anote a próxima compra abaixo."
+  },
+  "voice": {
+    "title": "Comando de voz",
+    "description": "Lance e corrija gastos falando, no app ou pela Siri.",
+    "nameTitle": "Nome do assistente",
+    "nameHint": "Diga “ei {name}, padaria 30” no microfone do app. Também é o nome do atalho da Siri.",
+    "nameLabel": "Nome",
+    "save": "Salvar",
+    "saved": "Nome salvo",
+    "examplesTitle": "O que dá para dizer",
+    "examples": {
+      "add": "“padaria 30” ou “gastei 45 no mercado ontem”",
+      "set": "“editar padaria para 30” (muda o valor do último lançamento da padaria)",
+      "increase": "“soma 5 na padaria” (acrescenta ao último lançamento)",
+      "income": "“recebi 200 de freela”"
+    },
+    "inAppTitle": "No app",
+    "inAppBody": "Toque em + e depois no microfone. Se o microfone não aparecer, use o do teclado: o texto ditado funciona do mesmo jeito.",
+    "siriTitle": "Pela Siri (iPhone)",
+    "siriIntro": "Crie um atalho chamado “{name}” e diga “E aí Siri, {name}”. A Siri pergunta o que lançar, envia para o ByeMoney e fala o que foi salvo.",
+    "keyTitle": "Chave do atalho",
+    "keyNone": "Nenhuma chave criada ainda.",
+    "keyActive": "Chave ativa desde {date}.",
+    "keyLastUsed": "Último uso: {date}.",
+    "keyCreate": "Criar chave",
+    "keyReplace": "Criar nova chave",
+    "keyRevoke": "Desligar atalho",
+    "keyRevoked": "Atalho desligado. A chave antiga parou de funcionar.",
+    "keyShown": "Copie agora: ela não aparece de novo.",
+    "keyWarning": "Quem tiver esta chave consegue lançar como você. Não compartilhe; se vazar, crie uma nova (a antiga para de funcionar).",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "urlLabel": "Endereço",
+    "stepsTitle": "Montar o atalho",
+    "steps": {
+      "one": "Abra o app Atalhos, toque em + e dê o nome “{name}”.",
+      "two": "Adicione a ação “Ditar Texto” (idioma Português (Brasil), parar após uma pausa).",
+      "three": "Adicione “Obter Conteúdo do URL” com o endereço acima. Em “Mostrar Mais”: Método POST; em Cabeçalhos, Authorization com o valor “Bearer ” seguido da chave; Corpo da Solicitação JSON com o campo text = Texto Ditado.",
+      "four": "Adicione “Falar Texto” com o Conteúdo do URL.",
+      "five": "Pronto. Diga “E aí Siri, {name}” e fale o gasto. Dá para pôr o atalho no botão de Ação ou no Toque Traseiro também."
+    },
+    "androidTitle": "No Android",
+    "androidBody": "Use o microfone do app, ou um app de automação (como o HTTP Shortcuts) com o mesmo endereço, chave e corpo JSON.",
+    "needsAi": "O comando de voz usa a IA para entender a frase. Ative-a em Ajustes → IA.",
+    "speech": {
+      "invalidKey": "Essa chave do ByeMoney não funciona mais. Crie uma nova em Ajustes, Comando de voz.",
+      "empty": "Não ouvi nada para lançar.",
+      "added": "Lancei {description}, {amount}.",
+      "addedIncome": "Lancei a receita {description}, {amount}.",
+      "edited": "{description} atualizado de {from} para {to}.",
+      "noAccount": "Crie uma conta no ByeMoney antes de lançar.",
+      "noDescription": "a despesa",
+      "errors": {
+        "rate_limited": "Muitos pedidos seguidos. Tente de novo em um minuto.",
+        "unauthorized": "Essa chave do ByeMoney não funciona mais. Crie uma nova em Ajustes, Comando de voz.",
+        "forbidden": "Seu acesso nessa casa não permite lançar.",
+        "ai_disabled": "A IA está desligada. Ative em Ajustes, IA, para usar o comando de voz.",
+        "ai_limit": "A casa chegou ao limite de IA do mês.",
+        "ai_unavailable": "A IA está indisponível agora. Tente de novo em instantes.",
+        "ai_failed": "Não entendi um valor. Diga algo como padaria 30.",
+        "not_found": "Esse lançamento mudou antes de eu atualizar. Abra o app para conferir.",
+        "tab_paid": "Essa conta acumulada já foi paga. Comece a do próximo mês no app.",
+        "invalid_input": "Por voz a conta acumulada só aumenta. Para tirar uma compra, abra o app.",
+        "unexpected": "Algo deu errado. Abra o app para conferir."
+      }
+    }
   }
 }

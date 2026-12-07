@@ -43,6 +43,8 @@ export const profiles = pgTable(
     passkeyPromptDismissedAt: timestamp("passkey_prompt_dismissed_at", { withTimezone: true }),
     /** AI features (natural-language entry, receipts, chat, summaries). Off means nothing is sent to the model. */
     aiEnabled: boolean("ai_enabled").notNull().default(true),
+    /** Name of the voice assistant ("Ei Júnior…"); null means the app name (ADR-058). */
+    assistantName: text("assistant_name"),
     /** Household shown by default. Validated against membership on read. */
     currentHouseholdId: uuid("current_household_id").references((): AnyPgColumn => households.id, {
       onDelete: "set null",
@@ -56,6 +58,10 @@ export const profiles = pgTable(
     check(
       "profiles_display_name_length",
       sql`${t.displayName} is null or char_length(${t.displayName}) between 1 and 80`,
+    ),
+    check(
+      "profiles_assistant_name_length",
+      sql`${t.assistantName} is null or char_length(${t.assistantName}) between 1 and 30`,
     ),
   ],
 ).enableRLS();
@@ -1207,3 +1213,28 @@ export type Investment = typeof investments.$inferSelect;
 export type InvestmentEntry = typeof investmentEntries.$inferSelect;
 export type BankConnection = typeof bankConnections.$inferSelect;
 export type BankAccountLink = typeof bankAccountLinks.$inferSelect;
+
+/**
+ * Personal key for voice commands from outside the app (Siri Shortcut,
+ * ADR-058). One per member and household; only its SHA-256 hash is stored.
+ */
+export const voiceTokens = pgTable(
+  "voice_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("voice_tokens_household_user_key").on(t.householdId, t.userId),
+    uniqueIndex("voice_tokens_token_hash_key").on(t.tokenHash),
+    check("voice_tokens_token_hash_length", sql`char_length(${t.tokenHash}) = 64`),
+  ],
+).enableRLS();

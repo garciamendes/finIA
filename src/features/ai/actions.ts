@@ -1,13 +1,11 @@
 "use server";
 
 import type Anthropic from "@anthropic-ai/sdk";
-import { and, between, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, between, desc, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { withRls } from "@/db/client";
-import { categories, merchantCategoryMap, profiles, transactions } from "@/db/schema";
-import { listAccounts, usableAccounts } from "@/features/accounts/queries";
-import { historyMap, type SuggestContext } from "@/features/import/suggest";
+import { profiles, transactions } from "@/db/schema";
 import { loadInsights } from "@/features/insights/queries";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { unverifiedNumbers } from "@/lib/ai/numbers";
@@ -15,22 +13,13 @@ import { redact, redactField } from "@/lib/ai/redact";
 import { AiError, callModel, generate, requireAi, withAi, type AiContext } from "@/lib/ai/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { addDays, dayToDate, todayIn } from "@/lib/dates";
-import { currencyDigits, formatMoney } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { CHAT_TOOLS, runTool, ToolInputError, type ToolContext } from "./chat-tools";
 import { loadAnomalies, loadMonthFacts, summaryMonths } from "./data";
-import {
-  entryModelSchema,
-  receiptModelSchema,
-  refList,
-  resolveEntry,
-  resolveReceipt,
-  type CategoryOption,
-  type EntryProposal,
-  type ReceiptProposal,
-  type ResolveContext,
-} from "./entry";
+import { receiptModelSchema, resolveReceipt, type EntryCommand, type ReceiptProposal } from "./entry";
+import { categoryLines, entryContext, proposeEntry } from "./entry-server";
 import { explainAnomalyFacts, explainSimulationFacts } from "./explain";
-import { categorizePrompt, chatPrompt, entryPrompt, explainPrompt, receiptPrompt, summaryPrompt } from "./prompts";
+import { categorizePrompt, chatPrompt, explainPrompt, receiptPrompt, summaryPrompt } from "./prompts";
 import {
   aiSwitchSchema,
   anomalyKeySchema,
@@ -68,119 +57,17 @@ export async function setAiEnabled(input: unknown): Promise<ActionResult> {
   return ok();
 }
 
-/** Categories, accounts and the learned/past merchant maps, as the user can see them. */
-async function entryContext(ctx: AiContext): Promise<ResolveContext & { categoryList: CategoryOption[] }> {
-  const hh = ctx.household.id;
-  const [rows, accounts] = await Promise.all([
-    withRls(ctx.user.claims, async (tx) =>
-      Promise.all([
-        tx
-          .select({
-            id: categories.id,
-            name: categories.name,
-            kind: categories.kind,
-            parentId: categories.parentId,
-            archivedAt: categories.archivedAt,
-          })
-          .from(categories)
-          .where(eq(categories.householdId, hh)),
-        tx
-          .select({
-            merchant: merchantCategoryMap.merchant,
-            kind: merchantCategoryMap.kind,
-            categoryId: merchantCategoryMap.categoryId,
-          })
-          .from(merchantCategoryMap)
-          .where(eq(merchantCategoryMap.householdId, hh)),
-        tx
-          .select({
-            description: transactions.description,
-            kind: transactions.type,
-            categoryId: transactions.categoryId,
-          })
-          .from(transactions)
-          .where(
-            and(
-              eq(transactions.householdId, hh),
-              isNull(transactions.deletedAt),
-              isNotNull(transactions.categoryId),
-              isNotNull(transactions.description),
-            ),
-          )
-          .orderBy(desc(transactions.occurredOn))
-          .limit(2000),
-      ]),
-    ),
-    listAccounts(ctx.user.claims, hh),
-  ]);
-  const [cats, learned, past] = rows;
-  const names = new Map(cats.map((c) => [c.id, c.name]));
-  const active = cats.filter((c) => c.archivedAt === null);
-  const categoryList: CategoryOption[] = active.map((c) => ({
-    id: c.id,
-    name: c.name,
-    kind: c.kind,
-    parentName: c.parentId ? (names.get(c.parentId) ?? null) : null,
-  }));
-  const suggest: SuggestContext = {
-    categories: cats.map((c) => ({ id: c.id, name: c.name, kind: c.kind, archived: c.archivedAt !== null })),
-    learned: new Map(learned.map((l) => [`${l.kind}:${l.merchant}`, l.categoryId])),
-    history: historyMap(
-      past
-        .filter((p): p is typeof p & { kind: "expense" | "income" } => p.kind !== "transfer")
-        .map((p) => ({ description: p.description, kind: p.kind, categoryId: p.categoryId })),
-    ),
-  };
-  return {
-    today: todayIn(ctx.household.timezone),
-    digits: currencyDigits(ctx.household.currency),
-    categories: refList(categoryList, "c").byRef,
-    accounts: refList(
-      usableAccounts(accounts, ctx.user.id).map((a) => ({ id: a.id, name: a.name, type: a.type })),
-      "a",
-    ).byRef,
-    suggest,
-    categoryList,
-  };
-}
-
-function categoryLines(byRef: Map<string, CategoryOption>, kinds: Array<"expense" | "income">) {
-  return [...byRef.entries()]
-    .filter(([, c]) => kinds.includes(c.kind))
-    .map(([ref, c]) => `${ref}: ${c.kind} / ${c.parentName ? `${c.parentName} > ` : ""}${c.name}`)
-    .join("\n");
-}
-
-/** "gastei 45 no mercado ontem" → a proposal the user confirms. Nothing is saved here. */
-export async function parseEntryText(input: unknown): Promise<ActionResult<EntryProposal>> {
+/**
+ * "gastei 45 no mercado ontem" → a proposal the user confirms. "editar padaria
+ * para 30" also finds the entry to change (ADR-058). Nothing is saved here.
+ */
+export async function parseEntryText(input: unknown): Promise<ActionResult<EntryCommand>> {
   const parsed = entryTextSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
   const access = await requireAi("entry", "transactions.create");
   if (!access.ok) return access as Fail;
-  const { ctx } = access;
   const locale = await getLocale();
-  const result = await withAi(async () => {
-    const data = await entryContext(ctx);
-    const text = redact(parsed.data.text);
-    const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(dayToDate(data.today));
-    const out = await generate(ctx, entryModelSchema, {
-      system: entryPrompt(locale, data.today, weekday),
-      maxTokens: 1024,
-      messages: [
-        {
-          role: "user",
-          content: `Categories:\n${categoryLines(data.categories, ["expense", "income"])}\n\nAccounts:\n${[
-            ...data.accounts.entries(),
-          ]
-            .map(([ref, a]) => `${ref}: ${a.name}`)
-            .join("\n")}\n\nNote: ${text}`,
-        },
-      ],
-    });
-    const resolved = resolveEntry(text, out, data);
-    if (!resolved.ok) throw new AiError("ai_failed");
-    return resolved.proposal;
-  });
+  const result = await withAi(() => proposeEntry(access.ctx, parsed.data.text, locale));
   return result.ok ? ok(result.data) : fail(result.error);
 }
 

@@ -28,4 +28,9 @@ export type QuickEntryData =
       members: Array<{ id: string; name: string }>;
       /** AI is configured, on for this user and under the household's monthly cap. */
       ai: boolean;
+      /** What the user calls the voice assistant (ADR-058). */
+      assistantName: string;
     };
+
+/** How the sheet was opened: from a deep link (`?text=` / `?voice=1`) or the + button. */
+export type QuickEntryLaunch = { text?: string; listen?: boolean };

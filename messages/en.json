@@ -495,7 +495,9 @@
     "ai": "AI",
     "aiDescription": "Turn AI features on or off and see this month's usage",
     "bank": "Bank (Open Finance)",
-    "bankDescription": "Bring entries from your bank automatically with your own Pluggy account"
+    "bankDescription": "Bring entries from your bank automatically with your own Pluggy account",
+    "voice": "Voice commands",
+    "voiceDescription": "Add expenses by talking, in the app or with Siri"
   },
   "security": {
     "title": "Security",
@@ -1404,7 +1406,20 @@
         "other": "Other payment on the receipt"
       },
       "possibleDuplicate": "You may have entered this already: {what} on {date} with the same amount.",
-      "anEntry": "an expense"
+      "anEntry": "an expense",
+      "listen": "Talk to {name}",
+      "stopListening": "Stop listening",
+      "listening": "Listening… say, for example, “bakery 30”",
+      "micDenied": "Allow the microphone to talk to {name}.",
+      "noSpeech": "I didn't hear anything. Tap the microphone and try again.",
+      "speechFailed": "Speech recognition failed. Use the keyboard's microphone.",
+      "editTitle": "Update entry?",
+      "editHint": "{description}, from {date}",
+      "editFrom": "Before",
+      "editTo": "Now",
+      "editConfirm": "Update",
+      "editAsNew": "Add as new",
+      "edited": "{description} updated to {amount}"
     },
     "chat": {
       "title": "Ask about your money",
@@ -1873,5 +1888,71 @@
     "convert": "Note purchases on this entry",
     "convertNote": "Up to now",
     "converted": "Now a running tab. Note the next purchase below."
+  },
+  "voice": {
+    "title": "Voice commands",
+    "description": "Add and fix expenses by talking, in the app or with Siri.",
+    "nameTitle": "Assistant name",
+    "nameHint": "Say “hey {name}, bakery 30” to the app's microphone. It is also the name of the Siri shortcut.",
+    "nameLabel": "Name",
+    "save": "Save",
+    "saved": "Name saved",
+    "examplesTitle": "What you can say",
+    "examples": {
+      "add": "“bakery 30” or “spent 45 at the market yesterday”",
+      "set": "“change bakery to 30” (changes the latest bakery entry)",
+      "increase": "“add 5 to the bakery” (adds to the latest entry)",
+      "income": "“received 200 from freelance”"
+    },
+    "inAppTitle": "In the app",
+    "inAppBody": "Tap + and then the microphone. If the microphone doesn't show, use the keyboard's: dictated text works the same way.",
+    "siriTitle": "With Siri (iPhone)",
+    "siriIntro": "Create a shortcut named “{name}” and say “Hey Siri, {name}”. Siri asks what to add, sends it to ByeMoney and says what was saved.",
+    "keyTitle": "Shortcut key",
+    "keyNone": "No key yet.",
+    "keyActive": "Key active since {date}.",
+    "keyLastUsed": "Last used: {date}.",
+    "keyCreate": "Create key",
+    "keyReplace": "Create a new key",
+    "keyRevoke": "Turn shortcut off",
+    "keyRevoked": "Shortcut turned off. The old key no longer works.",
+    "keyShown": "Copy it now: it won't be shown again.",
+    "keyWarning": "Anyone with this key can add entries as you. Don't share it; if it leaks, create a new one (the old one stops working).",
+    "copy": "Copy",
+    "copied": "Copied",
+    "urlLabel": "URL",
+    "stepsTitle": "Build the shortcut",
+    "steps": {
+      "one": "Open the Shortcuts app, tap + and name it “{name}”.",
+      "two": "Add the “Dictate Text” action (stop after a pause).",
+      "three": "Add “Get Contents of URL” with the URL above. Under “Show More”: Method POST; in Headers, Authorization with the value “Bearer ” followed by the key; Request Body JSON with the field text = Dictated Text.",
+      "four": "Add “Speak Text” with the Contents of URL.",
+      "five": "Done. Say “Hey Siri, {name}” and say the expense. You can also put the shortcut on the Action button or Back Tap."
+    },
+    "androidTitle": "On Android",
+    "androidBody": "Use the app's microphone, or an automation app (such as HTTP Shortcuts) with the same URL, key and JSON body.",
+    "needsAi": "Voice commands use AI to understand the phrase. Turn it on in Settings → AI.",
+    "speech": {
+      "invalidKey": "This ByeMoney key no longer works. Create a new one in Settings, Voice commands.",
+      "empty": "I didn't hear anything to add.",
+      "added": "Added {description}, {amount}.",
+      "addedIncome": "Added income {description}, {amount}.",
+      "edited": "{description} updated from {from} to {to}.",
+      "noAccount": "Create an account in ByeMoney before adding entries.",
+      "noDescription": "the expense",
+      "errors": {
+        "rate_limited": "Too many requests in a row. Try again in a minute.",
+        "unauthorized": "This ByeMoney key no longer works. Create a new one in Settings, Voice commands.",
+        "forbidden": "Your access in this household doesn't allow adding entries.",
+        "ai_disabled": "AI is off. Turn it on in Settings, AI, to use voice commands.",
+        "ai_limit": "The household reached this month's AI limit.",
+        "ai_unavailable": "AI is unavailable right now. Try again shortly.",
+        "ai_failed": "I didn't catch an amount. Say something like bakery 30.",
+        "not_found": "That entry changed before I could update it. Open the app to check.",
+        "tab_paid": "This running tab is already paid. Start next month's in the app.",
+        "invalid_input": "A running tab only goes up by voice. To remove a purchase, open the app.",
+        "unexpected": "Something went wrong. Open the app to check."
+      }
+    }
   }
 }

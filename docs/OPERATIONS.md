@@ -69,6 +69,11 @@ Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the s
 3. Each member: Settings → Bank (Open Finance) and follow the steps (Meu Pluggy, Pluggy dashboard application, MeuPluggy connector in Demo, item ids). The daily cron (`/api/cron/recurring`) imports for members who turned on "Import automatically every day".
 4. Keep `BANK_SYNC_KEY` stable: a new key makes every member re-enter their Client Secret.
 
+## Voice commands (ADR-058)
+
+1. Apply migrations `20261207010001_voice_commands` and `20261207010004_voice_commands_rls` (`pnpm db:push`). No new env vars; `NEXT_PUBLIC_SITE_URL` is the URL shown for the Siri Shortcut.
+2. Each member: Settings → Voice commands, pick the assistant's name, create a key and build the Shortcut (steps on that page). "Turn shortcut off" deletes the key at once.
+
 ## Two-step verification (TOTP)
 
 - TOTP is on by default in Supabase Auth (Authentication → Multi-Factor → Authenticator app: enabled). Nothing to pay or switch on.
