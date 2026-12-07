@@ -4,7 +4,15 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
-import { attachments, installmentPlans, recurringRules, tags, transactionTags, transactions } from "@/db/schema";
+import {
+  attachments,
+  installmentPlans,
+  recurringRules,
+  tags,
+  transactionItems,
+  transactionTags,
+  transactions,
+} from "@/db/schema";
 import { budgetAlertFor, type BudgetAlert } from "@/features/budgets/alerts";
 import { installmentDates, splitInstallments } from "@/features/cards/installments";
 import { learnCategory } from "@/features/import/learn";
@@ -200,6 +208,16 @@ export async function updateTransaction(input: unknown): Promise<ActionResult<{ 
       .from(transactions)
       .where(eq(transactions.id, id));
     if (!before) throw new ActionError("not_found");
+    // A running tab's amount is the sum of its purchases (ADR-057): keep it, and it cannot be split.
+    const [tabItem] = await tx
+      .select({ id: transactionItems.id })
+      .from(transactionItems)
+      .where(eq(transactionItems.transactionId, id))
+      .limit(1);
+    if (tabItem) {
+      if (split || values.type !== "expense") throw new ActionError("invalid_input");
+      values.amountMinor = before.amountMinor;
+    }
     // Clear the split first so the new amount is never checked against old shares.
     const updated = await tx
       .update(transactions)

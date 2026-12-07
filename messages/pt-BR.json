@@ -73,7 +73,9 @@
     "bank_auth": "A Pluggy não aceitou o Client ID e o Secret. Confira no painel da Pluggy.",
     "bank_item": "A Pluggy não encontrou um dos IDs de conexão. Copie de novo no painel.",
     "bank_unavailable": "Não deu para falar com a Pluggy agora. Tente de novo em alguns minutos.",
-    "bank_not_linked": "Esta conta ainda não está ligada a uma conta do banco."
+    "bank_not_linked": "Esta conta ainda não está ligada a uma conta do banco.",
+    "tab_paid": "Essa conta já foi paga. Comece a do próximo mês para continuar anotando.",
+    "last_tab_item": "A conta precisa de pelo menos uma compra. Para tirar tudo, exclua o lançamento."
   },
   "validation": {
     "emailInvalid": "Digite um e-mail válido.",
@@ -302,7 +304,8 @@
       "saved": "Marcado como pago",
       "markShort": "Pagar",
       "markShortLabel": "Marcar {name} como pago"
-    }
+    },
+    "tabAmountHint": "Total da conta: a soma das compras abaixo."
   },
   "goals": {
     "title": "Metas",
@@ -458,7 +461,8 @@
     "recap": "Retrospectiva",
     "wealth": "Patrimônio e investimentos",
     "installments": "Compras parceladas",
-    "subscriptions": "Assinaturas"
+    "subscriptions": "Assinaturas",
+    "tabs": "Contas acumuladas"
   },
   "settings": {
     "title": "Configurações",
@@ -1814,5 +1818,60 @@
     "unlinked": "Conta desligada",
     "lastSync": "última sincronização {when}",
     "neverSynced": "ainda não sincronizada"
+  },
+  "tabs": {
+    "title": "Contas acumuladas",
+    "description": "Anote as comprinhas do mês e saiba sempre quanto está antes de pagar.",
+    "emptyTitle": "Nenhuma conta acumulada",
+    "emptyDescription": "Para lugares onde você compra agora e paga no fim do mês, como a padaria. Cada compra soma no total.",
+    "noneOpen": "Nenhuma conta aberta. Comece uma quando comprar algo para pagar depois.",
+    "openTotal": "{count, plural, one {# conta aberta} other {# contas abertas}}: {amount} até agora",
+    "paidHeading": "Pagas recentemente",
+    "new": "Nova conta",
+    "newTitle": "Nova conta acumulada",
+    "newHint": "Anote a primeira compra agora. As próximas vão para a mesma conta até você pagar.",
+    "startNext": "Começar a do próximo mês",
+    "startNextTitle": "Nova conta: {name}",
+    "name": "Onde",
+    "namePlaceholder": "Padaria",
+    "firstAmount": "Primeira compra",
+    "amount": "Valor",
+    "note": "O que foi",
+    "notePlaceholder": "Pães (opcional)",
+    "day": "Dia",
+    "due": "Pagar em",
+    "dueHint": "O total aparece nas contas do mês neste dia.",
+    "account": "Pagar com",
+    "category": "Categoria",
+    "noCategory": "Sem categoria",
+    "createSubmit": "Começar conta",
+    "created": "Conta {name} começada",
+    "add": "Anotar compra",
+    "addSubmit": "Somar na conta",
+    "addTitle": "Somar em {name}",
+    "addTo": "Anotar compra em {name}",
+    "added": "{amount} anotado. Total: {total}",
+    "removed": "Compra removida",
+    "removeLabel": "Remover a compra de {amount}",
+    "untitled": "Conta",
+    "entryTitle": "Compras desta conta",
+    "itemCount": "{count, plural, one {# compra} other {# compras}}",
+    "dueOn": "pagar em {date}",
+    "wasDue": "venceu {date}",
+    "paidOn": "paga em {date}",
+    "soFar": "Até agora",
+    "soFarSentence": "Até agora: {amount}",
+    "paidTotal": "Pago",
+    "paidNote": "Paga. As novas compras vão para a conta do próximo mês.",
+    "showItems": "Ver {count, plural, one {a compra} other {as # compras}}",
+    "hideItems": "Esconder compras",
+    "purchase": "Compra",
+    "homeTitle": "Contas acumuladas",
+    "seeAll": "Ver todas",
+    "convertTitle": "Conta acumulada",
+    "convertHint": "Vai pagar isso no fim do mês? Anote cada compra aqui e o valor soma sozinho.",
+    "convert": "Anotar compras neste lançamento",
+    "convertNote": "Até hoje",
+    "converted": "Agora é uma conta acumulada. Anote a próxima compra abaixo."
   }
 }

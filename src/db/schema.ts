@@ -657,6 +657,37 @@ export const transactionSplits = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * Running tab ("conta acumulada", ADR-057): small purchases noted during the
+ * month on one expense, paid in one go. A trigger keeps the parent entry's
+ * amount equal to the sum of its items.
+ */
+export const transactionItems = pgTable(
+  "transaction_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    transactionId: uuid("transaction_id").notNull(),
+    householdId: uuid("household_id").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    /** Day of the purchase, in the household's time zone. */
+    occurredOn: date("occurred_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("transaction_items_transaction_idx").on(t.transactionId, t.occurredOn, t.createdAt),
+    index("transaction_items_household_idx").on(t.householdId),
+    foreignKey({
+      columns: [t.transactionId, t.householdId],
+      foreignColumns: [transactions.id, transactions.householdId],
+      name: "transaction_items_transaction_fk",
+    }).onDelete("cascade"),
+    check("transaction_items_amount_positive", sql`${t.amountMinor} > 0 and ${t.amountMinor} < 100000000000000`),
+    check("transaction_items_note_length", sql`char_length(${t.note}) <= 120`),
+  ],
+).enableRLS();
+
 /** "Settle up": a member paying another member back. */
 export const settlements = pgTable(
   "settlements",

@@ -27,6 +27,8 @@ export type ActionErrorCode =
   | "bank_item"
   | "bank_unavailable"
   | "bank_not_linked"
+  | "tab_paid"
+  | "last_tab_item"
   | "unexpected";
 
 export type ActionResult<T = undefined> =
