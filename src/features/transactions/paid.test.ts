@@ -33,4 +33,9 @@ describe("balanceAfter", () => {
   it("a payment dated in the future does not count today", () => {
     expect(balanceAfter(bill({ occurredOn: "2026-12-20" }), nubank, today, "nu", "2026-12-15")).toBe(77000);
   });
+  it("a due bill waiting for confirmation is not in the balance yet, so paying takes it out", () => {
+    const entry = bill({ occurredOn: "2026-12-02", awaitingReceipt: true });
+    expect(balanceAfter(entry, nubank, today, "nu", today)).toBe(65000);
+    expect(balanceAfter(entry, nubank, today, null, today)).toBe(77000);
+  });
 });

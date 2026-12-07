@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, CircleDashed, Loader2, Undo2, Wallet } from "lucide-react";
+import { Check, CircleDashed, Loader2, Paperclip, Undo2, Wallet } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,9 +12,10 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { useRouter } from "@/i18n/navigation";
 import { dayToDate } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, minorToInput, parseAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { markTransactionPaid, unmarkTransactionPaid } from "../actions";
+import { markTransactionPaid, setAwaitingReceipt, unmarkTransactionPaid } from "../actions";
+import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from "../attachment-files";
 import { balanceAfter, type PayAccount as Account, type PayableEntry as Entry } from "../paid";
 
 /** "Paid" status of an expense, with "Mark as paid" and its "deduct from the wallet?" question. */
@@ -24,6 +25,8 @@ export function PaymentStatus({
   currency,
   today,
   canEdit,
+  amountEditable = true,
+  autoOpen = false,
 }: {
   entry: Entry;
   /** Accounts a bill can be paid from (no credit cards), with today's balance. */
@@ -31,6 +34,10 @@ export function PaymentStatus({
   currency: string;
   today: string;
   canEdit: boolean;
+  /** False for running tabs, whose amount is the sum of their purchases. */
+  amountEditable?: boolean;
+  /** Opened from the "Did you pay it?" notification: show the sheet right away. */
+  autoOpen?: boolean;
 }) {
   const t = useTranslations("transactions");
   const format = useFormatter();
@@ -83,15 +90,61 @@ export function PaymentStatus({
         <CircleDashed className="size-5" aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 basis-48 flex-col">
-        <span className="font-medium">{t("paid.notYet")}</span>
+        <span className="font-medium">
+          {entry.awaitingReceipt && entry.occurredOn <= today ? t("paid.question") : t("paid.notYet")}
+        </span>
         <span className="text-sm text-muted-foreground">
-          {entry.occurredOn > today ? t("paid.dueOn", { date: day(entry.occurredOn) }) : t("paid.notYetHint")}
+          {entry.awaitingReceipt
+            ? t(entry.occurredOn > today ? "paid.waitingFuture" : "paid.waitingDue", { date: day(entry.occurredOn) })
+            : entry.occurredOn > today
+              ? t("paid.dueOn", { date: day(entry.occurredOn) })
+              : t("paid.notYetHint")}
         </span>
       </span>
       {canEdit ? (
-        <MarkPaidButton entry={entry} accounts={accounts} currency={currency} today={today} className="w-full" />
+        <span className="flex w-full flex-col gap-2">
+          <MarkPaidButton
+            entry={entry}
+            accounts={accounts}
+            currency={currency}
+            today={today}
+            amountEditable={amountEditable}
+            autoOpen={autoOpen}
+            className="w-full"
+          />
+          {entry.awaitingReceipt ? null : <NotPaidYetButton id={entry.id} />}
+        </span>
       ) : null}
     </div>
+  );
+}
+
+/** "Not paid yet" on a bill that already counts: it leaves the balance until paid (ADR-061). */
+function NotPaidYetButton({ id }: { id: string }) {
+  const t = useTranslations("transactions");
+  const router = useRouter();
+  const errorMessage = useActionErrorMessage();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="self-center"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const result = await setAwaitingReceipt({ id, awaiting: true }).catch(() => null);
+        setBusy(false);
+        if (!result?.ok) toast.error(errorMessage(result ? result.error : "unexpected"));
+        else {
+          toast.success(t("paid.markedWaiting"));
+          router.refresh();
+        }
+      }}
+    >
+      {busy ? <Loader2 className="animate-spin" aria-hidden /> : <CircleDashed aria-hidden />}
+      {t("paid.notPaidYet")}
+    </Button>
   );
 }
 
@@ -102,6 +155,9 @@ export function MarkPaidButton({
   currency,
   today,
   compact = false,
+  short = false,
+  amountEditable = true,
+  autoOpen = false,
   className,
 }: {
   entry: Entry;
@@ -110,11 +166,15 @@ export function MarkPaidButton({
   today: string;
   /** Small "Pay" pill for lists. */
   compact?: boolean;
+  /** "Paid" (named for screen readers), full size, for the "Did you pay it?" card. */
+  short?: boolean;
+  amountEditable?: boolean;
+  autoOpen?: boolean;
   className?: string;
 }) {
   const t = useTranslations("transactions");
   const tc = useTranslations("common");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   const [session, setSession] = useState(0);
   return (
     <>
@@ -122,14 +182,14 @@ export function MarkPaidButton({
         className={cn(compact && "gap-1 px-3 text-xs [&_svg]:size-3.5", className)}
         size={compact ? "sm" : "default"}
         variant={compact ? "outline" : "default"}
-        aria-label={compact ? t("paid.markShortLabel", { name: entry.label ?? "" }) : undefined}
+        aria-label={compact || short ? t("paid.markShortLabel", { name: entry.label ?? "" }) : undefined}
         onClick={() => {
           setSession((s) => s + 1);
           setOpen(true);
         }}
       >
         <Check aria-hidden />
-        {compact ? t("paid.markShort") : t("paid.mark")}
+        {compact ? t("paid.markShort") : short ? t("paid.yesShort") : t("paid.mark")}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent closeLabel={tc("close")} aria-describedby={undefined}>
@@ -141,6 +201,7 @@ export function MarkPaidButton({
             accounts={accounts}
             currency={currency}
             today={today}
+            amountEditable={amountEditable}
             onDone={() => setOpen(false)}
           />
         </SheetContent>
@@ -154,12 +215,14 @@ function MarkPaidForm({
   accounts,
   currency,
   today,
+  amountEditable,
   onDone,
 }: {
   entry: Entry;
   accounts: Account[];
   currency: string;
   today: string;
+  amountEditable: boolean;
   onDone: () => void;
 }) {
   const t = useTranslations("transactions");
@@ -172,6 +235,11 @@ function MarkPaidForm({
     accounts.some((a) => a.id === entry.accountId) ? entry.accountId : (accounts[0]?.id ?? ""),
   );
   const [saving, setSaving] = useState(false);
+  const [amount, setAmount] = useState(minorToInput(entry.amountMinor, currency, locale));
+  const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const amountMinor = amountEditable ? parseAmount(amount, currency) : entry.amountMinor;
+  const paidEntry = amountMinor ? { ...entry, amountMinor } : entry;
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
   const chosen = accounts.find((a) => a.id === accountId);
   const current = accounts.find((a) => a.id === entry.accountId);
@@ -180,7 +248,7 @@ function MarkPaidForm({
   const preview = (account: Account | undefined, target: string | null) => {
     if (!account) return null;
     const before = account.balanceMinor;
-    const after = balanceAfter(entry, account, today, target, paidOn || today);
+    const after = balanceAfter(paidEntry, account, today, target, paidOn || today);
     return (
       <span className="flex flex-wrap items-baseline gap-x-1 text-sm tabular-nums">
         <span className="text-muted-foreground">{t("paid.balanceOf", { account: account.name })}</span>
@@ -225,7 +293,7 @@ function MarkPaidForm({
       className="flex flex-col gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!paidOn || (deduct && !accountId)) return;
+        if (!paidOn || (deduct && !accountId) || !amountMinor) return;
         setSaving(true);
         try {
           const result = await markTransactionPaid({
@@ -233,10 +301,13 @@ function MarkPaidForm({
             paidOn,
             deduct,
             accountId: deduct ? accountId : null,
+            amountMinor: amountEditable ? amountMinor : null,
           });
           if (!result.ok) toast.error(errorMessage(result.error));
           else {
-            toast.success(t("paid.saved"));
+            const proofOk = file ? await uploadProof(entry.id, file) : true;
+            if (proofOk) toast.success(file ? t("paid.savedWithProof") : t("paid.saved"));
+            else toast.error(t("paid.proofFailed"));
             onDone();
             router.refresh();
           }
@@ -251,10 +322,29 @@ function MarkPaidForm({
         <Label htmlFor="paid-on">{t("paid.date")}</Label>
         <Input id="paid-on" type="date" required value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
       </div>
+      {amountEditable ? (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="paid-amount">{t("paid.amount")}</Label>
+          <Input
+            id="paid-amount"
+            inputMode="decimal"
+            required
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            aria-invalid={amountMinor === null}
+            className="tabular-nums"
+          />
+          {amountMinor !== null && amountMinor !== entry.amountMinor ? (
+            <span className="text-sm text-muted-foreground">
+              {t("paid.amountDiffers", { amount: fmt(entry.amountMinor) })}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 flex items-center gap-2 font-medium">
           <Wallet className="size-4" aria-hidden />
-          {t("paid.question", { amount: fmt(entry.amountMinor) })}
+          {t("paid.deductQuestion", { amount: fmt(amountMinor ?? entry.amountMinor) })}
         </legend>
         {option(
           true,
@@ -279,10 +369,59 @@ function MarkPaidForm({
         )}
         {option(false, t("paid.keep"), t("paid.keepHint"), preview(current, null))}
       </fieldset>
-      <Button type="submit" size="lg" disabled={saving || !paidOn || (deduct && !accountId)}>
+      <div className="flex flex-col gap-2 rounded-card border border-dashed p-4">
+        <span className="flex items-center gap-2 font-medium">
+          <Paperclip className="size-4" aria-hidden />
+          {t("paid.proofTitle")}
+        </span>
+        <span className="text-sm text-muted-foreground">{t("paid.proofHint")}</span>
+        <input
+          ref={fileInput}
+          type="file"
+          className="sr-only"
+          accept={Object.keys(ATTACHMENT_TYPES).join(",")}
+          aria-label={t("receipt.proofPick")}
+          data-testid="paid-proof-input"
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+        {file ? (
+          <span className="flex items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1 truncate" data-testid="paid-proof-name">
+              {file.name}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setFile(null);
+                if (fileInput.current) fileInput.current.value = "";
+              }}
+            >
+              {t("receipt.proofRemove")}
+            </Button>
+          </span>
+        ) : (
+          <Button type="button" variant="outline" className="self-start" onClick={() => fileInput.current?.click()}>
+            <Paperclip aria-hidden />
+            {t("receipt.proofPick")}
+          </Button>
+        )}
+      </div>
+      <Button type="submit" size="lg" disabled={saving || !paidOn || (deduct && !accountId) || !amountMinor}>
         {saving ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
         {t("paid.confirm")}
       </Button>
     </form>
   );
+}
+
+/** Uploads the proof as an entry attachment (same route as the entry page). */
+async function uploadProof(id: string, proof: File): Promise<boolean> {
+  if (proof.size > MAX_ATTACHMENT_BYTES) return false;
+  const body = new FormData();
+  body.set("file", proof);
+  const response = await fetch(`/api/transactions/${id}/attachments`, { method: "POST", body }).catch(() => null);
+  const result = (await response?.json().catch(() => null)) as { ok?: boolean } | null;
+  return Boolean(result?.ok);
 }

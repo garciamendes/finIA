@@ -14,4 +14,5 @@ export const preferencesSchema = z.object({
   subscriptions: z.boolean(),
   incomes: z.boolean().default(true),
   notices: z.boolean().default(true),
+  payments: z.boolean().default(true),
 });

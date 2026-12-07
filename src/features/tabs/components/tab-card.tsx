@@ -146,11 +146,13 @@ export function TabCard({
                   occurredOn: tab.dueOn,
                   paidOn: tab.paidOn,
                   affectsBalance: tab.affectsBalance,
+                  awaitingReceipt: tab.awaitingReceipt,
                   label: name,
                 }}
                 accounts={payAccounts}
                 currency={currency}
                 today={today}
+                amountEditable={false}
                 compact
                 className="min-h-11 shrink-0"
               />

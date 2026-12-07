@@ -135,8 +135,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     upcoming: dueItems,
     dailySpendMinor: pace.dailyMinor,
   });
-  // Income whose day came but nobody said "received" yet (ADR-059).
+  // Income and bills whose day came but nobody confirmed yet (ADR-059, ADR-061).
   const awaiting = scheduled.filter((e) => e.awaitingReceipt && e.occurredOn <= today);
+  const asked = new Set(awaiting.map((e) => e.id));
   const canEditEntry = (authorId: string | null) =>
     can(current.role, "transactions.edit_any") || (authorId === user.id && can(current.role, "transactions.edit_own"));
   const hasData = recent.items.length > 0;
@@ -194,6 +195,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         accounts={usableAccounts(accounts, user.id)
           .filter((a) => a.type !== "credit_card" || awaiting.some((e) => e.account.id === a.id))
           .map(({ id, name }) => ({ id, name }))}
+        payAccounts={usableAccounts(accounts, user.id)
+          .filter((a) => a.type !== "credit_card")
+          .map(({ id, name, balanceMinor }) => ({ id, name, balanceMinor }))}
         currency={current.currency}
         today={today}
       />
@@ -214,7 +218,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       />
       {hasAnything ? (
         <MonthBills
-          due={dueThisMonth.slice(0, DUE_HOME_ROWS)}
+          // Bills already asked about in "Confirm what came due" are not listed twice.
+          due={dueThisMonth.filter((b) => !(b.kind === "entry" && asked.has(b.item.id))).slice(0, DUE_HOME_ROWS)}
           later={dueLater.slice(0, LATER_HOME_ROWS)}
           paid={paid}
           payAccounts={usableAccounts(accounts, user.id)

@@ -136,7 +136,7 @@ export function RuleForm({
       categoryId: type === "transfer" ? null : categoryId || null,
       description,
       isPrivate: type !== "transfer" && isPrivate,
-      confirmReceipt: type === "income" && confirmReceipt,
+      confirmReceipt: type !== "transfer" && confirmReceipt,
       endOn: endOn || null,
     };
     try {
@@ -365,12 +365,14 @@ export function RuleForm({
           </span>
         </div>
       </div>
-      {type === "income" ? (
+      {type !== "transfer" ? (
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col">
-            <Label htmlFor="rule-confirm-receipt">{t("confirmReceipt")}</Label>
+            <Label htmlFor="rule-confirm-receipt">
+              {type === "income" ? t("confirmReceipt") : t("confirmPayment")}
+            </Label>
             <span id="rule-confirm-receipt-hint" className="text-xs text-muted-foreground">
-              {t("confirmReceiptHint")}
+              {type === "income" ? t("confirmReceiptHint") : t("confirmPaymentHint")}
             </span>
           </div>
           <Switch

@@ -183,7 +183,7 @@ export async function listMonthBillsPosted(
 ): Promise<TransactionListItem[]> {
   const rows = await selectRows(
     claims,
-    sql`t.household_id = ${householdId} and t.deleted_at is null and t.type = 'expense'
+    sql`t.household_id = ${householdId} and t.deleted_at is null and t.type = 'expense' and not t.awaiting_receipt
         and ((t.recurring_rule_id is not null and t.occurred_on between ${from}::date and ${to}::date)
           or t.paid_on between ${from}::date and ${to}::date)`,
     sql`(t.paid_on is not null or a.type = 'credit_card') asc, coalesce(t.paid_on, t.occurred_on) asc, t.created_at asc, t.id asc`,

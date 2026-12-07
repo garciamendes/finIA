@@ -1,0 +1,3 @@
+ALTER TABLE "transactions" DROP CONSTRAINT "transactions_awaiting_receipt_income";--> statement-breakpoint
+ALTER TABLE "notification_preferences" ADD COLUMN "payments" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "transactions" ADD CONSTRAINT "transactions_awaiting_confirmation" CHECK (not "transactions"."awaiting_receipt" or ("transactions"."type" <> 'transfer' and "transactions"."paid_on" is null));
