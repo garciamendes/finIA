@@ -71,9 +71,20 @@ export function TransactionRow({ item, currency }: { item: TransactionListItem; 
           </span>
         </span>
         <span className="flex flex-col items-end gap-0.5">
-          <SignedAmount type={item.type} amountMinor={item.amountMinor} currency={currency} />
-          {item.isPrivate || item.split || item.installment || item.recurring ? (
+          <SignedAmount
+            type={item.type}
+            amountMinor={item.amountMinor}
+            currency={currency}
+            // Not received yet (ADR-059): shown faded, with a word, until someone confirms it.
+            className={cn(item.awaitingReceipt && "opacity-60")}
+          />
+          {item.awaitingReceipt || item.isPrivate || item.split || item.installment || item.recurring ? (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              {item.awaitingReceipt ? (
+                <span className="rounded-pill bg-warning/15 px-1.5 py-0.5 font-medium text-foreground">
+                  {t("receipt.badge")}
+                </span>
+              ) : null}
               {item.installment ? (
                 <span className="tabular-nums" aria-label={t("installmentOf", item.installment)}>
                   {item.installment.number}/{item.installment.count}

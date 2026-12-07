@@ -196,7 +196,13 @@
       "note": "Gastos do dia a dia é a média dos últimos {days, plural, one {# dia} other {# dias}} em dinheiro, Pix e débito. Compras no cartão ficam de fora porque entram na fatura.",
       "noteNoHistory": "Ainda não há gastos do dia a dia para tirar uma média. A previsão conta só as contas e faturas.",
       "more": "Ver os próximos meses"
-    }
+    },
+    "receiptsTitle": "{count, plural, one {Você recebeu esta entrada?} other {Você recebeu estas entradas?}}",
+    "receiptsHint": "Elas só entram no saldo quando você confirmar.",
+    "receiptsToday": "Prevista para hoje",
+    "receiptsYesterday": "Prevista para ontem",
+    "receiptsSince": "Prevista para {date}",
+    "receiptsLater": "Ainda não"
   },
   "transactions": {
     "title": "Lançamentos",
@@ -269,7 +275,8 @@
       "description": "descrição",
       "notes": "observações",
       "paid_on": "pagamento",
-      "affects_balance": "desconto na carteira"
+      "affects_balance": "desconto na carteira",
+      "awaiting_receipt": "aguardando confirmação"
     },
     "paidBy": "Quem pagou",
     "privateAuthorOnly": "Só quem lançou pode mudar isso.",
@@ -305,7 +312,34 @@
       "markShort": "Pagar",
       "markShortLabel": "Marcar {name} como pago"
     },
-    "tabAmountHint": "Total da conta: a soma das compras abaixo."
+    "tabAmountHint": "Total da conta: a soma das compras abaixo.",
+    "receipt": {
+      "badge": "A confirmar",
+      "question": "Você recebeu?",
+      "expected": "Entrada prevista",
+      "dueHint": "Era esperada em {date}. Só entra no saldo quando você confirmar.",
+      "futureHint": "Prevista para {date}. No dia, vamos perguntar se caiu. Só entra no saldo depois de confirmada.",
+      "yes": "Sim, recebi",
+      "yesShort": "Recebi",
+      "yesShortLabel": "Confirmar que recebi {name}",
+      "notComing": "Não vou receber",
+      "notComingConfirm": "Apagar esta entrada? Ela não vai entrar no saldo. Dá para restaurar depois.",
+      "removed": "Entrada removida",
+      "title": "Confirmar recebimento",
+      "date": "Quando caiu?",
+      "amount": "Valor recebido",
+      "amountDiffers": "O previsto era {amount}. Vamos salvar o valor que caiu.",
+      "account": "Em qual conta caiu?",
+      "proofTitle": "Comprovante",
+      "proofHint": "Anexe o comprovante (print do Pix, extrato ou holerite). É opcional, mas ajuda a lembrar depois.",
+      "proofPick": "Anexar comprovante",
+      "proofRemove": "Tirar",
+      "proofFailed": "Recebimento confirmado, mas o comprovante não foi enviado. Tente anexar na página da entrada.",
+      "confirm": "Confirmar recebimento",
+      "saved": "Recebimento confirmado. Já está no saldo.",
+      "savedWithProof": "Recebimento confirmado com comprovante. Já está no saldo.",
+      "undo": "Desfazer"
+    }
   },
   "goals": {
     "title": "Metas",
@@ -1111,7 +1145,9 @@
     "resumedPosted": "Retomada. {count, plural, one {# lançamento atrasado foi feito} other {# lançamentos atrasados foram feitos}}.",
     "delete": "Excluir",
     "confirmDelete": "Sim, excluir",
-    "deleted": "Recorrência excluída. Os lançamentos já feitos continuam."
+    "deleted": "Recorrência excluída. Os lançamentos já feitos continuam.",
+    "confirmReceipt": "Perguntar se recebi",
+    "confirmReceiptHint": "No dia, pergunta se o dinheiro caiu (e pede o comprovante). Até você confirmar, não entra no saldo."
   },
   "insights": {
     "title": "Análise",
@@ -1322,7 +1358,8 @@
       "goals": "Marcos das metas",
       "invites": "Novos membros",
       "weekly": "Resumo da semana",
-      "subscriptions": "Assinaturas mais caras"
+      "subscriptions": "Assinaturas mais caras",
+      "incomes": "Entradas a confirmar"
     },
     "kindHints": {
       "bills": "Na véspera do vencimento de uma conta ou fatura.",
@@ -1330,7 +1367,8 @@
       "goals": "Quando uma meta chega à metade ou é concluída.",
       "invites": "Quando alguém entra por um convite (donos).",
       "weekly": "Toda segunda: quanto a casa gastou, sua sequência e os desafios.",
-      "subscriptions": "Quando uma assinatura passa a cobrar mais."
+      "subscriptions": "Quando uma assinatura passa a cobrar mais.",
+      "incomes": "No dia de uma entrada prevista, pergunta se o dinheiro caiu."
     }
   },
   "push": {
@@ -1354,7 +1392,11 @@
     "weeklyChallenges": "{count, plural, one {⚡ # desafio rolando} other {⚡ # desafios rolando}}",
     "weeklyQuiet": "Semana tranquila. Bora manter o ritmo?",
     "subscriptionUpTitle": "{name} ficou mais cara",
-    "subscriptionUpBody": "De {from} para {to} por mês (+{percent}%). São {yearly} a mais por ano."
+    "subscriptionUpBody": "De {from} para {to} por mês (+{percent}%). São {yearly} a mais por ano.",
+    "receiptTitle": "Você recebeu {name}?",
+    "receiptReminderTitle": "{name} já caiu?",
+    "receiptBody": "{amount} estava previsto. Toque para confirmar e anexar o comprovante.",
+    "receiptUnnamed": "a entrada"
   },
   "ai": {
     "title": "Assistente",

@@ -11,6 +11,7 @@ import { memberOptions } from "@/features/households/members";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { AttachmentList } from "@/features/transactions/components/attachment-list";
 import { PaymentStatus } from "@/features/transactions/components/payment-status";
+import { ReceiptStatus } from "@/features/transactions/components/receipt-status";
 import { SignedAmount } from "@/features/transactions/components/transaction-row";
 import { TransactionEditor } from "@/features/transactions/components/transaction-editor";
 import { TransactionHistory } from "@/features/transactions/components/transaction-history";
@@ -33,9 +34,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t("detailTitle") };
 }
 
-export default async function TransactionPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function TransactionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ receive?: string }>;
+}) {
   const locale = await initLocale(params);
   const { id } = await params;
+  const { receive } = await searchParams;
   if (!UUID.test(id)) notFound();
   const t = await getTranslations("transactions");
   const tc = await getTranslations("common");
@@ -133,6 +141,20 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
           ) : null}
         </div>
       </div>
+      {transaction.type === "income" && transaction.awaitingReceipt && !transaction.deletedAt ? (
+        <Card className="border-warning/50">
+          <CardContent>
+            <ReceiptStatus
+              entry={transaction}
+              accounts={payAccounts}
+              currency={household.currency}
+              today={today}
+              canEdit={canEdit}
+              autoOpen={receive === "1" && canEdit && transaction.occurredOn <= today}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
       {showPayment ? (
         <Card>
           <CardContent>
@@ -171,7 +193,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
         <CardContent>
           <TransactionEditor
             // Remount after "mark as paid" moves the date or account, so a later save never sends stale values.
-            key={`${transaction.occurredOn}:${transaction.accountId}:${transaction.paidOn ?? ""}:${transaction.amountMinor}:${tab ? "tab" : ""}`}
+            key={`${transaction.occurredOn}:${transaction.accountId}:${transaction.paidOn ?? ""}:${transaction.amountMinor}:${tab ? "tab" : ""}:${transaction.awaitingReceipt}`}
             transaction={transaction}
             accounts={accountOptions}
             categories={categories.map(({ id: categoryId, name, parentId, kind, archived }) => ({

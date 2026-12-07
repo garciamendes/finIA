@@ -12,4 +12,5 @@ export const preferencesSchema = z.object({
   goals: z.boolean(),
   weekly: z.boolean(),
   subscriptions: z.boolean(),
+  incomes: z.boolean().default(true),
 });

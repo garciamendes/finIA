@@ -18,6 +18,7 @@ const editable = z.object({
   categoryId: z.uuid().nullable().default(null),
   description,
   isPrivate: z.boolean().default(false),
+  confirmReceipt: z.boolean().default(true),
   endOn: z.string().regex(ISO_DAY).nullable().default(null),
 });
 

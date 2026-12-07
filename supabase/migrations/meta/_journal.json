@@ -246,6 +246,20 @@
       "when": 1796605204216,
       "tag": "20261207010004_voice_commands_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796647487401,
+      "tag": "20261207124447_receipt_confirmation",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796647490359,
+      "tag": "20261207124450_receipt_confirmation_rls",
+      "breakpoints": true
     }
   ]
 }

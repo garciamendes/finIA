@@ -25,6 +25,8 @@ export type TransactionListItem = {
   /** Day the entry was marked paid (ADR-044), or null. */
   paidOn: string | null;
   affectsBalance: boolean;
+  /** Income expected but not confirmed yet ("Did you receive it?", ADR-059). */
+  awaitingReceipt: boolean;
 };
 
 export type TransactionPage = { items: TransactionListItem[]; nextCursor: string | null };
@@ -56,6 +58,7 @@ type ListRow = {
   recurring_rule_id: string | null;
   paid_on: string | null;
   affects_balance: boolean;
+  awaiting_receipt: boolean;
 };
 
 function encodeCursor(row: ListRow) {
@@ -118,7 +121,7 @@ function selectRows(claims: JwtClaims, where: SQL, orderBy: SQL, limit: number) 
                 join public.tags g on g.id = tt.tag_id where tt.transaction_id = t.id) as tags,
              (select count(*) from public.attachments at where at.transaction_id = t.id) as attachment_count,
              t.is_private, t.split_mode, t.installment_number, ip.installments as installment_count, t.recurring_rule_id,
-             t.paid_on::text as paid_on, t.affects_balance
+             t.paid_on::text as paid_on, t.affects_balance, t.awaiting_receipt
       from public.transactions t
       left join public.installment_plans ip on ip.id = t.installment_plan_id
       join public.accounts a on a.id = t.account_id
@@ -137,8 +140,10 @@ export const UPCOMING_DAYS = 45;
 
 /**
  * Entries dated after the household's today (bills typed in ahead of time,
- * the next installment), soonest first. Only the next installment of each
- * plan is shown so a 12x purchase does not flood the section.
+ * the next installment), soonest first, plus income whose day has come but
+ * that nobody confirmed yet (ADR-059), so it still counts as expected. Only
+ * the next installment of each plan is shown so a 12x purchase does not
+ * flood the section.
  */
 export async function listUpcomingTransactions(
   claims: JwtClaims,
@@ -150,7 +155,8 @@ export async function listUpcomingTransactions(
   const rows = await selectRows(
     claims,
     sql`t.household_id = ${householdId} and t.deleted_at is null
-        and t.occurred_on > ${today} and t.occurred_on <= ${today} + ${UPCOMING_DAYS}::int and t.paid_on is null
+        and ((t.occurred_on > ${today} and t.occurred_on <= ${today} + ${UPCOMING_DAYS}::int and t.paid_on is null)
+          or (t.awaiting_receipt and t.occurred_on <= ${today}))
         ${excludeCards ? sql`and a.type <> 'credit_card'` : sql``}
         and (t.installment_plan_id is null or t.id = (
           select n.id from public.transactions n
@@ -232,6 +238,7 @@ function toListItem(r: ListRow): TransactionListItem {
     recurring: r.recurring_rule_id !== null,
     paidOn: r.paid_on,
     affectsBalance: r.affects_balance,
+    awaitingReceipt: r.awaiting_receipt,
   };
 }
 
@@ -260,6 +267,8 @@ export type TransactionDetail = {
   /** "Mark as paid": payment day, and whether it came out of the wallet. */
   paidOn: string | null;
   affectsBalance: boolean;
+  /** Income still waiting for "Did you receive it?" (ADR-059). */
+  awaitingReceipt: boolean;
   tags: string[];
   attachments: Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number }>;
   events: Array<{
@@ -299,6 +308,7 @@ export async function getTransaction(claims: JwtClaims, id: string): Promise<Tra
       invoice_month: string | null;
       paid_on: string | null;
       affects_balance: boolean;
+      awaiting_receipt: boolean;
     }>(sql`
       select t.id, t.household_id, t.type, t.amount_minor, t.account_id, t.to_account_id, t.category_id,
              t.occurred_on::text as occurred_on, t.description, t.notes, t.created_by,
@@ -306,7 +316,7 @@ export async function getTransaction(claims: JwtClaims, id: string): Promise<Tra
              t.is_private, t.paid_by, t.split_mode, t.installment_plan_id, t.installment_number,
              ip.installments as installment_count, ip.total_minor as installment_total,
              t.recurring_rule_id, t.invoice_month::text as invoice_month,
-             t.paid_on::text as paid_on, t.affects_balance
+             t.paid_on::text as paid_on, t.affects_balance, t.awaiting_receipt
       from public.transactions t
       left join public.profiles p on p.id = t.created_by
       left join public.installment_plans ip on ip.id = t.installment_plan_id
@@ -365,6 +375,7 @@ export async function getTransaction(claims: JwtClaims, id: string): Promise<Tra
       invoiceMonth: row.invoice_month,
       paidOn: row.paid_on,
       affectsBalance: row.affects_balance,
+      awaitingReceipt: row.awaiting_receipt,
       tags: tagRows.map((t) => t.name),
       attachments: attachmentRows.map((a) => ({
         id: a.id,

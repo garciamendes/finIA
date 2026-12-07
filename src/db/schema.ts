@@ -332,6 +332,8 @@ export const recurringRules = pgTable(
     intervalCount: smallint("interval_count").notNull().default(1),
     startOn: date("start_on", { mode: "string" }).notNull(),
     endOn: date("end_on", { mode: "string" }),
+    /** Income only: each posted occurrence waits for "Did you receive it?" before it counts in balances (ADR-059). */
+    confirmReceipt: boolean("confirm_receipt").notNull().default(true),
     /** Occurrences already generated; the next one is occurrence number `generated_count`. */
     generatedCount: integer("generated_count").notNull().default(0),
     nextOn: date("next_on", { mode: "string" }),
@@ -472,6 +474,11 @@ export const transactions = pgTable(
     paidOn: date("paid_on", { mode: "string" }),
     /** False when it was marked paid "outside the wallet": it then leaves account balances. */
     affectsBalance: boolean("affects_balance").notNull().default(true),
+    /**
+     * Income expected but not confirmed yet (ADR-059): left out of account
+     * balances until someone answers "Did you receive it?".
+     */
+    awaitingReceipt: boolean("awaiting_receipt").notNull().default(false),
     /** Credit card invoice (closing month, YYYY-MM-01). Set by a trigger for card purchases, by the app for payments. */
     invoiceMonth: date("invoice_month", { mode: "string" }),
     recurringRuleId: uuid("recurring_rule_id"),
@@ -484,6 +491,7 @@ export const transactions = pgTable(
   },
   (t) => [
     check("transactions_affects_balance_paid", sql`${t.affectsBalance} or ${t.paidOn} is not null`),
+    check("transactions_awaiting_receipt_income", sql`not ${t.awaitingReceipt} or ${t.type} = 'income'`),
     index("transactions_household_date_idx").on(t.householdId, t.occurredOn.desc(), t.createdAt.desc()),
     index("transactions_account_idx").on(t.householdId, t.accountId),
     index("transactions_to_account_idx").on(t.householdId, t.toAccountId),
@@ -904,7 +912,15 @@ export const pushSubscriptions = pgTable(
   ],
 ).enableRLS();
 
-export const NOTIFICATION_KINDS = ["bills", "budgets", "invites", "goals", "weekly", "subscriptions"] as const;
+export const NOTIFICATION_KINDS = [
+  "bills",
+  "budgets",
+  "invites",
+  "goals",
+  "weekly",
+  "subscriptions",
+  "incomes",
+] as const;
 
 /** Which push notifications a user wants. A missing row means all on. */
 export const notificationPreferences = pgTable("notification_preferences", {
@@ -919,6 +935,8 @@ export const notificationPreferences = pgTable("notification_preferences", {
   weekly: boolean("weekly").notNull().default(true),
   /** A detected subscription got more expensive (ADR-055). */
   subscriptions: boolean("subscriptions").notNull().default(true),
+  /** "Did you receive it?" on the day an expected income is due (ADR-059). */
+  incomes: boolean("incomes").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS();
 
