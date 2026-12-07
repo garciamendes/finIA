@@ -22,6 +22,7 @@ import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { ActionError, asUser, type Tx } from "@/lib/actions/as-user";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ISO_DAY } from "@/lib/dates";
+import { MAX_AMOUNT_MINOR } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { listTransactions, type TransactionPage } from "./queries";
 import {
@@ -363,6 +364,58 @@ export async function unmarkTransactionPaid(input: unknown): Promise<ActionResul
       .update(transactions)
       .set({ paidOn: null, affectsBalance: true })
       .where(eq(transactions.id, parsed.data.id))
+      .returning({ id: transactions.id });
+    if (updated.length === 0) throw new ActionError("forbidden");
+  });
+  if (result.ok) refresh();
+  return result.ok ? ok() : result;
+}
+
+const confirmReceiptSchema = z.object({
+  id: z.uuid(),
+  receivedOn: z.string().regex(ISO_DAY),
+  accountId: z.uuid(),
+  amountMinor: z.number().int().min(1).max(MAX_AMOUNT_MINOR),
+});
+
+/**
+ * "Yes, I received it" on an expected income (ADR-059): it moves to the day it
+ * arrived (never later than today), to the account it landed in and to the
+ * amount that came in, and starts counting in the balance.
+ */
+export async function confirmReceipt(input: unknown): Promise<ActionResult> {
+  const parsed = confirmReceiptSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input");
+  const { id, receivedOn, accountId, amountMinor } = parsed.data;
+  const result = await asUser("transactions", async (tx) => {
+    const [before] = await tx.execute<{ type: string; today: string }>(sql`
+      select t.type, (now() at time zone h.timezone)::date::text as today
+      from public.transactions t join public.households h on h.id = t.household_id
+      where t.id = ${id} and t.deleted_at is null`);
+    if (!before) throw new ActionError("not_found");
+    if (before.type !== "income" || receivedOn > before.today) throw new ActionError("invalid_input");
+    const updated = await tx
+      .update(transactions)
+      .set({ awaitingReceipt: false, occurredOn: receivedOn, accountId, amountMinor })
+      .where(eq(transactions.id, id))
+      .returning({ id: transactions.id });
+    if (updated.length === 0) throw new ActionError("forbidden");
+  });
+  if (result.ok) refresh();
+  return result.ok ? ok() : result;
+}
+
+const awaitingSchema = z.object({ id: z.uuid(), awaiting: z.boolean() });
+
+/** Undo a confirmation, or ask again for an income that already counts (ADR-059). */
+export async function setAwaitingReceipt(input: unknown): Promise<ActionResult> {
+  const parsed = awaitingSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input");
+  const result = await asUser("transactions", async (tx) => {
+    const updated = await tx
+      .update(transactions)
+      .set({ awaitingReceipt: parsed.data.awaiting })
+      .where(and(eq(transactions.id, parsed.data.id), eq(transactions.type, "income"), isNull(transactions.deletedAt)))
       .returning({ id: transactions.id });
     if (updated.length === 0) throw new ActionError("forbidden");
   });

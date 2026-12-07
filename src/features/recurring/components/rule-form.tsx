@@ -36,6 +36,8 @@ export type RuleFormValues = {
   categoryId: string | null;
   description: string | null;
   isPrivate: boolean;
+  /** Income: ask "Did you receive it?" before each occurrence counts (ADR-059). */
+  confirmReceipt: boolean;
   frequency: Frequency;
   intervalCount: number;
   startOn: string;
@@ -77,6 +79,7 @@ export function RuleForm({
   const [categoryId, setCategoryId] = useState(rule?.categoryId ?? "");
   const [description, setDescription] = useState(rule?.description ?? "");
   const [isPrivate, setIsPrivate] = useState(rule?.isPrivate ?? false);
+  const [confirmReceipt, setConfirmReceipt] = useState(rule?.confirmReceipt ?? true);
   const [repeat, setRepeat] = useState<Repeat>("monthly");
   const [frequency, setFrequency] = useState<Frequency>(rule?.frequency ?? "monthly");
   const [intervalCount, setIntervalCount] = useState(String(rule?.intervalCount ?? 1));
@@ -133,6 +136,7 @@ export function RuleForm({
       categoryId: type === "transfer" ? null : categoryId || null,
       description,
       isPrivate: type !== "transfer" && isPrivate,
+      confirmReceipt: type === "income" && confirmReceipt,
       endOn: endOn || null,
     };
     try {
@@ -361,6 +365,22 @@ export function RuleForm({
           </span>
         </div>
       </div>
+      {type === "income" ? (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <Label htmlFor="rule-confirm-receipt">{t("confirmReceipt")}</Label>
+            <span id="rule-confirm-receipt-hint" className="text-xs text-muted-foreground">
+              {t("confirmReceiptHint")}
+            </span>
+          </div>
+          <Switch
+            id="rule-confirm-receipt"
+            checked={confirmReceipt}
+            onCheckedChange={setConfirmReceipt}
+            aria-describedby="rule-confirm-receipt-hint"
+          />
+        </div>
+      ) : null}
       {type !== "transfer" && canSetPrivate ? (
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col">

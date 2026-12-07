@@ -11,9 +11,9 @@ export function PageHeader({
 }) {
   return (
     <header className="flex items-start justify-between gap-4">
-      <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+        {description ? <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">{description}</p> : null}
       </div>
       {action}
     </header>

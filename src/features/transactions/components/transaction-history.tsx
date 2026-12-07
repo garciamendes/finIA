@@ -12,6 +12,7 @@ const FIELDS = [
   "notes",
   "paid_on",
   "affects_balance",
+  "awaiting_receipt",
 ] as const;
 
 /** Edit history from the transaction_events trigger (server component). */

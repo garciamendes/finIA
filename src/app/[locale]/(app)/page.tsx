@@ -24,6 +24,7 @@ import { mergeUpcoming, type UpcomingEntry } from "@/features/recurring/componen
 import { postDueRecurring, upcomingBills, type UpcomingBill } from "@/features/recurring/queries";
 import { HomeTabs } from "@/features/tabs/components/home-tabs";
 import { listTabs } from "@/features/tabs/queries";
+import { HomeReceipts } from "@/features/transactions/components/home-receipts";
 import { PendingList } from "@/features/transactions/components/pending-list";
 import { TransactionRow } from "@/features/transactions/components/transaction-row";
 import { listMonthBillsPosted, listTransactions, listUpcomingTransactions } from "@/features/transactions/queries";
@@ -123,6 +124,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     upcoming: dueItems,
     dailySpendMinor: pace.dailyMinor,
   });
+  // Income whose day came but nobody said "received" yet (ADR-059).
+  const awaiting = scheduled.filter((e) => e.awaitingReceipt && e.occurredOn <= today);
+  const canEditEntry = (authorId: string | null) =>
+    can(current.role, "transactions.edit_any") || (authorId === user.id && can(current.role, "transactions.edit_own"));
   const hasData = recent.items.length > 0;
   const hasAnything = hasData || items.length > 0 || paid.length > 0;
   const budgetWarnings = insights.budgets.filter((b) => b.budgetMinor !== null && b.level !== "ok");
@@ -163,6 +168,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         today={today}
         currency={current.currency}
         locale={locale}
+      />
+      <HomeReceipts
+        items={awaiting}
+        editable={awaiting.filter((e) => canEditEntry(e.createdBy.id)).map((e) => e.id)}
+        accounts={usableAccounts(accounts, user.id)
+          .filter((a) => a.type !== "credit_card" || awaiting.some((e) => e.account.id === a.id))
+          .map(({ id, name }) => ({ id, name }))}
+        currency={current.currency}
+        today={today}
       />
       {recapYear ? <RecapBanner year={recapYear} /> : null}
       <PendingList householdId={current.id} currency={current.currency} />
