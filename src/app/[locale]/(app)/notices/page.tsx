@@ -78,7 +78,7 @@ export default async function NoticesPage({
           <h2 id="notices-sent-heading" className="px-1 text-base font-semibold">
             {t("sent")}
           </h2>
-          <SentNotices notices={sent} now={now} />
+          <SentNotices notices={sent} now={now} timeZone={current.timezone} />
         </section>
       ) : null}
     </>

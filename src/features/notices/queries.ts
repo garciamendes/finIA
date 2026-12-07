@@ -17,6 +17,8 @@ export type SentNotice = {
   body: string;
   toAll: boolean;
   createdAt: string;
+  /** "Remind if not seen" asked: when it goes out, and whether it already did. */
+  reminder: { at: string; sent: boolean } | null;
   recipients: { id: string; name: string; readAt: string | null }[];
 };
 
@@ -67,9 +69,12 @@ export async function listSentNotices(claims: JwtClaims, householdId: string, li
       body: string;
       to_all: boolean;
       created_at: string;
+      remind_at: string | null;
+      reminded: boolean;
       recipients: { id: string; name: string; readAt: string | null }[];
     }>(sql`
       select n.batch_id, min(n.body) as body, bool_or(n.to_all) as to_all, to_json(min(n.created_at)) #>> '{}' as created_at,
+             to_json(min(n.remind_at)) #>> '{}' as remind_at, bool_or(n.reminded_at is not null) as reminded,
              json_agg(json_build_object('id', n.recipient_id, 'name', ${NAME}, 'readAt', n.read_at)
                       order by ${NAME}) as recipients
       from public.household_notices n
@@ -85,6 +90,7 @@ export async function listSentNotices(claims: JwtClaims, householdId: string, li
     body: r.body,
     toAll: r.to_all,
     createdAt: r.created_at,
+    reminder: r.remind_at ? { at: r.remind_at, sent: r.reminded } : null,
     recipients: r.recipients,
   }));
 }

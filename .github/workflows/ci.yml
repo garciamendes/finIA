@@ -81,6 +81,8 @@ jobs:
             # Bank sync runs against the local Pluggy stub (e2e/support/pluggy-stub.mjs).
             echo "BANK_SYNC_KEY=$(openssl rand -base64 32)"
             echo "PLUGGY_API_URL=http://127.0.0.1:4020"
+            # The notice reminder sweep (/api/cron/notices) is called with this in e2e.
+            echo "CRON_SECRET=$(openssl rand -hex 32)"
           } > .env.local
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build

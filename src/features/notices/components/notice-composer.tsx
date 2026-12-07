@@ -6,12 +6,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { sendNotice } from "../actions";
 import { initial } from "../format";
-import { NOTICE_MAX_LENGTH } from "../schemas";
+import { NOTICE_MAX_LENGTH, NOTICE_REMINDER_HOURS } from "../schemas";
 
 export type NoticeMember = { id: string; name: string };
 
@@ -41,6 +42,7 @@ export function NoticeComposer({
   const [to, setTo] = useState(startTo);
   const [body, setBody] = useState("");
   const [batchId, setBatchId] = useState(() => crypto.randomUUID());
+  const [remind, setRemind] = useState(false);
   const [sending, setSending] = useState(false);
   const [touched, setTouched] = useState(false);
   const text = body.trim();
@@ -61,7 +63,7 @@ export function NoticeComposer({
         setTouched(true);
         if (invalid || sending) return;
         setSending(true);
-        const result = await sendNotice({ batchId, householdId, to, body: text }).catch(() => null);
+        const result = await sendNotice({ batchId, householdId, to, body: text, remind }).catch(() => null);
         setSending(false);
         if (!result?.ok) {
           toast.error(
@@ -76,6 +78,7 @@ export function NoticeComposer({
           description: result.data.pushed === 0 ? t("noPushHint") : undefined,
         });
         setBody("");
+        setRemind(false);
         setTouched(false);
         setBatchId(crypto.randomUUID());
         router.refresh();
@@ -156,6 +159,15 @@ export function NoticeComposer({
             ))}
           </div>
         ) : null}
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <Label htmlFor="notice-remind">{t("remind")}</Label>
+          <span id="notice-remind-hint" className="text-xs text-muted-foreground">
+            {t("remindHint", { hours: NOTICE_REMINDER_HOURS })}
+          </span>
+        </div>
+        <Switch id="notice-remind" checked={remind} onCheckedChange={setRemind} aria-describedby="notice-remind-hint" />
       </div>
       <Button type="submit" disabled={sending} className="self-stretch sm:self-end" data-testid="notice-send">
         {sending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}

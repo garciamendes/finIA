@@ -21,7 +21,7 @@ function refresh() {
 export async function sendNotice(input: unknown): Promise<ActionResult<{ recipients: number; pushed: number }>> {
   const parsed = sendNoticeSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  const { batchId, householdId, to, body } = parsed.data;
+  const { batchId, householdId, to, body, remind } = parsed.data;
   const user = await getCurrentUser();
   if (!user) return fail("unauthorized");
   const limited = await checkRateLimits([{ key: `notice:hour:${user.id}`, rule: RATE_LIMITS.noticePerUserHour }]);
@@ -42,9 +42,17 @@ export async function sendNotice(input: unknown): Promise<ActionResult<{ recipie
     const others = members.map((m) => m.userId).filter((id) => id !== me.id);
     const recipients = to === "all" ? others : others.filter((id) => id === to);
     if (recipients.length === 0) throw new ActionError(to === "all" ? "no_recipients" : "invalid_input");
-    await tx
-      .insert(householdNotices)
-      .values(recipients.map((recipientId) => ({ householdId, batchId, recipientId, toAll: to === "all", body })));
+    await tx.insert(householdNotices).values(
+      recipients.map((recipientId) => ({
+        householdId,
+        batchId,
+        recipientId,
+        toAll: to === "all",
+        body,
+        // Any value asks for a reminder; the database sets it to four hours from now.
+        remindAt: remind ? new Date() : null,
+      })),
+    );
     return { recipients, duplicate: false, count: recipients.length };
   });
   if (!result.ok) return result;
