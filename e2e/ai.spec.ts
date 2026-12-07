@@ -132,5 +132,7 @@ test("assistant answers from tools, writes a checked summary and settings turn A
   await expect(page.getByTestId("ai-status")).toContainText("AI is turned off for you");
   await expect(page.getByTestId("what-if")).toBeVisible();
   await openQuickEntry(page);
-  await expect(page.getByTestId("entry-assist")).toHaveCount(0);
+  // Typed or spoken notes are still read without the model (ADR-058); receipts need AI.
+  await expect(page.getByTestId("entry-assist")).toContainText("Describe it or say it");
+  await expect(page.getByRole("button", { name: "Read a receipt (photo or PDF)" })).toHaveCount(0);
 });

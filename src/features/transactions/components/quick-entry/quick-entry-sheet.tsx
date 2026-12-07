@@ -279,6 +279,7 @@ function QuickEntryForm({
             transactionId: edit.transactionId,
             fromMinor: edit.fromMinor,
             toMinor: edit.toMinor,
+            purchaseOn: edit.tab?.purchaseOn ?? null,
           }).catch(() => null);
           setSaving(false);
           if (!result?.ok) {
@@ -286,8 +287,15 @@ function QuickEntryForm({
             return;
           }
           onDone();
+          const money = (minor: number) => formatMoney(minor, data.currency, locale);
           toast.success(
-            t2("edited", { description: edit.description, amount: formatMoney(edit.toMinor, data.currency, locale) }),
+            edit.tab
+              ? t2("tabAdded", {
+                  description: edit.description,
+                  amount: money(edit.toMinor - edit.fromMinor),
+                  total: money(edit.toMinor),
+                })
+              : t2("edited", { description: edit.description, amount: money(edit.toMinor) }),
           );
           router.refresh();
         }}
@@ -415,14 +423,13 @@ function QuickEntryForm({
       }}
     >
       <SheetTitle className="sr-only">{title}</SheetTitle>
-      {data.ai ? (
-        <EntryAssist
-          onResult={setAssist}
-          assistantName={data.assistantName}
-          initialText={launch.text}
-          autoListen={launch.listen}
-        />
-      ) : null}
+      <EntryAssist
+        onResult={setAssist}
+        assistantName={data.assistantName}
+        initialText={launch.text}
+        autoListen={launch.listen}
+        receipts={data.ai}
+      />
       <fieldset className="grid auto-cols-fr grid-flow-col gap-1 rounded-pill bg-surface-muted p-1">
         <legend className="sr-only">{t("type")}</legend>
         {typeOptions.map((option) => (

@@ -7,14 +7,13 @@ import { getTranslations } from "next-intl/server";
 import { db, withRls, type JwtClaims } from "@/db/client";
 import { profiles, transactions, voiceTokens } from "@/db/schema";
 import { listAccounts, usableAccounts } from "@/features/accounts/queries";
-import { proposeEntry } from "@/features/ai/entry-server";
+import { entryAccess, readEntry } from "@/features/ai/entry-server";
 import { budgetAlertFor } from "@/features/budgets/alerts";
 import { learnCategory } from "@/features/import/learn";
 import { notifyBudgetAlert } from "@/features/notifications/events";
 import { lastUsedAccountId } from "@/features/transactions/queries";
 import type { ActionErrorCode } from "@/lib/action-result";
 import { ActionError } from "@/lib/actions/as-user";
-import { requireAi, withAi } from "@/lib/ai/server";
 import type { CurrentUser } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/money";
 import { applyAmountEdit } from "./apply";
@@ -104,13 +103,14 @@ export async function runVoiceCommand(
   });
 
   const user: CurrentUser = { id: owner.userId, email: null, claims: keyClaims(owner.userId) };
-  const access = await requireAi("entry", "transactions.create", { user, householdId: owner.householdId });
+  // Without AI (off, not configured or over the cap) short phrases are still read (ADR-058).
+  const access = await entryAccess({ user, householdId: owner.householdId });
   if (!access.ok) return failWith(access.error);
   const { ctx } = access;
   const text = stripWakeName(rawText, assistantName(owner.assistantName));
   if (text.length < 2) return failWith("ai_failed");
 
-  const proposed = await withAi(() => proposeEntry(ctx, text, owner.locale));
+  const proposed = await readEntry(access, text, owner.locale);
   if (!proposed.ok) return failWith(proposed.error);
   const command = proposed.data;
   const money = (minor: number) => formatMoney(minor, ctx.household.currency, owner.locale);
@@ -118,12 +118,18 @@ export async function runVoiceCommand(
   try {
     if (command.edit) {
       const edit = command.edit;
-      await withRls(user.claims, (tx) => applyAmountEdit(tx, edit));
+      await withRls(user.claims, (tx) => applyAmountEdit(tx, { ...edit, purchaseOn: edit.tab?.purchaseOn }));
       revalidatePath("/", "layout");
       return {
         ok: true,
         status: 200,
-        speech: t("edited", { description: edit.description, from: money(edit.fromMinor), to: money(edit.toMinor) }),
+        speech: edit.tab
+          ? t("tabAdded", {
+              description: edit.description,
+              amount: money(edit.toMinor - edit.fromMinor),
+              total: money(edit.toMinor),
+            })
+          : t("edited", { description: edit.description, from: money(edit.fromMinor), to: money(edit.toMinor) }),
         entry: {
           id: edit.transactionId,
           action: command.action,
