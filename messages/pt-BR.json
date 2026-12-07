@@ -1419,7 +1419,14 @@
       "editTo": "Agora",
       "editConfirm": "Atualizar",
       "editAsNew": "Lançar como novo",
-      "edited": "{description} atualizado para {amount}"
+      "edited": "{description} atualizado para {amount}",
+      "tabTitle": "Anotar na conta?",
+      "tabHint": "Conta {description}, para pagar em {date}",
+      "tabPurchase": "Compra",
+      "tabBefore": "Até agora",
+      "tabTotal": "Novo total",
+      "tabConfirm": "Anotar",
+      "tabAdded": "{amount} anotado em {description}. Total: {total}"
     },
     "chat": {
       "title": "Pergunte sobre o seu dinheiro",
@@ -1952,7 +1959,8 @@
         "tab_paid": "Essa conta acumulada já foi paga. Comece a do próximo mês no app.",
         "invalid_input": "Por voz a conta acumulada só aumenta. Para tirar uma compra, abra o app.",
         "unexpected": "Algo deu errado. Abra o app para conferir."
-      }
+      },
+      "tabAdded": "Anotei {amount} na conta {description}. Total: {total}."
     }
   }
 }

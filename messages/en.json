@@ -1419,7 +1419,14 @@
       "editTo": "Now",
       "editConfirm": "Update",
       "editAsNew": "Add as new",
-      "edited": "{description} updated to {amount}"
+      "edited": "{description} updated to {amount}",
+      "tabTitle": "Note on the tab?",
+      "tabHint": "{description} tab, due {date}",
+      "tabPurchase": "Purchase",
+      "tabBefore": "So far",
+      "tabTotal": "New total",
+      "tabConfirm": "Note it",
+      "tabAdded": "{amount} noted on {description}. Total: {total}"
     },
     "chat": {
       "title": "Ask about your money",
@@ -1952,7 +1959,8 @@
         "tab_paid": "This running tab is already paid. Start next month's in the app.",
         "invalid_input": "A running tab only goes up by voice. To remove a purchase, open the app.",
         "unexpected": "Something went wrong. Open the app to check."
-      }
+      },
+      "tabAdded": "Noted {amount} on the {description} tab. Total: {total}."
     }
   }
 }

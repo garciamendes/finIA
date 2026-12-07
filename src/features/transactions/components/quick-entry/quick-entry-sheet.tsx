@@ -279,6 +279,7 @@ function QuickEntryForm({
             transactionId: edit.transactionId,
             fromMinor: edit.fromMinor,
             toMinor: edit.toMinor,
+            purchaseOn: edit.tab?.purchaseOn ?? null,
           }).catch(() => null);
           setSaving(false);
           if (!result?.ok) {
@@ -286,8 +287,15 @@ function QuickEntryForm({
             return;
           }
           onDone();
+          const money = (minor: number) => formatMoney(minor, data.currency, locale);
           toast.success(
-            t2("edited", { description: edit.description, amount: formatMoney(edit.toMinor, data.currency, locale) }),
+            edit.tab
+              ? t2("tabAdded", {
+                  description: edit.description,
+                  amount: money(edit.toMinor - edit.fromMinor),
+                  total: money(edit.toMinor),
+                })
+              : t2("edited", { description: edit.description, amount: money(edit.toMinor) }),
           );
           router.refresh();
         }}

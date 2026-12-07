@@ -11,9 +11,12 @@ import { todayIn } from "@/lib/dates";
  *
  * A running tab (ADR-057) keeps its amount as the sum of its purchases, so a
  * raise ("soma 5 na padaria") is noted as a new purchase of the difference; a
- * tab can't go down by voice, and a paid tab takes no purchases.
+ * tab can't go down by voice, and a paid tab takes no purchases. A plain
+ * "padaria 30" with that tab open arrives here too, as a raise by 30.
  */
-export async function applyAmountEdit(tx: Tx, edit: { transactionId: string; fromMinor: number; toMinor: number }) {
+type AmountEdit = { transactionId: string; fromMinor: number; toMinor: number; purchaseOn?: string | null };
+
+export async function applyAmountEdit(tx: Tx, edit: AmountEdit) {
   const [{ items } = { items: 0 }] = await tx
     .select({ items: count() })
     .from(transactionItems)
@@ -37,7 +40,7 @@ export async function applyAmountEdit(tx: Tx, edit: { transactionId: string; fro
   return updated[0];
 }
 
-async function addTabPurchase(tx: Tx, edit: { transactionId: string; fromMinor: number; toMinor: number }) {
+async function addTabPurchase(tx: Tx, edit: AmountEdit) {
   const [entry] = await tx
     .select({
       id: transactions.id,
@@ -57,7 +60,9 @@ async function addTabPurchase(tx: Tx, edit: { transactionId: string; fromMinor: 
     transactionId: entry.id,
     householdId: entry.householdId,
     amountMinor: delta,
-    occurredOn: todayIn(entry.timezone),
+    // The day the user said ("ontem"), never after today.
+    occurredOn:
+      edit.purchaseOn && edit.purchaseOn <= todayIn(entry.timezone) ? edit.purchaseOn : todayIn(entry.timezone),
   });
   return { id: entry.id, householdId: entry.householdId };
 }

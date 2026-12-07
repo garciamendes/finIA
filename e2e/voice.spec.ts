@@ -65,3 +65,38 @@ test("voice key adds and edits entries; the deep link opens the edit card", asyn
   // Without a known user, the phone's language decides (Portuguese by default).
   expect(await anonymous.text()).toContain("chave");
 });
+
+test("with a running tab open, a plain phrase is noted on the tab", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, uniqueEmail("voice-tab"));
+  await createHousehold(page, "voice tab home");
+
+  await page.goto("/en/tabs");
+  await page.getByRole("button", { name: "New tab" }).click();
+  const form = page.getByTestId("tab-new-form");
+  await form.getByLabel("Where").fill("Bakery");
+  await form.getByLabel("First purchase").fill("12.50");
+  await form.getByRole("button", { name: "Start tab" }).click();
+  await expect(page.getByText("Bakery tab started")).toBeVisible();
+
+  // Siri: "bakery 30" goes on the open tab, not a new entry.
+  await page.goto("/en/settings/voice");
+  await page.getByTestId("voice-key-create").click();
+  const token = await page.getByTestId("voice-token").inputValue();
+  const said = await page.request.post("/api/voice", {
+    headers: { authorization: `Bearer ${token}`, "accept-language": "en-US" },
+    data: { text: "bakery 30" },
+  });
+  expect(await said.text()).toBe("Noted $30.00 on the Bakery tab. Total: $42.50.");
+
+  // In the app: the card offers to note it on the tab.
+  await page.goto(`/en?text=${encodeURIComponent("bakery 5")}`);
+  await expect(page.getByTestId("ai-tab-purchase")).toHaveText("+$5.00");
+  await page.getByTestId("ai-edit-confirm").click();
+  await expect(page.getByText("$5.00 noted on Bakery. Total: $47.50")).toBeVisible();
+
+  await page.goto("/en/tabs");
+  const tab = page.getByTestId("tab-card");
+  await expect(tab.getByTestId("tab-total")).toHaveText("$47.50");
+  await expect(tab.getByTestId("tab-items").getByRole("listitem")).toHaveCount(3);
+});

@@ -238,6 +238,8 @@ export type EntryEdit = {
   type: "expense" | "income";
   fromMinor: number;
   toMinor: number;
+  /** The entry is an open running tab (ADR-057): the difference is noted as a purchase on `purchaseOn`. */
+  tab: { purchaseOn: string } | null;
 };
 
 /** A proposal plus, for "editar padaria para 30", the entry it changes. */

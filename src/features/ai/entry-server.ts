@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { withRls } from "@/db/client";
 import { categories, merchantCategoryMap, transactions } from "@/db/schema";
 import { listAccounts, usableAccounts } from "@/features/accounts/queries";
@@ -123,6 +123,7 @@ export async function findEditTarget(ctx: AiContext, proposal: EntryProposal, to
         description: transactions.description,
         amountMinor: transactions.amountMinor,
         occurredOn: transactions.occurredOn,
+        isTab: sql<boolean>`exists (select 1 from public.transaction_items i where i.transaction_id = ${transactions.id})`,
       })
       .from(transactions)
       .where(
@@ -141,6 +142,39 @@ export async function findEditTarget(ctx: AiContext, proposal: EntryProposal, to
       .limit(300),
   );
   return pickEditTarget(rows, proposal.type, proposal.description);
+}
+
+/**
+ * The open running tab (ADR-057) a plain "padaria 30" belongs to: an unpaid
+ * tab whose name matches, the one due soonest. RLS hides others' private tabs.
+ */
+export async function findOpenTab(ctx: AiContext, description: string) {
+  const mineOnly = !can(ctx.household.role, "transactions.edit_any");
+  const rows = await withRls(ctx.user.claims, (tx) =>
+    tx
+      .select({
+        id: transactions.id,
+        type: transactions.type,
+        description: transactions.description,
+        amountMinor: transactions.amountMinor,
+        occurredOn: transactions.occurredOn,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.householdId, ctx.household.id),
+          eq(transactions.type, "expense"),
+          isNull(transactions.deletedAt),
+          isNull(transactions.paidOn),
+          isNotNull(transactions.description),
+          sql`exists (select 1 from public.transaction_items i where i.transaction_id = ${transactions.id})`,
+          mineOnly ? eq(transactions.createdBy, ctx.user.id) : undefined,
+        ),
+      )
+      .orderBy(asc(transactions.occurredOn), asc(transactions.createdAt))
+      .limit(50),
+  );
+  return pickEditTarget(rows, "expense", description);
 }
 
 /** Text → proposal (and the entry to edit, if any). Throws AiError. */
@@ -165,7 +199,25 @@ export async function proposeEntry(ctx: AiContext, rawText: string, locale: stri
   const resolved = resolveEntry(text, out, data);
   if (!resolved.ok) throw new AiError("ai_failed");
   const proposal = resolved.proposal;
-  if (proposal.action === "add") return { ...proposal, edit: null };
+  if (proposal.action === "add") {
+    // "padaria 30" with the bakery tab open is one more purchase on it, not a new entry.
+    const tab = proposal.type === "expense" ? await findOpenTab(ctx, proposal.description) : null;
+    const toMinor = tab ? editedAmount("increase", tab.amountMinor, proposal.amountMinor) : null;
+    if (!tab || toMinor === null) return { ...proposal, edit: null };
+    return {
+      ...proposal,
+      action: "increase",
+      edit: {
+        transactionId: tab.id,
+        description: tab.description ?? proposal.description,
+        occurredOn: tab.occurredOn,
+        type: "expense",
+        fromMinor: tab.amountMinor,
+        toMinor,
+        tab: { purchaseOn: proposal.occurredOn },
+      },
+    };
+  }
   const target = await findEditTarget(ctx, proposal, data.today);
   const toMinor = target ? editedAmount(proposal.action, target.amountMinor, proposal.amountMinor) : null;
   // Nothing to edit (or an impossible amount): offer it as a new entry instead.
@@ -179,6 +231,7 @@ export async function proposeEntry(ctx: AiContext, rawText: string, locale: stri
       type: proposal.type,
       fromMinor: target.amountMinor,
       toMinor,
+      tab: target.isTab ? { purchaseOn: proposal.occurredOn } : null,
     },
   };
 }

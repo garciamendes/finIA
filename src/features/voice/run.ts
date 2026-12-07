@@ -118,12 +118,18 @@ export async function runVoiceCommand(
   try {
     if (command.edit) {
       const edit = command.edit;
-      await withRls(user.claims, (tx) => applyAmountEdit(tx, edit));
+      await withRls(user.claims, (tx) => applyAmountEdit(tx, { ...edit, purchaseOn: edit.tab?.purchaseOn }));
       revalidatePath("/", "layout");
       return {
         ok: true,
         status: 200,
-        speech: t("edited", { description: edit.description, from: money(edit.fromMinor), to: money(edit.toMinor) }),
+        speech: edit.tab
+          ? t("tabAdded", {
+              description: edit.description,
+              amount: money(edit.toMinor - edit.fromMinor),
+              total: money(edit.toMinor),
+            })
+          : t("edited", { description: edit.description, from: money(edit.fromMinor), to: money(edit.toMinor) }),
         entry: {
           id: edit.transactionId,
           action: command.action,

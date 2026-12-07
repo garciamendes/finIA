@@ -220,6 +220,8 @@ export function EditProposalCard({
   const format = useFormatter();
   const money = (minor: number) => formatMoney(minor, currency, locale);
   const sign = edit.type === "expense" ? "−" : "+";
+  const tab = edit.tab !== null;
+  const day = (iso: string) => format.dateTime(dayToDate(iso), { day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <div className="flex flex-col gap-4" data-testid="ai-edit-proposal">
       <div className="flex items-center gap-2 pr-10">
@@ -227,26 +229,31 @@ export function EditProposalCard({
           <ArrowLeft aria-hidden />
         </Button>
         <div className="flex flex-col">
-          <SheetTitle className="pr-0">{t("editTitle")}</SheetTitle>
+          <SheetTitle className="pr-0">{tab ? t("tabTitle") : t("editTitle")}</SheetTitle>
           <SheetDescription className="text-xs">
-            {t("editHint", {
-              description: edit.description,
-              date: format.dateTime(dayToDate(edit.occurredOn), { day: "numeric", month: "short", timeZone: "UTC" }),
-            })}
+            {t(tab ? "tabHint" : "editHint", { description: edit.description, date: day(edit.occurredOn) })}
           </SheetDescription>
         </div>
       </div>
       <dl className="flex flex-col divide-y rounded-card border">
-        <Row label={t("editFrom")}>
+        {tab ? (
+          <Row label={t("tabPurchase")}>
+            <span className="text-xl font-semibold text-expense tabular-nums" data-testid="ai-tab-purchase">
+              +{money(edit.toMinor - edit.fromMinor)}
+            </span>
+          </Row>
+        ) : null}
+        <Row label={tab ? t("tabBefore") : t("editFrom")}>
           <span className="text-muted-foreground tabular-nums line-through">
             {sign}
             {money(edit.fromMinor)}
           </span>
         </Row>
-        <Row label={t("editTo")}>
+        <Row label={tab ? t("tabTotal") : t("editTo")}>
           <span
             className={cn(
-              "text-xl font-semibold tabular-nums",
+              "tabular-nums",
+              tab ? "font-semibold" : "text-xl font-semibold",
               edit.type === "expense" ? "text-expense" : "text-income",
             )}
             data-testid="ai-edit-amount"
@@ -262,7 +269,7 @@ export function EditProposalCard({
         </Button>
         <Button onClick={onConfirm} disabled={saving} data-testid="ai-edit-confirm">
           <Check aria-hidden />
-          {t("editConfirm")}
+          {tab ? t("tabConfirm") : t("editConfirm")}
         </Button>
       </div>
     </div>
