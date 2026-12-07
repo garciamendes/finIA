@@ -1,18 +1,20 @@
 "use client";
 
-import { Camera, Loader2, Sparkles } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { Camera, Loader2, Mic, Sparkles, Square } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { parseEntryText, readReceipt } from "../actions";
-import type { EntryProposal, ReceiptProposal } from "../entry";
+import { useSpeech, type SpeechError } from "@/features/voice/use-speech";
+import { stripWakeName } from "@/features/voice/wake";
+import type { EntryCommand, ReceiptProposal } from "../entry";
 import { MAX_ENTRY_TEXT } from "../entry";
 
 export type AssistResult =
-  { kind: "text"; proposal: EntryProposal } | { kind: "receipt"; proposal: ReceiptProposal; file: Blob };
+  { kind: "text"; proposal: EntryCommand } | { kind: "receipt"; proposal: ReceiptProposal; file: Blob };
 
 const MAX_SIDE = 1568;
 
@@ -39,17 +41,49 @@ async function toJpeg(file: File): Promise<Blob> {
 
 const isPdf = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 
-/** "Describe it" box and receipt camera button at the top of the quick entry sheet. */
-export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => void }) {
+/**
+ * "Describe it" box, microphone and receipt camera button at the top of the
+ * quick entry sheet. Speech goes through the browser's own recognition and is
+ * then handled like typed text (ADR-057).
+ */
+export function EntryAssist({
+  onResult,
+  assistantName,
+  initialText,
+  autoListen = false,
+}: {
+  onResult: (result: AssistResult) => void;
+  assistantName: string;
+  /** Text from a deep link (`?text=`), sent right away. */
+  initialText?: string;
+  /** Opened with `?voice=1`: start listening right away. */
+  autoListen?: boolean;
+}) {
   const t = useTranslations("ai.entry");
+  const locale = useLocale();
   const errorMessage = useActionErrorMessage();
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText ?? "");
   const [busy, setBusy] = useState<"text" | "receipt" | null>(null);
+  const speech = useSpeech({
+    lang: locale === "pt-BR" ? "pt-BR" : "en-US",
+    onFinal: (heard) => {
+      setText(heard);
+      void submitText(heard);
+    },
+    onError: (error: SpeechError) =>
+      toast.error(
+        error === "denied"
+          ? t("micDenied", { name: assistantName })
+          : error === "no_speech"
+            ? t("noSpeech")
+            : t("speechFailed"),
+      ),
+  });
 
-  async function submitText() {
-    const value = text.trim();
+  async function submitText(raw = text) {
+    const value = stripWakeName(raw, assistantName).slice(0, MAX_ENTRY_TEXT);
     if (value.length < 2 || busy) return;
     setBusy("text");
     try {
@@ -67,6 +101,17 @@ export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => 
       setBusy(null);
     }
   }
+
+  // Deep links: `?text=` is sent as typed, `?voice=1` starts the microphone (where the browser allows it).
+  const launched = useRef(false);
+  useEffect(() => {
+    if (launched.current) return;
+    launched.current = true;
+    if (initialText) void submitText(initialText);
+    else if (autoListen && speech.supported) speech.start();
+    // Runs once, when the sheet opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submitPhoto(file: File) {
     setBusy("receipt");
@@ -105,12 +150,13 @@ export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => 
       <div className="flex gap-2">
         <Input
           id={`${id}-text`}
-          value={text}
-          maxLength={MAX_ENTRY_TEXT}
+          value={speech.listening ? speech.interim : text}
+          maxLength={MAX_ENTRY_TEXT * 2}
           placeholder={t("placeholder")}
           autoComplete="off"
           enterKeyHint="send"
           disabled={busy !== null}
+          readOnly={speech.listening}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -119,16 +165,31 @@ export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => 
             }
           }}
         />
-        <Button
-          type="button"
-          size="icon"
-          variant="outline"
-          onClick={() => void submitText()}
-          disabled={busy !== null || text.trim().length < 2}
-          aria-label={t("send")}
-        >
-          {busy === "text" ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
-        </Button>
+        {speech.supported && (speech.listening || text.trim().length === 0) ? (
+          <Button
+            type="button"
+            size="icon"
+            variant={speech.listening ? "default" : "outline"}
+            onClick={() => (speech.listening ? speech.stop() : speech.start())}
+            disabled={busy !== null}
+            aria-label={speech.listening ? t("stopListening") : t("listen", { name: assistantName })}
+            aria-pressed={speech.listening}
+            data-testid="entry-mic"
+          >
+            {speech.listening ? <Square className="fill-current" aria-hidden /> : <Mic aria-hidden />}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            onClick={() => void submitText()}
+            disabled={busy !== null || text.trim().length < 2}
+            aria-label={t("send")}
+          >
+            {busy === "text" ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
+          </Button>
+        )}
         <Button
           type="button"
           size="icon"
@@ -154,9 +215,9 @@ export function EntryAssist({ onResult }: { onResult: (result: AssistResult) => 
           }}
         />
       </div>
-      {busy ? (
+      {busy || speech.listening ? (
         <p className="text-xs text-muted-foreground" role="status">
-          {busy === "receipt" ? t("readingReceipt") : t("thinking")}
+          {busy === "receipt" ? t("readingReceipt") : busy === "text" ? t("thinking") : t("listening")}
         </p>
       ) : null}
     </div>

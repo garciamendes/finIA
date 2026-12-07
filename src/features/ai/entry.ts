@@ -16,6 +16,9 @@ export const MAX_ENTRY_TEXT = 200;
 /** What the model returns for "gastei 45 no mercado ontem". Kept flat for structured outputs. */
 export const entryModelSchema = z.object({
   understood: z.boolean().describe("false when the text does not describe a single expense or income"),
+  action: z
+    .enum(["add", "set", "increase"])
+    .describe("add: a new entry; set: change the amount of an existing entry; increase: add to an existing entry"),
   type: z.enum(["expense", "income"]),
   amountText: z.string().describe("the amount exactly as the user wrote it, e.g. '45' or 'R$ 1.234,50'"),
   daysAgo: z.number().int().nullable().describe("0 today, 1 yesterday, 2 the day before; null if not said"),
@@ -58,7 +61,11 @@ export function refList<T extends { id: string }>(items: T[], prefix: string) {
 
 export type CategorySource = "learned" | "history" | "keyword" | "ai";
 
+export type EntryAction = "add" | "set" | "increase";
+
 export type EntryProposal = {
+  /** "set"/"increase" ask to change an existing entry named by `description` (ADR-057). */
+  action: EntryAction;
   type: "expense" | "income";
   amountMinor: number;
   occurredOn: string;
@@ -134,6 +141,7 @@ export function resolveEntry(
   return {
     ok: true,
     proposal: {
+      action: out.action,
       type: out.type,
       amountMinor,
       occurredOn: resolveDate(ctx.today, out.date, out.daysAgo),
@@ -220,4 +228,52 @@ export function resolveReceipt(
       possibleDuplicate: null,
     },
   };
+}
+
+/** An existing entry that a "set"/"increase" command changes. */
+export type EntryEdit = {
+  transactionId: string;
+  description: string;
+  occurredOn: string;
+  type: "expense" | "income";
+  fromMinor: number;
+  toMinor: number;
+};
+
+/** A proposal plus, for "editar padaria para 30", the entry it changes. */
+export type EntryCommand = EntryProposal & { edit: EntryEdit | null };
+
+export type EditCandidate = {
+  id: string;
+  type: string;
+  description: string | null;
+  amountMinor: number;
+  occurredOn: string;
+};
+
+/**
+ * The entry a voice edit refers to: the most recent one of the same type whose
+ * description matches the spoken one (either contains the other, ignoring case
+ * and accents). `rows` come newest first.
+ */
+export function pickEditTarget<T extends EditCandidate>(
+  rows: T[],
+  type: "expense" | "income",
+  description: string,
+): T | null {
+  if (!description.trim()) return null;
+  return (
+    rows.find(
+      (r) =>
+        r.type === type &&
+        r.description !== null &&
+        (appearsIn(description, r.description) || appearsIn(r.description, description)),
+    ) ?? null
+  );
+}
+
+/** New amount of an edited entry, or null when it would be out of range. */
+export function editedAmount(action: EntryAction, fromMinor: number, amountMinor: number): number | null {
+  const to = action === "increase" ? fromMinor + amountMinor : amountMinor;
+  return to > 0 && to <= MAX_AMOUNT_MINOR ? to : null;
 }

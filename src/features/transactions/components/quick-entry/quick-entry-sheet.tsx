@@ -12,7 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { EntryAssist, type AssistResult } from "@/features/ai/components/entry-assist";
-import { ProposalCard, proposalValues } from "@/features/ai/components/proposal-card";
+import { EditProposalCard, ProposalCard, proposalValues } from "@/features/ai/components/proposal-card";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { categoryIcon } from "@/features/categories/icons";
 import { pickCheer } from "@/features/home/delight";
@@ -27,7 +27,8 @@ import { useBudgetAlertToast } from "../budget-alert";
 import { enqueue, isNetworkError, removePending, type PendingTransaction } from "../../offline-queue";
 import type { TransactionInput } from "../../schemas";
 import { Keypad } from "./keypad";
-import type { QuickEntryCategory, QuickEntryData } from "./types";
+import { applyEntryEdit } from "@/features/voice/actions";
+import type { QuickEntryCategory, QuickEntryData, QuickEntryLaunch } from "./types";
 
 type Ready = Extract<QuickEntryData, { state: "ready" }>;
 type EntryType = "expense" | "income" | "transfer";
@@ -38,10 +39,12 @@ export function QuickEntrySheet({
   open,
   onOpenChange,
   data,
+  launch,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   data: Ready;
+  launch: QuickEntryLaunch;
 }) {
   const t = useTranslations("quickEntry");
   const tc = useTranslations("common");
@@ -65,7 +68,13 @@ export function QuickEntrySheet({
           (e.currentTarget as HTMLElement).querySelector<HTMLInputElement>('input[name="entry-type"]:checked')?.focus();
         }}
       >
-        <QuickEntryForm key={session} data={data} onDone={() => onOpenChange(false)} title={t("title")} />
+        <QuickEntryForm
+          key={session}
+          data={data}
+          launch={launch}
+          onDone={() => onOpenChange(false)}
+          title={t("title")}
+        />
       </SheetContent>
     </Sheet>
   );
@@ -79,13 +88,24 @@ function sortForGrid(categories: QuickEntryCategory[], kind: "expense" | "income
     .map(({ c }) => c);
 }
 
-function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => void; title: string }) {
+function QuickEntryForm({
+  data,
+  launch,
+  onDone,
+  title,
+}: {
+  data: Ready;
+  launch: QuickEntryLaunch;
+  onDone: () => void;
+  title: string;
+}) {
   const format = useFormatter();
   const t = useTranslations("quickEntry");
   const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const errorMessage = useActionErrorMessage();
+  const t2 = useTranslations("ai.entry");
 
   const defaultAccount = data.accounts.find((a) => a.id === data.lastAccountId)?.id ?? data.accounts[0]?.id ?? "";
   const [type, setType] = useState<EntryType>("expense");
@@ -244,6 +264,37 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
     if (!response?.ok) toast.error(t("receiptNotAttached"));
   }
 
+  if (assist?.kind === "text" && assist.proposal.edit) {
+    const edit = assist.proposal.edit;
+    return (
+      <EditProposalCard
+        edit={edit}
+        currency={data.currency}
+        saving={saving}
+        onCancel={() => setAssist(null)}
+        onAsNew={() => setAssist({ kind: "text", proposal: { ...assist.proposal, action: "add", edit: null } })}
+        onConfirm={async () => {
+          setSaving(true);
+          const result = await applyEntryEdit({
+            transactionId: edit.transactionId,
+            fromMinor: edit.fromMinor,
+            toMinor: edit.toMinor,
+          }).catch(() => null);
+          setSaving(false);
+          if (!result?.ok) {
+            toast.error(errorMessage(result ? result.error : "unexpected"));
+            return;
+          }
+          onDone();
+          toast.success(
+            t2("edited", { description: edit.description, amount: formatMoney(edit.toMinor, data.currency, locale) }),
+          );
+          router.refresh();
+        }}
+      />
+    );
+  }
+
   if (assist) {
     const values = proposalValues(assist, accountId);
     const category = data.categories.find((c) => c.id === values.categoryId);
@@ -364,7 +415,14 @@ function QuickEntryForm({ data, onDone, title }: { data: Ready; onDone: () => vo
       }}
     >
       <SheetTitle className="sr-only">{title}</SheetTitle>
-      {data.ai ? <EntryAssist onResult={setAssist} /> : null}
+      {data.ai ? (
+        <EntryAssist
+          onResult={setAssist}
+          assistantName={data.assistantName}
+          initialText={launch.text}
+          autoListen={launch.listen}
+        />
+      ) : null}
       <fieldset className="grid auto-cols-fr grid-flow-col gap-1 rounded-pill bg-surface-muted p-1">
         <legend className="sr-only">{t("type")}</legend>
         {typeOptions.map((option) => (

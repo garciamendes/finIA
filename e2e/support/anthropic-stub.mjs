@@ -42,11 +42,16 @@ function respond(body) {
     const amount = note.match(/\d+(?:[.,]\d+)?/)?.[0];
     return json({
       understood: Boolean(amount),
+      action: /\b(editar|change|update)\b/i.test(note)
+        ? "set"
+        : /\b(soma|somar|mais)\b/i.test(note)
+          ? "increase"
+          : "add",
       type: /received|salary|recebi/i.test(note) ? "income" : "expense",
       amountText: amount ?? "",
       daysAgo: /yesterday|ontem/i.test(note) ? 1 : null,
       date: null,
-      merchant: /bakery/i.test(note) ? "Bakery" : "Purchase",
+      merchant: /bakery/i.test(note) ? "Bakery" : /padaria/i.test(note) ? "Padaria" : "Purchase",
       category: firstRef(lastText, "expense"),
       account: null,
     });

@@ -10,6 +10,7 @@ import type { QuickEntryAccount, QuickEntryCategory } from "@/features/transacti
 import { dayToDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import type { EntryEdit } from "../entry";
 import type { AssistResult } from "./entry-assist";
 
 export type ProposalValues = {
@@ -193,6 +194,77 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
     <div className="flex min-h-12 items-center justify-between gap-4 px-4 py-2">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-right text-sm font-medium">{children}</dd>
+    </div>
+  );
+}
+
+/** "editar padaria para 30": the entry it changes, before and after, for one-tap confirmation (ADR-057). */
+export function EditProposalCard({
+  edit,
+  currency,
+  saving,
+  onConfirm,
+  onAsNew,
+  onCancel,
+}: {
+  edit: EntryEdit;
+  currency: string;
+  saving: boolean;
+  onConfirm: () => void;
+  onAsNew: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("ai.entry");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+  const format = useFormatter();
+  const money = (minor: number) => formatMoney(minor, currency, locale);
+  const sign = edit.type === "expense" ? "−" : "+";
+  return (
+    <div className="flex flex-col gap-4" data-testid="ai-edit-proposal">
+      <div className="flex items-center gap-2 pr-10">
+        <Button size="icon" variant="ghost" onClick={onCancel} aria-label={tc("back")}>
+          <ArrowLeft aria-hidden />
+        </Button>
+        <div className="flex flex-col">
+          <SheetTitle className="pr-0">{t("editTitle")}</SheetTitle>
+          <SheetDescription className="text-xs">
+            {t("editHint", {
+              description: edit.description,
+              date: format.dateTime(dayToDate(edit.occurredOn), { day: "numeric", month: "short", timeZone: "UTC" }),
+            })}
+          </SheetDescription>
+        </div>
+      </div>
+      <dl className="flex flex-col divide-y rounded-card border">
+        <Row label={t("editFrom")}>
+          <span className="text-muted-foreground tabular-nums line-through">
+            {sign}
+            {money(edit.fromMinor)}
+          </span>
+        </Row>
+        <Row label={t("editTo")}>
+          <span
+            className={cn(
+              "text-xl font-semibold tabular-nums",
+              edit.type === "expense" ? "text-expense" : "text-income",
+            )}
+            data-testid="ai-edit-amount"
+          >
+            {sign}
+            {money(edit.toMinor)}
+          </span>
+        </Row>
+      </dl>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" onClick={onAsNew} disabled={saving}>
+          {t("editAsNew")}
+        </Button>
+        <Button onClick={onConfirm} disabled={saving} data-testid="ai-edit-confirm">
+          <Check aria-hidden />
+          {t("editConfirm")}
+        </Button>
+      </div>
     </div>
   );
 }

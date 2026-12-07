@@ -218,6 +218,20 @@
       "when": 1796515651433,
       "tag": "20261206000731_bank_sync_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796605201604,
+      "tag": "20261207010001_voice_commands",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796605204216,
+      "tag": "20261207010004_voice_commands_rls",
+      "breakpoints": true
     }
   ]
 }

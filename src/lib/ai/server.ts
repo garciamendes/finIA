@@ -85,11 +85,14 @@ export class AiError extends Error {
 export async function requireAi(
   feature: AiFeature,
   capability: Action = "household.view",
+  /** A caller authenticated another way (voice key, ADR-057) and the household it is bound to. */
+  as?: { user: CurrentUser; householdId: string },
 ): Promise<{ ok: true; ctx: AiContext } | { ok: false; error: ActionErrorCode; retryAfterSeconds?: number }> {
   if (!aiConfigured()) return { ok: false, error: "ai_unavailable" };
-  const user = await getCurrentUser();
+  const user = as?.user ?? (await getCurrentUser());
   if (!user) return { ok: false, error: "unauthorized" };
-  const { current } = await getCurrentHousehold(user);
+  const { current: selected, all } = await getCurrentHousehold(user);
+  const current = as ? (all.find((h) => h.id === as.householdId) ?? null) : selected;
   if (!current) return { ok: false, error: "forbidden" };
   if (!can(current.role, capability)) return { ok: false, error: "forbidden" };
   if (!(await aiEnabledFor(user.id))) return { ok: false, error: "ai_disabled" };

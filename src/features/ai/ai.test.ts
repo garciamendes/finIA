@@ -99,6 +99,7 @@ function ctx(learned: Array<[string, string]> = []): ResolveContext {
 
 const out = (o: Partial<EntryModelOutput>): EntryModelOutput => ({
   understood: true,
+  action: "add",
   type: "expense",
   amountText: "45",
   daysAgo: 1,
@@ -115,6 +116,7 @@ describe("natural-language entry", () => {
     expect(r).toEqual({
       ok: true,
       proposal: {
+        action: "add",
         type: "expense",
         amountMinor: 4500,
         occurredOn: "2026-12-01",

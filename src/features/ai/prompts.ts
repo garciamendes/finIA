@@ -11,6 +11,7 @@ Today is ${today} (${weekday}). The user writes in ${languageName(locale)} or En
 
 Rules:
 - "type" is "expense" for spending/paying/buying and "income" for receiving/earning/salary.
+- "action" is "add" for a new entry (the default). Use "set" when the user asks to edit/change/update/correct an existing entry to a new amount ("editar padaria para 30", "a padaria agora está em 30", "change bakery to 30"), and "increase" when they add to an existing entry or running tab ("soma 5 na padaria", "mais 5 na conta da padaria", "add 5 to the bakery tab"). The note may start with the assistant's name or a greeting; ignore it.
 - "amountText" is the amount exactly as it appears in the note (copy the characters, do not convert or compute). If there is no amount, set understood=false.
 - Dates: set "daysAgo" for relative days (today 0, yesterday 1, "anteontem"/day before yesterday 2). Set "date" (YYYY-MM-DD) only for an explicit calendar date; for weekdays like "on Monday" use daysAgo counted back from today. Leave both null when no day is mentioned.
 - "merchant" is a short, clean description (merchant or what was bought), in the user's language, without the amount or date.
