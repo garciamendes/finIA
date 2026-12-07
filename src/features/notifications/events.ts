@@ -398,3 +398,69 @@ export async function notifyNotice(input: {
     return 0;
   }
 }
+
+/**
+ * "Remind if not seen" (ADR-060): one more push for notices still unread when
+ * their reminder time has come. Each row is claimed (reminded_at set) before
+ * sending, so overlapping runs never remind twice; rows of members who left
+ * are claimed and skipped. `householdId` limits the sweep to one household.
+ */
+export async function sendNoticeReminders(householdId?: string): Promise<number> {
+  const due = await db().execute<{
+    batch_id: string;
+    household_id: string;
+    sender_id: string | null;
+    recipient_id: string;
+    body: string;
+    still_member: boolean;
+  }>(sql`
+    update public.household_notices n set reminded_at = now()
+    where n.id in (
+      select id from public.household_notices
+      where remind_at is not null and remind_at <= now() and read_at is null and reminded_at is null
+        ${householdId ? sql`and household_id = ${householdId}` : sql``}
+      order by remind_at
+      limit 200
+      for update skip locked
+    )
+    returning n.batch_id, n.household_id, n.sender_id, n.recipient_id, n.body,
+      exists (select 1 from public.household_members m
+              where m.household_id = n.household_id and m.user_id = n.recipient_id) as still_member
+  `);
+  if (due.length === 0 || !pushConfigured()) return 0;
+  const batches = new Map<string, { senderId: string | null; body: string; recipients: string[] }>();
+  for (const row of due) {
+    if (!row.still_member) continue;
+    const batch = batches.get(row.batch_id) ?? { senderId: row.sender_id, body: row.body, recipients: [] };
+    batch.recipients.push(row.recipient_id);
+    batches.set(row.batch_id, batch);
+  }
+  let sent = 0;
+  for (const [batchId, batch] of batches) {
+    await safely("notice reminder", async () => {
+      const [person] = batch.senderId
+        ? await db().execute<{ name: string }>(
+            sql`select coalesce(nullif(display_name, ''), split_part(email, '@', 1)) as name from public.profiles where id = ${batch.senderId}`,
+          )
+        : [];
+      const text =
+        batch.body.length > NOTICE_PUSH_CHARS ? `${batch.body.slice(0, NOTICE_PUSH_CHARS - 1).trimEnd()}…` : batch.body;
+      sent += await notify({
+        userIds: batch.recipients,
+        exclude: batch.senderId,
+        kind: "notices",
+        key: `notice-reminder:${batchId}`,
+        build: async (locale) => {
+          const t = await getTranslations({ locale, namespace: "push" });
+          return {
+            title: t("noticeReminderTitle", { name: person?.name ?? "?" }),
+            body: text,
+            url: `/${locale}/notices`,
+            tag: `notice-${batchId}`,
+          };
+        },
+      });
+    });
+  }
+  return sent;
+}

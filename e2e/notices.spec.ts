@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import postgres from "postgres";
 import { joinAsMember, setUp } from "./helpers";
 
 test("members send notices to one person or to everyone", async ({ page, browser }) => {
@@ -82,6 +84,66 @@ test("members send notices to one person or to everyone", async ({ page, browser
   await bia.page.getByRole("link", { name: `Send ${ana.email} a notice` }).click();
   await expect(bia.page.getByRole("radio", { name: anaName })).toHaveAttribute("aria-checked", "true");
 
+  await ana.context.close();
+  await bia.context.close();
+});
+
+test("remind if not seen sends one more push only to who has not opened it", async ({ page, browser, request }) => {
+  test.setTimeout(120_000);
+  const text = `Water bill is due tomorrow (${Date.now()})`;
+  await setUp(page, "remind");
+  const ana = await joinAsMember(browser, page);
+  const bia = await joinAsMember(browser, page);
+
+  await page.goto("/en/notices");
+  const composer = page.getByTestId("notice-composer");
+  await composer.getByRole("radio", { name: "Everyone" }).click();
+  await composer.getByLabel("Message").fill(text);
+  await composer.getByRole("switch", { name: "Remind if not seen" }).click();
+  await composer.getByRole("button", { name: "Send to everyone" }).click();
+  await expect(page.getByText("Notice sent to 2 people")).toBeVisible();
+  const sent = page.getByTestId("notice-sent").filter({ hasText: "Water bill" });
+  await expect(sent.getByTestId("notice-reminder")).toContainText(/Reminder at .+ if not seen/);
+  // The switch goes back off for the next notice.
+  await expect(composer.getByRole("switch", { name: "Remind if not seen" })).toHaveAttribute("aria-checked", "false");
+
+  // Ana opens it; Bia does not.
+  await ana.page.goto("/en/notices");
+  await expect(ana.page.getByTestId("notice-received")).toContainText("Water bill");
+
+  // Four hours later (moved back here), the reminder sweep runs.
+  // Same database as the app under test.
+  const env = readFileSync(".env.local", "utf8");
+  const sql = postgres(env.match(/^DATABASE_URL=(.+)$/m)![1]!, { max: 1 });
+  const run = async (q: string) => String((await sql.unsafe(q))[0]?.v ?? "");
+  // Opening the list marks it read in the background.
+  await expect
+    .poll(async () =>
+      run(
+        `select count(*)::text as v from public.household_notices n join public.profiles p on p.id = n.recipient_id where p.email = '${ana.email}' and n.read_at is not null`,
+      ),
+    )
+    .toBe("1");
+  run(`update public.household_notices set remind_at = now() - interval '1 minute' where body = '${text}'`);
+  const secret = env.match(/^CRON_SECRET=(.+)$/m)?.[1];
+  expect((await request.get("/api/cron/notices")).status()).toBe(401);
+  const swept = await request.get("/api/cron/notices", { headers: { authorization: `Bearer ${secret}` } });
+  expect(swept.ok()).toBe(true);
+  const reminded = await run(
+    `select string_agg(p.email || '=' || (n.reminded_at is not null)::text, ',' order by p.email) as v from public.household_notices n join public.profiles p on p.id = n.recipient_id where n.body = '${text}'`,
+  );
+  expect(reminded).toBe([`${ana.email}=false`, `${bia.email}=true`].sort().join(","));
+  // A second run does not remind again.
+  await request.get("/api/cron/notices", { headers: { authorization: `Bearer ${secret}` } });
+  expect(
+    await run(
+      `select count(*)::text as v from public.household_notices where reminded_at is not null and body = '${text}'`,
+    ),
+  ).toBe("1");
+
+  await page.reload();
+  await expect(sent.getByTestId("notice-reminder")).toHaveText("Reminder sent");
+  await sql.end();
   await ana.context.close();
   await bia.context.close();
 });

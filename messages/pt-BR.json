@@ -1407,7 +1407,8 @@
     "receiptReminderTitle": "{name} já caiu?",
     "receiptBody": "{amount} estava previsto. Toque para confirmar e anexar o comprovante.",
     "receiptUnnamed": "a entrada",
-    "noticeTitle": "Aviso de {name}"
+    "noticeTitle": "Aviso de {name}",
+    "noticeReminderTitle": "Lembrete: aviso de {name}"
   },
   "ai": {
     "title": "Assistente",
@@ -1993,7 +1994,11 @@
     "seeAll": "Ver todos",
     "fromToAll": "{name} · para todos",
     "gotIt": "Ok, visto",
-    "bellUnread": "{count, plural, one {Avisos: # novo} other {Avisos: # novos}}"
+    "bellUnread": "{count, plural, one {Avisos: # novo} other {Avisos: # novos}}",
+    "remind": "Lembrar se não ver",
+    "remindHint": "Se não abrirem em {hours} horas, mandamos mais uma notificação só para quem não viu.",
+    "reminderAt": "Lembrete às {time} se não virem",
+    "reminderSent": "Lembrete enviado"
   },
   "voice": {
     "title": "Comando de voz",

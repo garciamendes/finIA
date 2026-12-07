@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
+import { sendNoticeReminders } from "@/features/notifications/events";
 import { withRls } from "@/db/client";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -25,6 +26,9 @@ export type LiveResponse = {
   entries: LiveEntry[];
   notices: LiveNotice[];
 };
+
+/** Open apps poll every 5 s; about one poll a minute per open app also sweeps due notice reminders. */
+const REMINDER_SWEEP_CHANCE = 1 / 12;
 
 const CURSOR = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?\+00$/;
 
@@ -99,5 +103,12 @@ export async function GET(request: NextRequest) {
     })),
     notices: result.notices.map((n) => ({ id: n.id, body: n.body, author: n.author })),
   };
+  // Fallback for "remind if not seen" (ADR-060) when no frequent schedule calls /api/cron/notices:
+  // an open app sweeps its own household now and then, after answering.
+  if (since !== null && Math.random() < REMINDER_SWEEP_CHANCE) {
+    after(() =>
+      sendNoticeReminders(current.id).catch((error) => console.error("[live] notice reminders failed", error)),
+    );
+  }
   return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
 }

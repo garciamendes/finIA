@@ -2,13 +2,13 @@
 
 ## Free-tier constraints
 
-| Service                    | Limit that affects us                                                               | Mitigation                                                                                                                                         |
-| -------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase Free              | Projects **pause after ~7 days without activity**; 500 MB DB; 1 GB storage; 50k MAU | The daily recurring cron touches the DB (keeps it awake). Receipt images will be compressed client-side (Phase 3). If paused: Dashboard → Restore. |
-| Supabase Auth default SMTP | A few emails/hour, team members only                                                | Use Resend custom SMTP (docs/SETUP.md §2).                                                                                                         |
-| Resend Free                | 3,000 emails/month, 100/day                                                         | Only login codes are emailed (invites are links).                                                                                                  |
-| Anthropic API              | Paid per token; no free tier                                                        | Haiku by default, per-household monthly token cap, per-user rate limits, a spend limit in the Anthropic console.                                   |
-| Vercel Hobby               | Cron jobs run at most once per day; 10 s default function duration                  | Recurring generation is idempotent and daily; it also runs when a rule is created or resumed.                                                      |
+| Service                    | Limit that affects us                                                               | Mitigation                                                                                                                                                                     |
+| -------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Supabase Free              | Projects **pause after ~7 days without activity**; 500 MB DB; 1 GB storage; 50k MAU | The daily recurring cron touches the DB (keeps it awake). Receipt images will be compressed client-side (Phase 3). If paused: Dashboard → Restore.                             |
+| Supabase Auth default SMTP | A few emails/hour, team members only                                                | Use Resend custom SMTP (docs/SETUP.md §2).                                                                                                                                     |
+| Resend Free                | 3,000 emails/month, 100/day                                                         | Only login codes are emailed (invites are links).                                                                                                                              |
+| Anthropic API              | Paid per token; no free tier                                                        | Haiku by default, per-household monthly token cap, per-user rate limits, a spend limit in the Anthropic console.                                                               |
+| Vercel Hobby               | Cron jobs run at most once per day; 10 s default function duration                  | Recurring generation is idempotent and daily; it also runs when a rule is created or resumed. Notice reminders run every 15 minutes from Supabase pg_cron instead (see below). |
 
 ## Passkeys (Face ID / Touch ID)
 
@@ -73,6 +73,27 @@ Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the s
 
 1. Apply migrations `20261207010001_voice_commands` and `20261207010004_voice_commands_rls` (`pnpm db:push`). No new env vars; `NEXT_PUBLIC_SITE_URL` is the URL shown for the Siri Shortcut.
 2. Each member: Settings → Voice commands, pick the assistant's name, create a key and build the Shortcut (steps on that page). "Turn shortcut off" deletes the key at once.
+
+## Notice reminders every 15 minutes (ADR-060)
+
+"Remind if not seen" sends one more push four hours after a notice to whoever has not opened it. Vercel Hobby runs crons only once a day, so the sweep at `/api/cron/notices` is called by Supabase's own scheduler. One-time setup in the Supabase SQL editor of the production project (replace `<CRON_SECRET>` with the value set in Vercel):
+
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select vault.create_secret('<CRON_SECRET>', 'byemoney_cron_secret');
+select cron.schedule('notice-reminders', '*/15 * * * *', $$
+  select net.http_post(
+    url := 'https://byemoney-app.vercel.app/api/cron/notices',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'byemoney_cron_secret')
+    ),
+    body := '{}'::jsonb
+  );
+$$);
+```
+
+Check it with `select * from cron.job_run_details order by start_time desc limit 5;` and `select * from net._http_response order by created desc limit 5;` (status 200, `{"reminded":n}`). If `CRON_SECRET` changes, update the vault secret (`vault.update_secret`). Without this schedule reminders still go out, later: an open app sweeps its household about once a minute, and the daily cron sweeps everything.
 
 ## Two-step verification (TOTP)
 

@@ -1407,7 +1407,8 @@
     "receiptReminderTitle": "Has {name} arrived?",
     "receiptBody": "{amount} was expected. Tap to confirm and attach the proof.",
     "receiptUnnamed": "the income",
-    "noticeTitle": "Notice from {name}"
+    "noticeTitle": "Notice from {name}",
+    "noticeReminderTitle": "Reminder: notice from {name}"
   },
   "ai": {
     "title": "Assistant",
@@ -1993,7 +1994,11 @@
     "seeAll": "See all",
     "fromToAll": "{name} · to everyone",
     "gotIt": "Got it",
-    "bellUnread": "{count, plural, one {Notices: # new} other {Notices: # new}}"
+    "bellUnread": "{count, plural, one {Notices: # new} other {Notices: # new}}",
+    "remind": "Remind if not seen",
+    "remindHint": "If they don't open it within {hours} hours, we send one more notification to whoever hasn't seen it.",
+    "reminderAt": "Reminder at {time} if not seen",
+    "reminderSent": "Reminder sent"
   },
   "voice": {
     "title": "Voice commands",

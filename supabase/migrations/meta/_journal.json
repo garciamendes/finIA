@@ -281,6 +281,20 @@
       "when": 1796657599808,
       "tag": "20261207153319_receipt_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796659054433,
+      "tag": "20261207155734_notice_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796659055327,
+      "tag": "20261207155735_notice_reminders_rls",
+      "breakpoints": true
     }
   ]
 }

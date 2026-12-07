@@ -979,8 +979,15 @@ export const householdNotices = pgTable(
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     readAt: timestamp("read_at", { withTimezone: true }),
+    /** "Remind if not seen": when one more push goes out if the row is still unread (set by the database). */
+    remindAt: timestamp("remind_at", { withTimezone: true }),
+    /** When that reminder went out (or was skipped); a row is reminded at most once. */
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
   },
   (t) => [
+    index("household_notices_remind_idx")
+      .on(t.remindAt)
+      .where(sql`${t.remindAt} is not null and ${t.readAt} is null and ${t.remindedAt} is null`),
     index("household_notices_recipient_idx").on(t.recipientId, t.householdId, t.createdAt),
     index("household_notices_sender_idx").on(t.senderId, t.householdId, t.createdAt),
     index("household_notices_batch_idx").on(t.batchId),

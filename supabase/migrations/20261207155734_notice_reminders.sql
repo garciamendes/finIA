@@ -1,0 +1,3 @@
+ALTER TABLE "household_notices" ADD COLUMN "remind_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "household_notices" ADD COLUMN "reminded_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "household_notices_remind_idx" ON "household_notices" USING btree ("remind_at") WHERE "household_notices"."remind_at" is not null and "household_notices"."read_at" is null and "household_notices"."reminded_at" is null;

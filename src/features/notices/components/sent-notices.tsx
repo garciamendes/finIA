@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CheckCheck, Undo2 } from "lucide-react";
+import { BellRing, Check, CheckCheck, Undo2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,16 @@ import { unsendNotice } from "../actions";
 import type { SentNotice } from "../queries";
 
 /** What the reader sent, with who has seen it, and "take back". */
-export function SentNotices({ notices, now }: { notices: SentNotice[]; now: string }) {
+export function SentNotices({
+  notices,
+  now,
+  timeZone,
+}: {
+  notices: SentNotice[];
+  now: string;
+  /** The household time zone, so the reminder time reads the same on the server and the phone. */
+  timeZone: string;
+}) {
   const t = useTranslations("notices");
   const format = useFormatter();
   const router = useRouter();
@@ -40,6 +49,16 @@ export function SentNotices({ notices, now }: { notices: SentNotice[]; now: stri
               </span>
             </div>
             <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">{n.body}</p>
+            {n.reminder && !allSeen ? (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground" data-testid="notice-reminder">
+                <BellRing className="size-4" aria-hidden />
+                {n.reminder.sent
+                  ? t("reminderSent")
+                  : t("reminderAt", {
+                      time: format.dateTime(new Date(n.reminder.at), { timeStyle: "short", timeZone }),
+                    })}
+              </span>
+            ) : null}
             <div className="-mb-2 flex items-center justify-between gap-2">
               <span
                 className={

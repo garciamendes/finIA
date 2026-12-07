@@ -90,3 +90,25 @@ INSERT INTO public.notification_preferences (user_id) VALUES ('00000000-0000-000
 UPDATE public.notification_preferences SET notices = false;
 SELECT pg_temp.assert((SELECT NOT notices FROM public.notification_preferences), 'users turn notice pushes off');
 SELECT pg_temp.logout();
+
+-- Remind if not seen ---------------------------------------------------------------------
+SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
+INSERT INTO ids VALUES ('b3', gen_random_uuid());
+INSERT INTO public.household_notices (household_id, batch_id, recipient_id, body, remind_at, reminded_at)
+VALUES (pg_temp.id('h1'), pg_temp.id('b3'), '00000000-0000-0000-0000-0000000000b2', 'Lembra da luz',
+        now() - interval '1 day', now());
+SELECT pg_temp.assert(
+  (SELECT remind_at = now() + interval '4 hours' AND reminded_at IS NULL
+   FROM public.household_notices WHERE batch_id = pg_temp.id('b3')),
+  'asking for a reminder sets it four hours ahead, whatever time the caller sends');
+INSERT INTO public.household_notices (household_id, batch_id, recipient_id, body)
+VALUES (pg_temp.id('h1'), gen_random_uuid(), '00000000-0000-0000-0000-0000000000b2', 'Sem lembrete');
+SELECT pg_temp.assert(
+  (SELECT remind_at IS NULL FROM public.household_notices WHERE body = 'Sem lembrete'),
+  'without asking there is no reminder');
+SELECT pg_temp.assert_fails($$UPDATE public.household_notices SET remind_at = now() WHERE batch_id = pg_temp.id('b3')$$, 'the sender cannot move the reminder');
+SELECT pg_temp.logout();
+
+SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
+SELECT pg_temp.assert_fails($$UPDATE public.household_notices SET reminded_at = now() WHERE batch_id = pg_temp.id('b3')$$, 'the recipient cannot mark it reminded');
+SELECT pg_temp.logout();
