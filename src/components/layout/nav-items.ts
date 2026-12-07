@@ -5,6 +5,7 @@ import {
   HandCoins,
   Home,
   Landmark,
+  Megaphone,
   Menu,
   PiggyBank,
   ReceiptText,
@@ -35,7 +36,8 @@ export type NavItem = {
     | "/budgets"
     | "/splits"
     | "/insights"
-    | "/assistant";
+    | "/assistant"
+    | "/notices";
   labelKey:
     | "home"
     | "transactions"
@@ -52,7 +54,8 @@ export type NavItem = {
     | "budgets"
     | "splits"
     | "insights"
-    | "assistant";
+    | "assistant"
+    | "notices";
   icon: LucideIcon;
 };
 
@@ -75,6 +78,7 @@ export const SIDEBAR_EXTRA: NavItem[] = [
   { href: "/splits", labelKey: "splits", icon: HandCoins },
   { href: "/categories", labelKey: "categories", icon: Shapes },
   { href: "/household", labelKey: "household", icon: Users },
+  { href: "/notices", labelKey: "notices", icon: Megaphone },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
 

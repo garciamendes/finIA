@@ -26,7 +26,8 @@
     "refreshing": "Refreshing…",
     "wallet": "Household wallet",
     "wealth": "Net worth",
-    "subscriptions": "Subscriptions"
+    "subscriptions": "Subscriptions",
+    "notices": "Notices"
   },
   "common": {
     "loading": "Loading…",
@@ -75,6 +76,7 @@
     "bank_unavailable": "Couldn't reach Pluggy right now. Try again in a few minutes.",
     "bank_not_linked": "This account isn't linked to a bank account yet.",
     "tab_paid": "This tab is already paid. Start next month's tab to keep noting purchases.",
+    "no_recipients": "There is nobody else in the household to get the notice yet.",
     "last_tab_item": "A tab needs at least one purchase. To drop it, delete the entry."
   },
   "validation": {
@@ -496,7 +498,8 @@
     "wealth": "Net worth and investments",
     "installments": "Installment purchases",
     "subscriptions": "Subscriptions",
-    "tabs": "Running tabs"
+    "tabs": "Running tabs",
+    "notices": "Household notices"
   },
   "settings": {
     "title": "Settings",
@@ -681,7 +684,8 @@
     "deleteDescription": "Permanently deletes the household and everything in it. This can't be undone.",
     "deleteConfirmLabel": "Type {name} to confirm",
     "deleteButton": "Delete permanently",
-    "deleted": "Household deleted"
+    "deleted": "Household deleted",
+    "noticeLabel": "Send {name} a notice"
   },
   "activity": {
     "title": "Activity log",
@@ -1359,7 +1363,8 @@
       "invites": "New members",
       "weekly": "Weekly summary",
       "subscriptions": "Subscription price rises",
-      "incomes": "Income to confirm"
+      "incomes": "Income to confirm",
+      "notices": "Household notices"
     },
     "kindHints": {
       "bills": "The day before a bill or card is due.",
@@ -1368,7 +1373,8 @@
       "invites": "When someone joins through an invite (owners).",
       "weekly": "Every Monday: what the household spent, your streak and challenges.",
       "subscriptions": "When a subscription starts charging more.",
-      "incomes": "On the day of an expected income, asks whether the money arrived."
+      "incomes": "On the day of an expected income, asks whether the money arrived.",
+      "notices": "When someone in the household sends a notice to you or to everyone."
     }
   },
   "push": {
@@ -1396,7 +1402,8 @@
     "receiptTitle": "Did you receive {name}?",
     "receiptReminderTitle": "Has {name} arrived?",
     "receiptBody": "{amount} was expected. Tap to confirm and attach the proof.",
-    "receiptUnnamed": "the income"
+    "receiptUnnamed": "the income",
+    "noticeTitle": "Notice from {name}"
   },
   "ai": {
     "title": "Assistant",
@@ -1568,7 +1575,9 @@
     "expenseAdded": "{name} added an expense",
     "incomeAdded": "{name} added income",
     "someone": "Someone",
-    "more": "{count, plural, one {And # more entry} other {And # more entries}}"
+    "more": "{count, plural, one {And # more entry} other {And # more entries}}",
+    "notice": "{name} sent a notice",
+    "open": "View"
   },
   "mfa": {
     "title": "Two-step verification",
@@ -1938,6 +1947,49 @@
     "convert": "Note purchases on this entry",
     "convertNote": "Up to now",
     "converted": "Now a running tab. Note the next purchase below."
+  },
+  "notices": {
+    "title": "Notices",
+    "description": "Send a note to the people you live with: to everyone or to one person. It arrives as a notification on their phone.",
+    "to": "To",
+    "everyone": "Everyone",
+    "message": "Message",
+    "placeholder": "e.g. Don't forget to pay the power bill today",
+    "emptyError": "Write the notice before sending.",
+    "suggestions": "Suggestions",
+    "suggestionBill": "Don't forget to pay the power bill today 💡",
+    "suggestionLog": "Could you log what you spent today? 🙏",
+    "suggestionTalk": "Can we talk about this month's spending?",
+    "sendAll": "Send to everyone",
+    "sendTo": "Send to {name}",
+    "sentAll": "{count, plural, one {Notice sent to # person} other {Notice sent to # people}}",
+    "sentTo": "Notice sent to {name}",
+    "noPushHint": "Nobody there has notifications on. The notice shows up when they open the app.",
+    "received": "Received",
+    "sent": "Sent",
+    "noneReceived": "No notices for you yet.",
+    "aloneTitle": "You're the only one in this household",
+    "aloneDescription": "Invite someone to the household and you can send each other notices.",
+    "invite": "Invite someone",
+    "someone": "Someone",
+    "new": "New",
+    "toEveryoneBadge": "To everyone",
+    "toEveryone": "To everyone",
+    "toName": "To {name}",
+    "reply": "Reply",
+    "clear": "Delete",
+    "cleared": "Notice deleted from your list",
+    "unsend": "Unsend",
+    "unsendConfirm": "Delete this notice for everyone who got it?",
+    "unsent": "Notice unsent",
+    "notSeen": "Not seen yet",
+    "seenBy": "Seen by {names}",
+    "seenByAll": "Seen by everyone",
+    "homeTitle": "{count, plural, one {New notice} other {# new notices}}",
+    "seeAll": "See all",
+    "fromToAll": "{name} · to everyone",
+    "gotIt": "Got it",
+    "bellUnread": "{count, plural, one {Notices: # new} other {Notices: # new}}"
   },
   "voice": {
     "title": "Voice commands",

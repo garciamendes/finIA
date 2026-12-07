@@ -12,7 +12,8 @@ export const LIVE_INTERVAL_MS = 5_000;
 
 /**
  * Live updates: while the app is visible it asks the server every few seconds
- * for expenses and income other members added, shows who added what and
+ * for expenses and income other members added (and notices sent to the
+ * reader), shows who added what and
  * refreshes the page data. The browser never talks to Supabase directly
  * (sessions live in httpOnly cookies), so this polls a small API route
  * instead of opening a Realtime socket.
@@ -45,9 +46,21 @@ export function LiveUpdates() {
           return;
         }
         cursor = data.cursor;
+        const notices = (data.notices ?? []).filter((n) => !seen.has(n.id));
+        notices.forEach((n) => seen.add(n.id));
+        for (const n of notices) {
+          toast(t("notice", { name: n.author ?? t("someone") }), {
+            description: n.body.length > 140 ? `${n.body.slice(0, 139)}…` : n.body,
+            duration: 10_000,
+            action: { label: t("open"), onClick: () => router.push("/notices") },
+          });
+        }
         const fresh = data.entries.filter((e) => !seen.has(e.id));
         fresh.forEach((e) => seen.add(e.id));
-        if (fresh.length === 0) return;
+        if (fresh.length === 0) {
+          if (notices.length) router.refresh();
+          return;
+        }
         for (const e of fresh.slice(0, 3)) {
           const amount = `${e.type === "expense" ? "−" : "+"}${formatMoney(e.amountMinor, data.currency, locale)}`;
           toast(t(e.type === "expense" ? "expenseAdded" : "incomeAdded", { name: e.author ?? t("someone") }), {

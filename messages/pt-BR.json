@@ -26,7 +26,8 @@
     "refreshing": "Atualizando…",
     "wallet": "Carteira da casa",
     "wealth": "Patrimônio",
-    "subscriptions": "Assinaturas"
+    "subscriptions": "Assinaturas",
+    "notices": "Avisos"
   },
   "common": {
     "loading": "Carregando…",
@@ -75,6 +76,7 @@
     "bank_unavailable": "Não deu para falar com a Pluggy agora. Tente de novo em alguns minutos.",
     "bank_not_linked": "Esta conta ainda não está ligada a uma conta do banco.",
     "tab_paid": "Essa conta já foi paga. Comece a do próximo mês para continuar anotando.",
+    "no_recipients": "Ainda não tem mais ninguém na casa para receber o aviso.",
     "last_tab_item": "A conta precisa de pelo menos uma compra. Para tirar tudo, exclua o lançamento."
   },
   "validation": {
@@ -496,7 +498,8 @@
     "wealth": "Patrimônio e investimentos",
     "installments": "Compras parceladas",
     "subscriptions": "Assinaturas",
-    "tabs": "Contas acumuladas"
+    "tabs": "Contas acumuladas",
+    "notices": "Avisos para a casa"
   },
   "settings": {
     "title": "Configurações",
@@ -681,7 +684,8 @@
     "deleteDescription": "Exclui a casa e tudo que há nela para sempre. Não dá para desfazer.",
     "deleteConfirmLabel": "Digite {name} para confirmar",
     "deleteButton": "Excluir para sempre",
-    "deleted": "Casa excluída"
+    "deleted": "Casa excluída",
+    "noticeLabel": "Mandar aviso para {name}"
   },
   "activity": {
     "title": "Registro de atividades",
@@ -1359,7 +1363,8 @@
       "invites": "Novos membros",
       "weekly": "Resumo da semana",
       "subscriptions": "Assinaturas mais caras",
-      "incomes": "Entradas a confirmar"
+      "incomes": "Entradas a confirmar",
+      "notices": "Avisos da casa"
     },
     "kindHints": {
       "bills": "Na véspera do vencimento de uma conta ou fatura.",
@@ -1368,7 +1373,8 @@
       "invites": "Quando alguém entra por um convite (donos).",
       "weekly": "Toda segunda: quanto a casa gastou, sua sequência e os desafios.",
       "subscriptions": "Quando uma assinatura passa a cobrar mais.",
-      "incomes": "No dia de uma entrada prevista, pergunta se o dinheiro caiu."
+      "incomes": "No dia de uma entrada prevista, pergunta se o dinheiro caiu.",
+      "notices": "Quando alguém da casa manda um aviso para você ou para todos."
     }
   },
   "push": {
@@ -1396,7 +1402,8 @@
     "receiptTitle": "Você recebeu {name}?",
     "receiptReminderTitle": "{name} já caiu?",
     "receiptBody": "{amount} estava previsto. Toque para confirmar e anexar o comprovante.",
-    "receiptUnnamed": "a entrada"
+    "receiptUnnamed": "a entrada",
+    "noticeTitle": "Aviso de {name}"
   },
   "ai": {
     "title": "Assistente",
@@ -1568,7 +1575,9 @@
     "expenseAdded": "{name} adicionou uma despesa",
     "incomeAdded": "{name} adicionou uma receita",
     "someone": "Alguém",
-    "more": "{count, plural, one {E mais # lançamento} other {E mais # lançamentos}}"
+    "more": "{count, plural, one {E mais # lançamento} other {E mais # lançamentos}}",
+    "notice": "{name} mandou um aviso",
+    "open": "Ver"
   },
   "mfa": {
     "title": "Verificação em duas etapas",
@@ -1938,6 +1947,49 @@
     "convert": "Anotar compras neste lançamento",
     "convertNote": "Até hoje",
     "converted": "Agora é uma conta acumulada. Anote a próxima compra abaixo."
+  },
+  "notices": {
+    "title": "Avisos",
+    "description": "Mande um recado para quem mora com você: para todos ou para uma pessoa. Chega como notificação no celular.",
+    "to": "Para quem",
+    "everyone": "Todos",
+    "message": "Mensagem",
+    "placeholder": "ex.: Não esquece de pagar a conta de luz hoje",
+    "emptyError": "Escreva o aviso antes de enviar.",
+    "suggestions": "Sugestões",
+    "suggestionBill": "Não esquece de pagar a conta de luz hoje 💡",
+    "suggestionLog": "Lança no app o que você gastou hoje? 🙏",
+    "suggestionTalk": "Bora conversar sobre os gastos do mês?",
+    "sendAll": "Enviar para todos",
+    "sendTo": "Enviar para {name}",
+    "sentAll": "{count, plural, one {Aviso enviado para # pessoa} other {Aviso enviado para # pessoas}}",
+    "sentTo": "Aviso enviado para {name}",
+    "noPushHint": "Ninguém ali está com as notificações ligadas. O aviso aparece quando abrirem o app.",
+    "received": "Recebidos",
+    "sent": "Enviados",
+    "noneReceived": "Nenhum aviso para você por enquanto.",
+    "aloneTitle": "Você ainda está sozinho nesta casa",
+    "aloneDescription": "Convide alguém para a casa e vocês poderão mandar avisos um para o outro.",
+    "invite": "Convidar alguém",
+    "someone": "Alguém",
+    "new": "Novo",
+    "toEveryoneBadge": "Para todos",
+    "toEveryone": "Para todos",
+    "toName": "Para {name}",
+    "reply": "Responder",
+    "clear": "Apagar",
+    "cleared": "Aviso apagado da sua lista",
+    "unsend": "Desfazer envio",
+    "unsendConfirm": "Apagar este aviso para todo mundo que recebeu?",
+    "unsent": "Envio desfeito",
+    "notSeen": "Ainda não visto",
+    "seenBy": "Visto por {names}",
+    "seenByAll": "Visto por todos",
+    "homeTitle": "{count, plural, one {Novo aviso} other {# novos avisos}}",
+    "seeAll": "Ver todos",
+    "fromToAll": "{name} · para todos",
+    "gotIt": "Ok, visto",
+    "bellUnread": "{count, plural, one {Avisos: # novo} other {Avisos: # novos}}"
   },
   "voice": {
     "title": "Comando de voz",

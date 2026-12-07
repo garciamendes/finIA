@@ -16,7 +16,10 @@ import { spendingPace } from "@/features/home/queries";
 import { dayPart, type DayPart } from "@/features/home/delight";
 import { pickDueSoon } from "@/features/home/due-soon";
 import { cashRunway, monthSummary } from "@/features/home/month-summary";
-import { getCurrentHousehold } from "@/features/households/queries";
+import { getCurrentHousehold, listMembers } from "@/features/households/queries";
+import { HomeNotices } from "@/features/notices/components/home-notices";
+import { NoticesBell } from "@/features/notices/components/notices-bell";
+import { listReceivedNotices, unreadNoticeCount } from "@/features/notices/queries";
 import { loadInsights } from "@/features/insights/queries";
 import { RecapBanner } from "@/features/recap/components/recap-banner";
 import { recapBannerYear } from "@/features/recap/recap";
@@ -47,6 +50,7 @@ const UPCOMING_HOME_DAYS = 31;
 const DUE_HOME_ROWS = 8;
 const LATER_HOME_ROWS = 3;
 const PAID_HOME_ROWS = 6;
+const HOME_NOTICES = 3;
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await initLocale(params);
@@ -78,18 +82,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const today = todayIn(current.timezone);
   const part = dayPart(current.timezone);
   const lastDay = monthEnd(today);
-  const [accounts, recent, scheduled, dueBills, insights, paid, engagement, pace, tabs] = await Promise.all([
-    listAccounts(user.claims, current.id),
-    listTransactions(user.claims, current.id, {}, null, 5),
-    // Card purchases are already in the card bill below.
-    listUpcomingTransactions(user.claims, current.id, 20, { excludeCards: true }),
-    upcomingBills(user.claims, current.id, today, UPCOMING_HOME_DAYS),
-    loadInsights(user.claims, current, today),
-    listMonthBillsPosted(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
-    loadEngagement(user.claims, current, today),
-    spendingPace(user.claims, current.id, today),
-    listTabs(user.claims, current.id, today),
-  ]);
+  const [accounts, recent, scheduled, dueBills, insights, paid, engagement, pace, tabs, unreadNotices, members] =
+    await Promise.all([
+      listAccounts(user.claims, current.id),
+      listTransactions(user.claims, current.id, {}, null, 5),
+      // Card purchases are already in the card bill below.
+      listUpcomingTransactions(user.claims, current.id, 20, { excludeCards: true }),
+      upcomingBills(user.claims, current.id, today, UPCOMING_HOME_DAYS),
+      loadInsights(user.claims, current, today),
+      listMonthBillsPosted(user.claims, current.id, monthStart(today), today, PAID_HOME_ROWS),
+      loadEngagement(user.claims, current, today),
+      spendingPace(user.claims, current.id, today),
+      listTabs(user.claims, current.id, today),
+      unreadNoticeCount(user.claims, current.id),
+      listMembers(user.claims, current.id),
+    ]);
+  // Notices from other members not seen yet (ADR-060).
+  const newNotices = unreadNotices
+    ? (await listReceivedNotices(user.claims, current.id, 10)).filter((n) => !n.readAt).slice(0, HOME_NOTICES)
+    : [];
   // Rule occurrences, card bills and entries already typed in with a future date.
   const until = addDays(today, UPCOMING_HOME_DAYS);
   const items = mergeUpcoming(
@@ -148,6 +159,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <StreakChip streak={engagement.streak} />
               </Link>
             ) : null}
+            {members.length > 1 || unreadNotices ? <NoticesBell unread={unreadNotices} /> : null}
             {/* The desktop sidebar has its own. */}
             <DiscreetToggle className="-mr-2 md:hidden" />
           </span>
@@ -168,6 +180,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         today={today}
         currency={current.currency}
         locale={locale}
+      />
+      <HomeNotices
+        householdId={current.id}
+        notices={newNotices}
+        total={unreadNotices}
+        memberIds={members.map((m) => m.userId).filter((id) => id !== user.id)}
+        now={new Date().toISOString()}
       />
       <HomeReceipts
         items={awaiting}

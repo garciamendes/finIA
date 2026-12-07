@@ -260,6 +260,20 @@
       "when": 1796647490359,
       "tag": "20261207124450_receipt_confirmation_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796655162182,
+      "tag": "20261207145242_household_notices",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796655163297,
+      "tag": "20261207145243_household_notices_rls",
+      "breakpoints": true
     }
   ]
 }
