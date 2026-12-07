@@ -340,7 +340,11 @@
       "confirm": "Confirm receipt",
       "saved": "Receipt confirmed. It now counts in the balance.",
       "savedWithProof": "Receipt confirmed with proof. It now counts in the balance.",
-      "undo": "Undo"
+      "undo": "Undo",
+      "received": "Received",
+      "receivedHint": "It counts in the balance and the summaries.",
+      "notYet": "Not received yet",
+      "markedWaiting": "Done: it stays out of the balance until you confirm it arrived."
     }
   },
   "goals": {

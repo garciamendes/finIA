@@ -340,7 +340,11 @@
       "confirm": "Confirmar recebimento",
       "saved": "Recebimento confirmado. Já está no saldo.",
       "savedWithProof": "Recebimento confirmado com comprovante. Já está no saldo.",
-      "undo": "Desfazer"
+      "undo": "Desfazer",
+      "received": "Recebida",
+      "receivedHint": "Já conta no saldo e nos resumos.",
+      "notYet": "Ainda não recebi",
+      "markedWaiting": "Pronto: fica fora do saldo até você confirmar que caiu."
     }
   },
   "goals": {

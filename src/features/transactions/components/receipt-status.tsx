@@ -323,3 +323,43 @@ function ConfirmReceiptForm({
     </form>
   );
 }
+
+/**
+ * On an income that already counts: "Not received yet" puts it back to waiting
+ * (ADR-059), for income typed in or posted as received that did not arrive.
+ */
+export function ReceivedStatus({ id }: { id: string }) {
+  const t = useTranslations("transactions");
+  const router = useRouter();
+  const errorMessage = useActionErrorMessage();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center gap-3" data-testid="received-status">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-income/10 text-income">
+        <Check className="size-5" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 basis-40 flex-col">
+        <span className="font-medium">{t("receipt.received")}</span>
+        <span className="text-sm text-muted-foreground">{t("receipt.receivedHint")}</span>
+      </span>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          const result = await setAwaitingReceipt({ id, awaiting: true }).catch(() => null);
+          setBusy(false);
+          if (!result?.ok) toast.error(errorMessage(result ? result.error : "unexpected"));
+          else {
+            toast.success(t("receipt.markedWaiting"));
+            router.refresh();
+          }
+        }}
+      >
+        {busy ? <Loader2 className="animate-spin" aria-hidden /> : <CircleDashed aria-hidden />}
+        {t("receipt.notYet")}
+      </Button>
+    </div>
+  );
+}
