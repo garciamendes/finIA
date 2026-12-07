@@ -423,14 +423,13 @@ function QuickEntryForm({
       }}
     >
       <SheetTitle className="sr-only">{title}</SheetTitle>
-      {data.ai ? (
-        <EntryAssist
-          onResult={setAssist}
-          assistantName={data.assistantName}
-          initialText={launch.text}
-          autoListen={launch.listen}
-        />
-      ) : null}
+      <EntryAssist
+        onResult={setAssist}
+        assistantName={data.assistantName}
+        initialText={launch.text}
+        autoListen={launch.listen}
+        receipts={data.ai}
+      />
       <fieldset className="grid auto-cols-fr grid-flow-col gap-1 rounded-pill bg-surface-muted p-1">
         <legend className="sr-only">{t("type")}</legend>
         {typeOptions.map((option) => (

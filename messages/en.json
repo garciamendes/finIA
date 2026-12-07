@@ -1426,7 +1426,8 @@
       "tabBefore": "So far",
       "tabTotal": "New total",
       "tabConfirm": "Note it",
-      "tabAdded": "{amount} noted on {description}. Total: {total}"
+      "tabAdded": "{amount} noted on {description}. Total: {total}",
+      "labelNoReceipt": "Describe it or say it"
     },
     "chat": {
       "title": "Ask about your money",
@@ -1914,7 +1915,7 @@
     "inAppTitle": "In the app",
     "inAppBody": "Tap + and then the microphone. If the microphone doesn't show, use the keyboard's: dictated text works the same way.",
     "siriTitle": "With Siri (iPhone)",
-    "siriIntro": "Create a shortcut named “{name}” and say “Hey Siri, {name}”. Siri asks what to add, sends it to ByeMoney and says what was saved.",
+    "siriIntro": "Create a shortcut in the Shortcuts app and run it with Siri, the Action button or Back Tap. It asks what to add, sends it to ByeMoney and says what was saved.",
     "keyTitle": "Shortcut key",
     "keyNone": "No key yet.",
     "keyActive": "Key active since {date}.",
@@ -1930,15 +1931,16 @@
     "urlLabel": "URL",
     "stepsTitle": "Build the shortcut",
     "steps": {
-      "one": "Open the Shortcuts app, tap + and name it “{name}”.",
-      "two": "Add the “Dictate Text” action (stop after a pause).",
+      "one": "Open the Shortcuts app, tap + and give it a name Siri understands in its language: “Log expense” if Siri is in English, “Anotar gasto” if it is in Portuguese. Proper names like “{name}” often turn into a call or something else.",
+      "two": "Add the “Dictate Text” action and pick your language under Language, even if Siri uses another one.",
       "three": "Add “Get Contents of URL” with the URL above. Under “Show More”: Method POST; in Headers, Authorization with the value “Bearer ” followed by the key; Request Body JSON with the field text = Dictated Text.",
       "four": "Add “Speak Text” with the Contents of URL.",
-      "five": "Done. Say “Hey Siri, {name}” and say the expense. You can also put the shortcut on the Action button or Back Tap."
+      "five": "Done. Say “Hey Siri, log expense” and say the expense, for example “bakery 30”.",
+      "six": "Without talking to Siri: in iPhone Settings → Accessibility → Touch → Back Tap, pick the shortcut for a double tap on the back of the iPhone. You can also put it on the Action button or the Home Screen."
     },
     "androidTitle": "On Android",
     "androidBody": "Use the app's microphone, or an automation app (such as HTTP Shortcuts) with the same URL, key and JSON body.",
-    "needsAi": "Voice commands use AI to understand the phrase. Turn it on in Settings → AI.",
+    "needsAi": "Without AI, voice commands understand simple phrases like “bakery 30”, “change bakery to 30” or “received 200 from freelance”. Turn AI on in Settings → AI for freer phrasing.",
     "speech": {
       "invalidKey": "This ByeMoney key no longer works. Create a new one in Settings, Voice commands.",
       "empty": "I didn't hear anything to add.",

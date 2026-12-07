@@ -13,7 +13,7 @@ test("voice key adds and edits entries; the deep link opens the edit card", asyn
   await page.getByTestId("assistant-name").fill("Junior");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Name saved")).toBeVisible();
-  await expect(page.getByText("Create a shortcut named “Junior”")).toBeVisible();
+  await expect(page.getByText("Say “hey Junior, bakery 30”", { exact: false })).toBeVisible();
 
   await page.getByTestId("voice-key-create").click();
   const token = await page.getByTestId("voice-token").inputValue();
