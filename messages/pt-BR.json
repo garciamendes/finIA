@@ -1461,7 +1461,15 @@
       "editTo": "Agora",
       "editConfirm": "Atualizar",
       "editAsNew": "Lançar como novo",
-      "edited": "{description} atualizado para {amount}"
+      "edited": "{description} atualizado para {amount}",
+      "tabTitle": "Anotar na conta?",
+      "tabHint": "Conta {description}, para pagar em {date}",
+      "tabPurchase": "Compra",
+      "tabBefore": "Até agora",
+      "tabTotal": "Novo total",
+      "tabConfirm": "Anotar",
+      "tabAdded": "{amount} anotado em {description}. Total: {total}",
+      "labelNoReceipt": "Descreva o gasto ou fale"
     },
     "chat": {
       "title": "Pergunte sobre o seu dinheiro",
@@ -1949,7 +1957,7 @@
     "inAppTitle": "No app",
     "inAppBody": "Toque em + e depois no microfone. Se o microfone não aparecer, use o do teclado: o texto ditado funciona do mesmo jeito.",
     "siriTitle": "Pela Siri (iPhone)",
-    "siriIntro": "Crie um atalho chamado “{name}” e diga “E aí Siri, {name}”. A Siri pergunta o que lançar, envia para o ByeMoney e fala o que foi salvo.",
+    "siriIntro": "Crie um atalho no app Atalhos e chame pela Siri, pelo Botão de Ação ou pelo Toque Traseiro. Ele pergunta o que lançar, envia para o ByeMoney e fala o que foi salvo.",
     "keyTitle": "Chave do atalho",
     "keyNone": "Nenhuma chave criada ainda.",
     "keyActive": "Chave ativa desde {date}.",
@@ -1965,15 +1973,16 @@
     "urlLabel": "Endereço",
     "stepsTitle": "Montar o atalho",
     "steps": {
-      "one": "Abra o app Atalhos, toque em + e dê o nome “{name}”.",
-      "two": "Adicione a ação “Ditar Texto” (idioma Português (Brasil), parar após uma pausa).",
+      "one": "Abra o app Atalhos, toque em + e dê um nome que a Siri entenda no idioma dela: “Anotar gasto” se a Siri está em português, “Log expense” se está em inglês. Nomes próprios como “{name}” costumam virar ligação ou outra coisa.",
+      "two": "Adicione a ação “Ditar Texto” e, em Idioma, escolha Português (Brasil), mesmo que a Siri esteja em inglês.",
       "three": "Adicione “Obter Conteúdo do URL” com o endereço acima. Em “Mostrar Mais”: Método POST; em Cabeçalhos, Authorization com o valor “Bearer ” seguido da chave; Corpo da Solicitação JSON com o campo text = Texto Ditado.",
       "four": "Adicione “Falar Texto” com o Conteúdo do URL.",
-      "five": "Pronto. Diga “E aí Siri, {name}” e fale o gasto. Dá para pôr o atalho no botão de Ação ou no Toque Traseiro também."
+      "five": "Pronto. Diga “E aí Siri, anotar gasto” (ou “Hey Siri, log expense”) e fale o gasto, por exemplo “padaria 30”.",
+      "six": "Sem falar com a Siri: em Ajustes do iPhone → Acessibilidade → Toque → Toque Traseiro, escolha o atalho para dois toques nas costas do iPhone. Também dá para colocá-lo no Botão de Ação ou na tela de início."
     },
     "androidTitle": "No Android",
     "androidBody": "Use o microfone do app, ou um app de automação (como o HTTP Shortcuts) com o mesmo endereço, chave e corpo JSON.",
-    "needsAi": "O comando de voz usa a IA para entender a frase. Ative-a em Ajustes → IA.",
+    "needsAi": "Sem a IA, o comando de voz entende frases simples como “padaria 30”, “editar padaria para 30” ou “recebi 200 de freela”. Ligue a IA em Ajustes → IA para frases mais livres.",
     "speech": {
       "invalidKey": "Essa chave do ByeMoney não funciona mais. Crie uma nova em Ajustes, Comando de voz.",
       "empty": "Não ouvi nada para lançar.",
@@ -1994,7 +2003,8 @@
         "tab_paid": "Essa conta acumulada já foi paga. Comece a do próximo mês no app.",
         "invalid_input": "Por voz a conta acumulada só aumenta. Para tirar uma compra, abra o app.",
         "unexpected": "Algo deu errado. Abra o app para conferir."
-      }
+      },
+      "tabAdded": "Anotei {amount} na conta {description}. Total: {total}."
     }
   }
 }

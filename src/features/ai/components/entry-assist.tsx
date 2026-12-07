@@ -51,6 +51,7 @@ export function EntryAssist({
   assistantName,
   initialText,
   autoListen = false,
+  receipts = true,
 }: {
   onResult: (result: AssistResult) => void;
   assistantName: string;
@@ -58,6 +59,8 @@ export function EntryAssist({
   initialText?: string;
   /** Opened with `?voice=1`: start listening right away. */
   autoListen?: boolean;
+  /** Receipt reading needs AI; without it only text and voice are offered. */
+  receipts?: boolean;
 }) {
   const t = useTranslations("ai.entry");
   const locale = useLocale();
@@ -145,7 +148,7 @@ export function EntryAssist({
     <div className="flex flex-col gap-1.5" data-testid="entry-assist">
       <label htmlFor={`${id}-text`} className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Sparkles className="size-3.5" aria-hidden />
-        {t("label")}
+        {receipts ? t("label") : t("labelNoReceipt")}
       </label>
       <div className="flex gap-2">
         <Input
@@ -190,16 +193,18 @@ export function EntryAssist({
             {busy === "text" ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
           </Button>
         )}
-        <Button
-          type="button"
-          size="icon"
-          variant="outline"
-          onClick={() => fileInput.current?.click()}
-          disabled={busy !== null}
-          aria-label={t("receipt")}
-        >
-          {busy === "receipt" ? <Loader2 className="animate-spin" aria-hidden /> : <Camera aria-hidden />}
-        </Button>
+        {receipts ? (
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            onClick={() => fileInput.current?.click()}
+            disabled={busy !== null}
+            aria-label={t("receipt")}
+          >
+            {busy === "receipt" ? <Loader2 className="animate-spin" aria-hidden /> : <Camera aria-hidden />}
+          </Button>
+        ) : null}
         <input
           ref={fileInput}
           type="file"

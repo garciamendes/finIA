@@ -17,7 +17,7 @@ import { formatMoney } from "@/lib/money";
 import { CHAT_TOOLS, runTool, ToolInputError, type ToolContext } from "./chat-tools";
 import { loadAnomalies, loadMonthFacts, summaryMonths } from "./data";
 import { receiptModelSchema, resolveReceipt, type EntryCommand, type ReceiptProposal } from "./entry";
-import { categoryLines, entryContext, proposeEntry } from "./entry-server";
+import { categoryLines, entryAccess, entryContext, readEntry } from "./entry-server";
 import { explainAnomalyFacts, explainSimulationFacts } from "./explain";
 import { categorizePrompt, chatPrompt, explainPrompt, receiptPrompt, summaryPrompt } from "./prompts";
 import {
@@ -64,10 +64,10 @@ export async function setAiEnabled(input: unknown): Promise<ActionResult> {
 export async function parseEntryText(input: unknown): Promise<ActionResult<EntryCommand>> {
   const parsed = entryTextSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  const access = await requireAi("entry", "transactions.create");
+  const access = await entryAccess();
   if (!access.ok) return access as Fail;
   const locale = await getLocale();
-  const result = await withAi(() => proposeEntry(access.ctx, parsed.data.text, locale));
+  const result = await readEntry(access, parsed.data.text, locale);
   return result.ok ? ok(result.data) : fail(result.error);
 }
 

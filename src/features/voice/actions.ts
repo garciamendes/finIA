@@ -9,6 +9,7 @@ import { getCurrentHousehold } from "@/features/households/queries";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { asUser } from "@/lib/actions/as-user";
 import { getCurrentUser } from "@/lib/auth/session";
+import { ISO_DAY } from "@/lib/dates";
 import { MAX_AMOUNT_MINOR } from "@/lib/money";
 import { can } from "@/lib/permissions/capabilities";
 import { applyAmountEdit } from "./apply";
@@ -85,6 +86,8 @@ const editSchema = z.object({
   transactionId: z.uuid(),
   fromMinor: z.number().int().min(1).max(MAX_AMOUNT_MINOR),
   toMinor: z.number().int().min(1).max(MAX_AMOUNT_MINOR),
+  /** Day of the purchase when the entry is a running tab. */
+  purchaseOn: z.string().regex(ISO_DAY).nullable().optional(),
 });
 
 /** Confirms "editar padaria para 30" from the quick entry sheet. */

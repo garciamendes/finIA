@@ -72,3 +72,39 @@ describe("voice edits", () => {
     expect(editedAmount("increase", 99_999_999_999_99, 1)).toBeNull();
   });
 });
+
+describe("entry without AI", () => {
+  it("reads short notes", async () => {
+    const { parseEntryLocally } = await import("@/features/ai/local-entry");
+    expect(parseEntryLocally("padaria 30")).toMatchObject({
+      understood: true,
+      action: "add",
+      type: "expense",
+      amountText: "30",
+      merchant: "padaria",
+    });
+    expect(parseEntryLocally("adicionar padaria com o valor de R$ 30,50")).toMatchObject({
+      amountText: "30,50",
+      merchant: "padaria",
+    });
+    expect(parseEntryLocally("gastei 45 no Açougue do Zé ontem")).toMatchObject({
+      amountText: "45",
+      merchant: "Açougue Zé",
+      daysAgo: 1,
+    });
+    expect(parseEntryLocally("editar padaria para 30")).toMatchObject({ action: "set", merchant: "padaria" });
+    expect(parseEntryLocally("soma 5 na conta da padaria")).toMatchObject({
+      action: "increase",
+      amountText: "5",
+      merchant: "padaria",
+    });
+    expect(parseEntryLocally("recebi 1.200 de freela")).toMatchObject({
+      type: "income",
+      amountText: "1.200",
+      merchant: "freela",
+    });
+    expect(parseEntryLocally("add 5 to the bakery")).toMatchObject({ action: "increase", merchant: "bakery" });
+    expect(parseEntryLocally("mercado 2 itens R$ 18")).toMatchObject({ amountText: "18" });
+    expect(parseEntryLocally("padaria")).toMatchObject({ understood: false });
+  });
+});

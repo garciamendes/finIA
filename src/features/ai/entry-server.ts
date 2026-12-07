@@ -1,11 +1,14 @@
 import "server-only";
-import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { withRls } from "@/db/client";
 import { categories, merchantCategoryMap, transactions } from "@/db/schema";
 import { listAccounts, usableAccounts } from "@/features/accounts/queries";
 import { historyMap, type SuggestContext } from "@/features/import/suggest";
 import { redact } from "@/lib/ai/redact";
-import { AiError, generate, type AiContext } from "@/lib/ai/server";
+import { getCurrentHousehold } from "@/features/households/queries";
+import type { ActionErrorCode } from "@/lib/action-result";
+import { AiError, generate, requireAi, withAi, type AiContext } from "@/lib/ai/server";
+import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
 import { addDays, dayToDate, todayIn } from "@/lib/dates";
 import { currencyDigits } from "@/lib/money";
 import { can } from "@/lib/permissions/capabilities";
@@ -20,6 +23,7 @@ import {
   type EntryProposal,
   type ResolveContext,
 } from "./entry";
+import { parseEntryLocally } from "./local-entry";
 import { entryPrompt } from "./prompts";
 
 /** How far back a voice edit looks for the entry it names. */
@@ -123,6 +127,7 @@ export async function findEditTarget(ctx: AiContext, proposal: EntryProposal, to
         description: transactions.description,
         amountMinor: transactions.amountMinor,
         occurredOn: transactions.occurredOn,
+        isTab: sql<boolean>`exists (select 1 from public.transaction_items i where i.transaction_id = ${transactions.id})`,
       })
       .from(transactions)
       .where(
@@ -143,29 +148,126 @@ export async function findEditTarget(ctx: AiContext, proposal: EntryProposal, to
   return pickEditTarget(rows, proposal.type, proposal.description);
 }
 
+/**
+ * The open running tab (ADR-057) a plain "padaria 30" belongs to: an unpaid
+ * tab whose name matches, the one due soonest. RLS hides others' private tabs.
+ */
+export async function findOpenTab(ctx: AiContext, description: string) {
+  const mineOnly = !can(ctx.household.role, "transactions.edit_any");
+  const rows = await withRls(ctx.user.claims, (tx) =>
+    tx
+      .select({
+        id: transactions.id,
+        type: transactions.type,
+        description: transactions.description,
+        amountMinor: transactions.amountMinor,
+        occurredOn: transactions.occurredOn,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.householdId, ctx.household.id),
+          eq(transactions.type, "expense"),
+          isNull(transactions.deletedAt),
+          isNull(transactions.paidOn),
+          isNotNull(transactions.description),
+          sql`exists (select 1 from public.transaction_items i where i.transaction_id = ${transactions.id})`,
+          mineOnly ? eq(transactions.createdBy, ctx.user.id) : undefined,
+        ),
+      )
+      .orderBy(asc(transactions.occurredOn), asc(transactions.createdAt))
+      .limit(50),
+  );
+  return pickEditTarget(rows, "expense", description);
+}
+
+/** AI errors after which a short note is still read without the model. */
+const LOCAL_FALLBACK: ActionErrorCode[] = ["ai_unavailable", "ai_disabled", "ai_limit"];
+
+/**
+ * Who may add entries from a note, and whether the model may be used. Notes
+ * are read without AI when it is off, not configured or over its cap (ADR-058).
+ */
+export async function entryAccess(as?: {
+  user: CurrentUser;
+  householdId: string;
+}): Promise<
+  { ok: true; ctx: AiContext; ai: boolean } | { ok: false; error: ActionErrorCode; retryAfterSeconds?: number }
+> {
+  const access = await requireAi("entry", "transactions.create", as);
+  if (access.ok) return { ok: true, ctx: access.ctx, ai: true };
+  if (!LOCAL_FALLBACK.includes(access.error)) return access;
+  const user = as?.user ?? (await getCurrentUser());
+  if (!user) return { ok: false, error: "unauthorized" };
+  const { current, all } = await getCurrentHousehold(user);
+  const household = as ? all.find((h) => h.id === as.householdId) : current;
+  if (!household || !can(household.role, "transactions.create")) return { ok: false, error: "forbidden" };
+  return { ok: true, ctx: { user, household, feature: "entry" }, ai: false };
+}
+
+/** Text → proposal, with the model when allowed and without it as a fallback. */
+export async function readEntry(
+  access: { ctx: AiContext; ai: boolean },
+  text: string,
+  locale: string,
+): Promise<{ ok: true; data: EntryCommand } | { ok: false; error: ActionErrorCode }> {
+  if (access.ai) {
+    const viaAi = await withAi(() => proposeEntry(access.ctx, text, locale, "ai"));
+    // The API being down or the model not getting it: try the plain reading before giving up.
+    if (viaAi.ok || (viaAi.error !== "ai_unavailable" && viaAi.error !== "ai_failed")) return viaAi;
+  }
+  return withAi(() => proposeEntry(access.ctx, text, locale, "local"));
+}
+
 /** Text → proposal (and the entry to edit, if any). Throws AiError. */
-export async function proposeEntry(ctx: AiContext, rawText: string, locale: string): Promise<EntryCommand> {
+export async function proposeEntry(
+  ctx: AiContext,
+  rawText: string,
+  locale: string,
+  mode: "ai" | "local" = "ai",
+): Promise<EntryCommand> {
   const data = await entryContext(ctx);
   const text = redact(rawText);
   const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(dayToDate(data.today));
-  const out = await generate(ctx, entryModelSchema, {
-    system: entryPrompt(locale, data.today, weekday),
-    maxTokens: 1024,
-    messages: [
-      {
-        role: "user",
-        content: `Categories:\n${categoryLines(data.categories, ["expense", "income"])}\n\nAccounts:\n${[
-          ...data.accounts.entries(),
-        ]
-          .map(([ref, a]) => `${ref}: ${a.name}`)
-          .join("\n")}\n\nNote: ${text}`,
-      },
-    ],
-  });
+  const out =
+    mode === "local"
+      ? parseEntryLocally(text)
+      : await generate(ctx, entryModelSchema, {
+          system: entryPrompt(locale, data.today, weekday),
+          maxTokens: 1024,
+          messages: [
+            {
+              role: "user",
+              content: `Categories:\n${categoryLines(data.categories, ["expense", "income"])}\n\nAccounts:\n${[
+                ...data.accounts.entries(),
+              ]
+                .map(([ref, a]) => `${ref}: ${a.name}`)
+                .join("\n")}\n\nNote: ${text}`,
+            },
+          ],
+        });
   const resolved = resolveEntry(text, out, data);
   if (!resolved.ok) throw new AiError("ai_failed");
   const proposal = resolved.proposal;
-  if (proposal.action === "add") return { ...proposal, edit: null };
+  if (proposal.action === "add") {
+    // "padaria 30" with the bakery tab open is one more purchase on it, not a new entry.
+    const tab = proposal.type === "expense" ? await findOpenTab(ctx, proposal.description) : null;
+    const toMinor = tab ? editedAmount("increase", tab.amountMinor, proposal.amountMinor) : null;
+    if (!tab || toMinor === null) return { ...proposal, edit: null };
+    return {
+      ...proposal,
+      action: "increase",
+      edit: {
+        transactionId: tab.id,
+        description: tab.description ?? proposal.description,
+        occurredOn: tab.occurredOn,
+        type: "expense",
+        fromMinor: tab.amountMinor,
+        toMinor,
+        tab: { purchaseOn: proposal.occurredOn },
+      },
+    };
+  }
   const target = await findEditTarget(ctx, proposal, data.today);
   const toMinor = target ? editedAmount(proposal.action, target.amountMinor, proposal.amountMinor) : null;
   // Nothing to edit (or an impossible amount): offer it as a new entry instead.
@@ -179,6 +281,7 @@ export async function proposeEntry(ctx: AiContext, rawText: string, locale: stri
       type: proposal.type,
       fromMinor: target.amountMinor,
       toMinor,
+      tab: target.isTab ? { purchaseOn: proposal.occurredOn } : null,
     },
   };
 }

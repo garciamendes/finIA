@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t("title") };
 }
 
-const STEPS = ["one", "two", "three", "four", "five"] as const;
+const STEPS = ["one", "two", "three", "four", "five", "six"] as const;
 const EXAMPLES = ["add", "set", "increase", "income"] as const;
 
 export default async function VoiceSettingsPage({ params }: { params: Promise<{ locale: string }> }) {
