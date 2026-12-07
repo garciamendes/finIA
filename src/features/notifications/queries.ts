@@ -23,6 +23,7 @@ export async function getNotificationSettings(
           subscriptions: prefs.subscriptions,
           incomes: prefs.incomes,
           notices: prefs.notices,
+          payments: prefs.payments,
         }
       : DEFAULT_PREFERENCES;
     return { preferences, devices: count?.n ?? 0 };

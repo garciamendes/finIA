@@ -39,11 +39,11 @@ export default async function TransactionPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>;
-  searchParams: Promise<{ receive?: string }>;
+  searchParams: Promise<{ receive?: string; pay?: string }>;
 }) {
   const locale = await initLocale(params);
   const { id } = await params;
-  const { receive } = await searchParams;
+  const { receive, pay } = await searchParams;
   if (!UUID.test(id)) notFound();
   const t = await getTranslations("transactions");
   const tc = await getTranslations("common");
@@ -170,6 +170,8 @@ export default async function TransactionPage({
               currency={household.currency}
               today={today}
               canEdit={canEdit}
+              amountEditable={!tab}
+              autoOpen={pay === "1" && canEdit && !transaction.paidOn}
             />
           </CardContent>
         </Card>

@@ -204,7 +204,12 @@
     "receiptsToday": "Expected today",
     "receiptsYesterday": "Expected yesterday",
     "receiptsSince": "Expected on {date}",
-    "receiptsLater": "Not yet"
+    "receiptsLater": "Not yet",
+    "confirmTitle": "Confirm what came due",
+    "confirmHint": "It only enters or leaves the balance once you confirm.",
+    "paymentToday": "Due today",
+    "paymentYesterday": "Due yesterday",
+    "paymentSince": "Due on {date}"
   },
   "transactions": {
     "title": "Transactions",
@@ -301,7 +306,7 @@
       "undo": "Undo",
       "undone": "Payment unmarked",
       "date": "Payment date",
-      "question": "Take {amount} out of the wallet?",
+      "deductQuestion": "Take {amount} out of the wallet?",
       "deduct": "Yes, take it from the balance",
       "deductHint": "The balance drops now, so you can see whether cash still covers the next bills.",
       "fromAccount": "Account it came from",
@@ -312,7 +317,19 @@
       "confirm": "Confirm payment",
       "saved": "Marked as paid",
       "markShort": "Pay",
-      "markShortLabel": "Mark {name} as paid"
+      "markShortLabel": "Mark {name} as paid",
+      "question": "Did you pay it?",
+      "waitingDue": "Due {date}. It only leaves the balance once you confirm the payment.",
+      "waitingFuture": "Due on {date}. On the day we will ask if you paid it. It only leaves the balance once confirmed.",
+      "notPaidYet": "I haven't paid yet",
+      "markedWaiting": "Done: it stays out of the balance until you confirm the payment.",
+      "yesShort": "Paid",
+      "amount": "Amount paid",
+      "amountDiffers": "{amount} was expected. We'll save the amount paid.",
+      "proofTitle": "Proof",
+      "proofHint": "Attach the proof (transfer screenshot, paid slip or receipt). Optional, but handy later.",
+      "savedWithProof": "Payment confirmed with proof",
+      "proofFailed": "Payment confirmed, but the proof was not uploaded. Try attaching it on the entry page."
     },
     "tabAmountHint": "Tab total: the sum of the purchases below.",
     "receipt": {
@@ -1155,7 +1172,9 @@
     "confirmDelete": "Yes, delete",
     "deleted": "Recurring entry deleted. Entries already posted stay.",
     "confirmReceipt": "Ask if I received it",
-    "confirmReceiptHint": "On the day, asks whether the money arrived (and for the proof). Until you confirm, it stays out of the balance."
+    "confirmReceiptHint": "On the day, asks whether the money arrived (and for the proof). Until you confirm, it stays out of the balance.",
+    "confirmPayment": "Ask if I paid it",
+    "confirmPaymentHint": "On the due day, asks whether you paid it (and for the proof). Until you confirm, it stays out of the balance."
   },
   "insights": {
     "title": "Insights",
@@ -1368,7 +1387,8 @@
       "weekly": "Weekly summary",
       "subscriptions": "Subscription price rises",
       "incomes": "Income to confirm",
-      "notices": "Household notices"
+      "notices": "Household notices",
+      "payments": "Bills to confirm"
     },
     "kindHints": {
       "bills": "The day before a bill or card is due.",
@@ -1378,7 +1398,8 @@
       "weekly": "Every Monday: what the household spent, your streak and challenges.",
       "subscriptions": "When a subscription starts charging more.",
       "incomes": "On the day of an expected income, asks whether the money arrived.",
-      "notices": "When someone in the household sends a notice to you or to everyone."
+      "notices": "When someone in the household sends a notice to you or to everyone.",
+      "payments": "On the due day of a scheduled bill, asks whether you paid it."
     }
   },
   "push": {
@@ -1407,7 +1428,11 @@
     "receiptReminderTitle": "Has {name} arrived?",
     "receiptBody": "{amount} was expected. Tap to confirm and attach the proof.",
     "receiptUnnamed": "the income",
-    "noticeTitle": "Notice from {name}"
+    "noticeTitle": "Notice from {name}",
+    "paymentTitle": "Did you pay {name}?",
+    "paymentReminderTitle": "Has {name} been paid?",
+    "paymentBody": "{amount} came due. Tap to confirm and attach the proof.",
+    "paymentUnnamed": "the bill"
   },
   "ai": {
     "title": "Assistant",

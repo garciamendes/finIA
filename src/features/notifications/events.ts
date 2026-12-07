@@ -299,25 +299,25 @@ export async function notifySubscriptionIncreases(): Promise<number> {
 }
 
 /**
- * Daily (cron): "Did you receive it?" for income whose day has come and that
- * nobody confirmed (ADR-059). Sent to the entry's author only (whose money it
- * is), once on the day (or the first run after it) and once more
- * `RECEIPT_REMINDER_DAYS` later if still unanswered. The notification opens
- * the entry with the confirm sheet.
+ * Daily (cron): "Did you receive it?" / "Did you pay it?" for scheduled income
+ * and bills whose day has come and that nobody confirmed (ADR-059, ADR-061).
+ * Sent to the entry's author only, once on the day (or the first run after
+ * it) and once more `RECEIPT_REMINDER_DAYS` later if still unanswered. The
+ * notification opens the entry with the confirm sheet.
  */
 export async function notifyExpectedIncome(): Promise<number> {
   if (!pushConfigured()) return 0;
   const rows = await db().execute<{
     id: string;
+    type: "income" | "expense";
     user_id: string;
-    household_id: string;
     occurred_on: string;
     today: string;
     amount_minor: string;
     name: string | null;
     currency: string;
   }>(sql`
-    select t.id, t.created_by as user_id, t.household_id, t.occurred_on::text as occurred_on,
+    select t.id, t.type, t.created_by as user_id, t.occurred_on::text as occurred_on,
            (now() at time zone h.timezone)::date::text as today, t.amount_minor,
            coalesce(t.description, c.name) as name, h.currency
     from public.transactions t
@@ -327,27 +327,37 @@ export async function notifyExpectedIncome(): Promise<number> {
     where t.awaiting_receipt and t.deleted_at is null and t.created_by is not null
       and t.occurred_on <= (now() at time zone h.timezone)::date
       and t.occurred_on > (now() at time zone h.timezone)::date - 45
-      and coalesce(p.incomes, true)
+      and case when t.type = 'income' then coalesce(p.incomes, true) else coalesce(p.payments, true) end
       and exists (select 1 from public.push_subscriptions s where s.user_id = t.created_by)
       and exists (select 1 from public.household_members m where m.user_id = t.created_by and m.household_id = t.household_id)
   `);
   let sent = 0;
   for (const row of rows) {
-    await safely("incomes", async () => {
+    await safely("confirmations", async () => {
       const stage = receiptPushStage(row.occurred_on, row.today, addDays(row.occurred_on, RECEIPT_REMINDER_DAYS));
       if (!stage) return;
+      const income = row.type === "income";
       sent += await notify({
         userIds: [row.user_id],
-        kind: "incomes",
+        kind: income ? "incomes" : "payments",
         key: `receipt:${row.id}:${stage}`,
         build: async (locale) => {
           const t = await getTranslations({ locale, namespace: "push" });
           const amount = formatMoney(Number(row.amount_minor), row.currency, locale);
-          const name = row.name ?? t("receiptUnnamed");
+          if (income) {
+            const name = row.name ?? t("receiptUnnamed");
+            return {
+              title: stage === "reminder" ? t("receiptReminderTitle", { name }) : t("receiptTitle", { name }),
+              body: t("receiptBody", { amount }),
+              url: `/${locale}/transactions/${row.id}?receive=1`,
+              tag: `receipt-${row.id}`,
+            };
+          }
+          const name = row.name ?? t("paymentUnnamed");
           return {
-            title: stage === "reminder" ? t("receiptReminderTitle", { name }) : t("receiptTitle", { name }),
-            body: t("receiptBody", { amount }),
-            url: `/${locale}/transactions/${row.id}?receive=1`,
+            title: stage === "reminder" ? t("paymentReminderTitle", { name }) : t("paymentTitle", { name }),
+            body: t("paymentBody", { amount }),
+            url: `/${locale}/transactions/${row.id}?pay=1`,
             tag: `receipt-${row.id}`,
           };
         },

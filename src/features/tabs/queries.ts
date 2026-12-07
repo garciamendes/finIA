@@ -20,6 +20,7 @@ export type Tab = {
   dueOn: string;
   paidOn: string | null;
   affectsBalance: boolean;
+  awaitingReceipt: boolean;
   isPrivate: boolean;
   createdBy: string | null;
   account: { id: string; name: string; isCard: boolean };
@@ -35,6 +36,7 @@ type Row = {
   occurred_on: string;
   paid_on: string | null;
   affects_balance: boolean;
+  awaiting_receipt: boolean;
   is_private: boolean;
   created_by: string | null;
   account_id: string;
@@ -61,6 +63,7 @@ function toTab(r: Row): Tab {
     dueOn: r.occurred_on,
     paidOn: r.paid_on,
     affectsBalance: r.affects_balance,
+    awaitingReceipt: r.awaiting_receipt,
     isPrivate: r.is_private,
     createdBy: r.created_by,
     account: { id: r.account_id, name: r.account_name, isCard: r.account_type === "credit_card" },
@@ -86,7 +89,7 @@ function toTab(r: Row): Tab {
 function tabsQuery(where: ReturnType<typeof sql>) {
   return sql`
     select t.id, t.description, t.amount_minor, t.occurred_on::text as occurred_on, t.paid_on::text as paid_on,
-           t.affects_balance, t.is_private, t.created_by,
+           t.affects_balance, t.awaiting_receipt, t.is_private, t.created_by,
            a.id as account_id, a.name as account_name, a.type as account_type,
            c.id as category_id, c.name as category_name, c.icon as category_icon, c.color as category_color,
            (select json_agg(json_build_object(
