@@ -30,6 +30,7 @@ export function TransactionEditor({
   tagSuggestions,
   currency,
   canEdit,
+  isTab = false,
   members,
   userId,
 }: {
@@ -39,6 +40,8 @@ export function TransactionEditor({
   tagSuggestions: string[];
   currency: string;
   canEdit: boolean;
+  /** A running tab (ADR-057): the amount is the sum of its purchases and it stays an unsplit expense. */
+  isTab?: boolean;
   members: Option[];
   userId: string;
 }) {
@@ -69,7 +72,7 @@ export function TransactionEditor({
   const showBudgetAlert = useBudgetAlertToast();
   const amountMinor = parseAmount(amount, currency);
   const isAuthor = transaction.createdBy === userId;
-  const canSplit = type === "expense" && !isPrivate && members.length > 1;
+  const canSplit = type === "expense" && !isPrivate && members.length > 1 && !isTab;
   const split = canSplit ? splitFromState(splitState, amountMinor ?? 0, currency) : { split: null, error: null };
   const deleted = transaction.deletedAt !== null;
   const kindCategories = type === "transfer" ? [] : categories.filter((c) => c.kind === type);
@@ -168,7 +171,7 @@ export function TransactionEditor({
           role="radiogroup"
           aria-label={tq("type")}
         >
-          {(["expense", "income", "transfer"] as const).map((option) => (
+          {(isTab ? (["expense"] as const) : (["expense", "income", "transfer"] as const)).map((option) => (
             <label
               key={option}
               className={cn(
@@ -198,10 +201,18 @@ export function TransactionEditor({
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              readOnly={isTab}
               aria-invalid={amountMinor === null || amountMinor <= 0}
-              aria-describedby={amountMinor === null || amountMinor <= 0 ? "tx-amount-error" : undefined}
-              className="tabular-nums"
+              aria-describedby={
+                amountMinor === null || amountMinor <= 0 ? "tx-amount-error" : isTab ? "tx-amount-tab" : undefined
+              }
+              className={cn("tabular-nums", isTab && "bg-surface-muted")}
             />
+            {isTab ? (
+              <p id="tx-amount-tab" className="text-xs text-muted-foreground">
+                {t("tabAmountHint")}
+              </p>
+            ) : null}
             {amountMinor === null || amountMinor <= 0 ? (
               <p id="tx-amount-error" className="text-sm text-destructive">
                 {tv("amountInvalid")}

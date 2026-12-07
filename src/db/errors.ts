@@ -14,6 +14,8 @@ export function dbErrorCode(error: unknown): ActionErrorCode {
       return "forbidden";
     case "last_owner":
       return "last_owner";
+    case "last_tab_item":
+      return "last_tab_item";
     case "not_found":
       return "not_found";
     case "invalid_timezone":
@@ -36,6 +38,7 @@ export function dbErrorCode(error: unknown): ActionErrorCode {
     case "investment_archived":
     case "insufficient_goal_balance":
     case "invalid_range":
+    case "invalid_tab":
       return "invalid_input";
   }
   if (code === "42501") return "forbidden"; // insufficient_privilege / RLS

@@ -15,6 +15,9 @@ import { SignedAmount } from "@/features/transactions/components/transaction-row
 import { TransactionEditor } from "@/features/transactions/components/transaction-editor";
 import { TransactionHistory } from "@/features/transactions/components/transaction-history";
 import { getTransaction, listTags } from "@/features/transactions/queries";
+import { ConvertToTab } from "@/features/tabs/components/convert-to-tab";
+import { TabCard } from "@/features/tabs/components/tab-card";
+import { getTab } from "@/features/tabs/queries";
 import { Link, redirect } from "@/i18n/navigation";
 import { initLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/session";
@@ -44,11 +47,12 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
   const household = all.find((h) => h.id === transaction.householdId);
   if (!household) return redirect({ href: "/transactions", locale });
 
-  const [accounts, categories, tags, members] = await Promise.all([
+  const [accounts, categories, tags, members, tab] = await Promise.all([
     listAccounts(user.claims, household.id),
     listCategories(user.claims, household.id),
     listTags(user.claims, household.id),
     memberOptions(user, household.id),
+    getTab(user.claims, transaction.id),
   ]);
   const canEdit =
     can(household.role, "transactions.edit_any") ||
@@ -61,6 +65,14 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
   // "Mark as paid" is for bills: expenses not on a credit card (those are paid through the card bill).
   const entryAccount = accounts.find((a) => a.id === transaction.accountId);
   const showPayment = transaction.type === "expense" && !transaction.deletedAt && entryAccount?.type !== "credit_card";
+  const today = todayIn(household.timezone);
+  // Running tab (ADR-057): purchases noted on an expense, paid in one go.
+  const canBeTab =
+    transaction.type === "expense" &&
+    !transaction.deletedAt &&
+    !transaction.paidOn &&
+    !transaction.splitMode &&
+    !transaction.installment;
   const payAccounts = accounts
     .filter((a) => a.type !== "credit_card" && (usable.includes(a) || a.id === transaction.accountId))
     .map(({ id: accountId, name, balanceMinor }) => ({ id: accountId, name, balanceMinor }));
@@ -128,9 +140,30 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
               entry={transaction}
               accounts={payAccounts}
               currency={household.currency}
-              today={todayIn(household.timezone)}
+              today={today}
               canEdit={canEdit}
             />
+          </CardContent>
+        </Card>
+      ) : null}
+      {tab ? (
+        <Card>
+          <CardContent>
+            <TabCard
+              tab={tab}
+              currency={household.currency}
+              today={today}
+              canEdit={canEdit}
+              payAccounts={payAccounts}
+              variant="entry"
+              initiallyOpen
+            />
+          </CardContent>
+        </Card>
+      ) : canBeTab && canEdit ? (
+        <Card>
+          <CardContent>
+            <ConvertToTab transactionId={transaction.id} today={today} />
           </CardContent>
         </Card>
       ) : null}
@@ -138,7 +171,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
         <CardContent>
           <TransactionEditor
             // Remount after "mark as paid" moves the date or account, so a later save never sends stale values.
-            key={`${transaction.occurredOn}:${transaction.accountId}:${transaction.paidOn ?? ""}`}
+            key={`${transaction.occurredOn}:${transaction.accountId}:${transaction.paidOn ?? ""}:${transaction.amountMinor}:${tab ? "tab" : ""}`}
             transaction={transaction}
             accounts={accountOptions}
             categories={categories.map(({ id: categoryId, name, parentId, kind, archived }) => ({
@@ -151,6 +184,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ lo
             tagSuggestions={tags.map((g) => g.name)}
             currency={household.currency}
             canEdit={canEdit}
+            isTab={tab !== null}
             members={members}
             userId={user.id}
           />
