@@ -204,7 +204,12 @@
     "receiptsToday": "Prevista para hoje",
     "receiptsYesterday": "Prevista para ontem",
     "receiptsSince": "Prevista para {date}",
-    "receiptsLater": "Ainda não"
+    "receiptsLater": "Ainda não",
+    "confirmTitle": "Confirme o que venceu",
+    "confirmHint": "Só entra ou sai do saldo depois que você confirmar.",
+    "paymentToday": "Vence hoje",
+    "paymentYesterday": "Venceu ontem",
+    "paymentSince": "Venceu em {date}"
   },
   "transactions": {
     "title": "Lançamentos",
@@ -301,7 +306,7 @@
       "undo": "Desfazer",
       "undone": "Pagamento desmarcado",
       "date": "Data do pagamento",
-      "question": "Descontar {amount} da carteira?",
+      "deductQuestion": "Descontar {amount} da carteira?",
       "deduct": "Sim, descontar do saldo",
       "deductHint": "O saldo cai agora, e você vê se o caixa ainda cobre as próximas contas.",
       "fromAccount": "Conta de onde saiu",
@@ -312,7 +317,19 @@
       "confirm": "Confirmar pagamento",
       "saved": "Marcado como pago",
       "markShort": "Pagar",
-      "markShortLabel": "Marcar {name} como pago"
+      "markShortLabel": "Marcar {name} como pago",
+      "question": "Você pagou?",
+      "waitingDue": "Vencimento: {date}. Só sai do saldo quando você confirmar o pagamento.",
+      "waitingFuture": "Vence em {date}. No dia, vamos perguntar se você pagou. Só sai do saldo depois de confirmado.",
+      "notPaidYet": "Ainda não paguei",
+      "markedWaiting": "Pronto: fica fora do saldo até você confirmar o pagamento.",
+      "yesShort": "Paguei",
+      "amount": "Valor pago",
+      "amountDiffers": "O previsto era {amount}. Vamos salvar o valor pago.",
+      "proofTitle": "Comprovante",
+      "proofHint": "Anexe o comprovante (print do Pix, boleto pago ou recibo). É opcional, mas ajuda a lembrar depois.",
+      "savedWithProof": "Pagamento confirmado com comprovante",
+      "proofFailed": "Pagamento confirmado, mas o comprovante não foi enviado. Tente anexar na página do lançamento."
     },
     "tabAmountHint": "Total da conta: a soma das compras abaixo.",
     "receipt": {
@@ -1155,7 +1172,9 @@
     "confirmDelete": "Sim, excluir",
     "deleted": "Recorrência excluída. Os lançamentos já feitos continuam.",
     "confirmReceipt": "Perguntar se recebi",
-    "confirmReceiptHint": "No dia, pergunta se o dinheiro caiu (e pede o comprovante). Até você confirmar, não entra no saldo."
+    "confirmReceiptHint": "No dia, pergunta se o dinheiro caiu (e pede o comprovante). Até você confirmar, não entra no saldo.",
+    "confirmPayment": "Perguntar se paguei",
+    "confirmPaymentHint": "No dia do vencimento, pergunta se você pagou (e pede o comprovante). Até você confirmar, não sai do saldo."
   },
   "insights": {
     "title": "Análise",
@@ -1368,7 +1387,8 @@
       "weekly": "Resumo da semana",
       "subscriptions": "Assinaturas mais caras",
       "incomes": "Entradas a confirmar",
-      "notices": "Avisos da casa"
+      "notices": "Avisos da casa",
+      "payments": "Contas a confirmar"
     },
     "kindHints": {
       "bills": "Na véspera do vencimento de uma conta ou fatura.",
@@ -1378,7 +1398,8 @@
       "weekly": "Toda segunda: quanto a casa gastou, sua sequência e os desafios.",
       "subscriptions": "Quando uma assinatura passa a cobrar mais.",
       "incomes": "No dia de uma entrada prevista, pergunta se o dinheiro caiu.",
-      "notices": "Quando alguém da casa manda um aviso para você ou para todos."
+      "notices": "Quando alguém da casa manda um aviso para você ou para todos.",
+      "payments": "No vencimento de uma conta programada, pergunta se você pagou."
     }
   },
   "push": {
@@ -1408,7 +1429,11 @@
     "receiptBody": "{amount} estava previsto. Toque para confirmar e anexar o comprovante.",
     "receiptUnnamed": "a entrada",
     "noticeTitle": "Aviso de {name}",
-    "noticeReminderTitle": "Lembrete: aviso de {name}"
+    "noticeReminderTitle": "Lembrete: aviso de {name}",
+    "paymentTitle": "Você pagou {name}?",
+    "paymentReminderTitle": "{name} já foi paga?",
+    "paymentBody": "{amount} venceu. Toque para confirmar e anexar o comprovante.",
+    "paymentUnnamed": "a conta"
   },
   "ai": {
     "title": "Assistente",

@@ -321,20 +321,22 @@ const markPaidSchema = z.object({
   /** True: the amount comes out of `accountId`'s balance. False: paid outside the wallet. */
   deduct: z.boolean(),
   accountId: z.uuid().nullable().default(null),
+  /** The amount actually paid, when it differs (not for running tabs, whose amount is their purchases). */
+  amountMinor: z.number().int().min(1).max(MAX_AMOUNT_MINOR).nullable().default(null),
 });
 
 /**
- * "Mark as paid" on an expense. Deducting moves a bill typed in ahead of time
+ * "Mark as paid" on an expense (also the "Did you pay it?" answer, ADR-061). Deducting moves a bill typed in ahead of time
  * to the payment day (so the balance drops now) and can switch the account it
  * came out of; not deducting keeps it in reports but out of account balances.
  */
 export async function markTransactionPaid(input: unknown): Promise<ActionResult> {
   const parsed = markPaidSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  const { id, paidOn, deduct, accountId } = parsed.data;
+  const { id, paidOn, deduct, accountId, amountMinor } = parsed.data;
   const result = await asUser("transactions", async (tx) => {
     const [before] = await tx
-      .select({ type: transactions.type, occurredOn: transactions.occurredOn })
+      .select({ type: transactions.type, occurredOn: transactions.occurredOn, amountMinor: transactions.amountMinor })
       .from(transactions)
       .where(and(eq(transactions.id, id), isNull(transactions.deletedAt)));
     if (!before) throw new ActionError("not_found");
@@ -344,6 +346,8 @@ export async function markTransactionPaid(input: unknown): Promise<ActionResult>
       .set({
         paidOn,
         affectsBalance: deduct,
+        awaitingReceipt: false,
+        ...(amountMinor && amountMinor !== before.amountMinor ? { amountMinor } : {}),
         ...(deduct && accountId ? { accountId } : {}),
         ...(deduct && before.occurredOn > paidOn ? { occurredOn: paidOn } : {}),
       })
@@ -355,14 +359,24 @@ export async function markTransactionPaid(input: unknown): Promise<ActionResult>
   return result.ok ? ok() : result;
 }
 
-/** Undoes "mark as paid": the entry counts in its account balance again. */
+/**
+ * Undoes "mark as paid". A bill that came from a rule or was typed in ahead of
+ * time waits for "Did you pay it?" again (out of the balance, ADR-061); one
+ * typed in on its day counts again as before. Card purchases never wait.
+ */
 export async function unmarkTransactionPaid(input: unknown): Promise<ActionResult> {
   const parsed = transactionIdSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
   const result = await asUser("transactions", async (tx) => {
     const updated = await tx
       .update(transactions)
-      .set({ paidOn: null, affectsBalance: true })
+      .set({
+        paidOn: null,
+        affectsBalance: true,
+        awaitingReceipt: sql`${transactions.recurringRuleId} is not null or ${transactions.occurredOn} > (
+          select (${transactions.createdAt} at time zone h.timezone)::date from public.households h
+          where h.id = ${transactions.householdId})`,
+      })
       .where(eq(transactions.id, parsed.data.id))
       .returning({ id: transactions.id });
     if (updated.length === 0) throw new ActionError("forbidden");
@@ -407,7 +421,7 @@ export async function confirmReceipt(input: unknown): Promise<ActionResult> {
 
 const awaitingSchema = z.object({ id: z.uuid(), awaiting: z.boolean() });
 
-/** Undo a confirmation, or ask again for an income that already counts (ADR-059). */
+/** Undo a confirmation, or ask again for an income or bill that already counts (ADR-059, ADR-061). */
 export async function setAwaitingReceipt(input: unknown): Promise<ActionResult> {
   const parsed = awaitingSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
@@ -415,7 +429,14 @@ export async function setAwaitingReceipt(input: unknown): Promise<ActionResult> 
     const updated = await tx
       .update(transactions)
       .set({ awaitingReceipt: parsed.data.awaiting })
-      .where(and(eq(transactions.id, parsed.data.id), eq(transactions.type, "income"), isNull(transactions.deletedAt)))
+      .where(
+        and(
+          eq(transactions.id, parsed.data.id),
+          inArray(transactions.type, ["income", "expense"]),
+          isNull(transactions.deletedAt),
+          isNull(transactions.paidOn),
+        ),
+      )
       .returning({ id: transactions.id });
     if (updated.length === 0) throw new ActionError("forbidden");
   });

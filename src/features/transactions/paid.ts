@@ -8,6 +8,8 @@ export type PayableEntry = {
   occurredOn: string;
   paidOn: string | null;
   affectsBalance: boolean;
+  /** Scheduled and not confirmed yet (ADR-061): not in the balance until paid. */
+  awaitingReceipt?: boolean;
   /** What the entry is ("Rent"), shown in the sheet when opened from a list. */
   label?: string | null;
 };
@@ -15,7 +17,7 @@ export type PayableEntry = {
 /**
  * Balance of `accountId` today if the entry were deducted from `target`
  * (null = not deducted). `balanceMinor` already includes the entry when it is
- * dated up to today and still counts.
+ * dated up to today and still counts (not waiting for "Did you pay it?").
  */
 export function balanceAfter(
   entry: PayableEntry,
@@ -24,7 +26,8 @@ export function balanceAfter(
   target: string | null,
   paidOn: string,
 ): number {
-  const countsNow = entry.affectsBalance && entry.occurredOn <= today && entry.accountId === account.id;
+  const countsNow =
+    entry.affectsBalance && !entry.awaitingReceipt && entry.occurredOn <= today && entry.accountId === account.id;
   const willCount = target === account.id && (entry.occurredOn > paidOn ? paidOn : entry.occurredOn) <= today;
   return account.balanceMinor + (countsNow ? entry.amountMinor : 0) - (willCount ? entry.amountMinor : 0);
 }

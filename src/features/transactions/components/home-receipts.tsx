@@ -7,8 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { dayToDate, daysBetween } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import type { TransactionListItem } from "../queries";
+import type { PayAccount } from "../paid";
 import { snoozeKey, type ReceiptAccount } from "../receipt";
+import { MarkPaidButton } from "./payment-status";
 import { ConfirmReceiptButton } from "./receipt-status";
 
 const SNOOZE_EVENT = "bm-receipt-snooze";
@@ -31,14 +34,16 @@ function readFlag(key: string): boolean {
 }
 
 /**
- * "Did you receive it?" on the home page (ADR-059): income whose day has come
- * and that nobody confirmed yet. "Not yet" hides a row on this device until
- * tomorrow; the entry keeps waiting (and out of the balance) until answered.
+ * "Did you receive it?" / "Did you pay it?" on the home page (ADR-059,
+ * ADR-061): income and bills whose day has come and that nobody confirmed
+ * yet. "Not yet" hides a row on this device until tomorrow; the entry keeps
+ * waiting (and out of the balance) until answered.
  */
 export function HomeReceipts({
   items,
   editable,
   accounts,
+  payAccounts,
   currency,
   today,
 }: {
@@ -46,6 +51,8 @@ export function HomeReceipts({
   /** Ids of the entries the reader may confirm. */
   editable: string[];
   accounts: ReceiptAccount[];
+  /** Accounts a bill can be paid from (no cards), with today's balance. */
+  payAccounts: PayAccount[];
   currency: string;
   today: string;
 }) {
@@ -64,13 +71,14 @@ export function HomeReceipts({
   ).split(",");
 
   const visible = items.filter((i) => !snoozed.includes(i.id));
+  const onlyIncome = visible.every((i) => i.type === "income");
   if (visible.length === 0) return null;
 
-  const when = (day: string) => {
+  const when = (day: string, income: boolean) => {
     const late = daysBetween(day, today);
-    if (late <= 0) return t("receiptsToday");
-    if (late === 1) return t("receiptsYesterday");
-    return t("receiptsSince", {
+    if (late <= 0) return t(income ? "receiptsToday" : "paymentToday");
+    if (late === 1) return t(income ? "receiptsYesterday" : "paymentYesterday");
+    return t(income ? "receiptsSince" : "paymentSince", {
       date: format.dateTime(dayToDate(day), { day: "numeric", month: "short", timeZone: "UTC" }),
     });
   };
@@ -87,37 +95,57 @@ export function HomeReceipts({
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <h2 id="receipts-heading" className="font-semibold">
-            {t("receiptsTitle", { count: visible.length })}
+            {onlyIncome ? t("receiptsTitle", { count: visible.length }) : t("confirmTitle")}
           </h2>
-          <span className="text-sm text-muted-foreground">{t("receiptsHint", { count: visible.length })}</span>
+          <span className="text-sm text-muted-foreground">
+            {onlyIncome ? t("receiptsHint", { count: visible.length }) : t("confirmHint")}
+          </span>
         </span>
       </div>
       <ul className="flex flex-col divide-y overflow-hidden rounded-card border bg-surface">
         {visible.map((item) => {
           const name = item.description || item.category?.name || tt("uncategorized");
+          const income = item.type === "income";
           return (
             <li key={item.id} className="flex flex-col gap-2 px-4 py-3" data-testid="receipt-row">
               <Link href={`/transactions/${item.id}`} className="flex items-center gap-3">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">{name}</span>
                   <span className="truncate text-sm text-muted-foreground">
-                    {when(item.occurredOn)} · {item.account.name}
+                    {when(item.occurredOn, income)} · {item.account.name}
                   </span>
                 </span>
-                <span className="font-semibold whitespace-nowrap text-income tabular-nums">
-                  +{formatMoney(item.amountMinor, currency, locale)}
+                <span
+                  className={cn(
+                    "font-semibold whitespace-nowrap tabular-nums",
+                    income ? "text-income" : "text-expense",
+                  )}
+                >
+                  {income ? "+" : "−"}
+                  {formatMoney(item.amountMinor, currency, locale)}
                 </span>
               </Link>
               {editable.includes(item.id) ? (
                 <span className="flex gap-2">
-                  <ConfirmReceiptButton
-                    entry={{ ...item, accountId: item.account.id, label: name }}
-                    accounts={accounts}
-                    currency={currency}
-                    today={today}
-                    short
-                    className="flex-1"
-                  />
+                  {income ? (
+                    <ConfirmReceiptButton
+                      entry={{ ...item, accountId: item.account.id, label: name }}
+                      accounts={accounts}
+                      currency={currency}
+                      today={today}
+                      short
+                      className="flex-1"
+                    />
+                  ) : (
+                    <MarkPaidButton
+                      entry={{ ...item, accountId: item.account.id, label: name }}
+                      accounts={payAccounts}
+                      currency={currency}
+                      today={today}
+                      short
+                      className="flex-1"
+                    />
+                  )}
                   <Button
                     variant="outline"
                     className="flex-1"

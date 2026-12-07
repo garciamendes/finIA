@@ -19,6 +19,7 @@ const KINDS: NotificationKind[] = [
   "weekly",
   "bills",
   "incomes",
+  "payments",
   "subscriptions",
   "budgets",
   "goals",

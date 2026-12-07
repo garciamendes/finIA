@@ -16,6 +16,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   subscriptions: true,
   incomes: true,
   notices: true,
+  payments: true,
 };
 
 /**
