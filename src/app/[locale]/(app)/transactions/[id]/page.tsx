@@ -11,7 +11,7 @@ import { memberOptions } from "@/features/households/members";
 import { getCurrentHousehold } from "@/features/households/queries";
 import { AttachmentList } from "@/features/transactions/components/attachment-list";
 import { PaymentStatus } from "@/features/transactions/components/payment-status";
-import { ReceiptStatus } from "@/features/transactions/components/receipt-status";
+import { ReceiptStatus, ReceivedStatus } from "@/features/transactions/components/receipt-status";
 import { SignedAmount } from "@/features/transactions/components/transaction-row";
 import { TransactionEditor } from "@/features/transactions/components/transaction-editor";
 import { TransactionHistory } from "@/features/transactions/components/transaction-history";
@@ -152,6 +152,12 @@ export default async function TransactionPage({
               canEdit={canEdit}
               autoOpen={receive === "1" && canEdit && transaction.occurredOn <= today}
             />
+          </CardContent>
+        </Card>
+      ) : transaction.type === "income" && !transaction.deletedAt && canEdit ? (
+        <Card>
+          <CardContent>
+            <ReceivedStatus id={transaction.id} />
           </CardContent>
         </Card>
       ) : null}

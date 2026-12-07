@@ -41,6 +41,11 @@ UPDATE public.transactions SET occurred_on = pg_temp.today() WHERE id = pg_temp.
 SELECT pg_temp.assert((SELECT awaiting_receipt FROM public.transactions WHERE id = pg_temp.id('future')), 'it still waits on its day');
 SELECT pg_temp.assert(pg_temp.balance() = 700, 'waiting income is left out of the balance');
 SELECT pg_temp.assert(pg_temp.committed() = 5400, 'but still counts in the committed balance');
+SELECT pg_temp.assert((SELECT coalesce(sum(income_minor), 0) FROM public.daily_flows(pg_temp.id('h1'), pg_temp.today() - 5, pg_temp.today())) = 700, 'waiting income is left out of the day flows (month income, charts)');
+SELECT pg_temp.assert((SELECT coalesce(sum(total_minor), 0) FROM public.category_totals(pg_temp.id('h1'), pg_temp.today() - 5, pg_temp.today()) WHERE type = 'income') = 700, 'and out of category totals');
+UPDATE public.transactions SET occurred_on = pg_temp.today() + 2 WHERE id = pg_temp.id('future');
+SELECT pg_temp.assert((SELECT coalesce(sum(income_minor), 0) FROM public.daily_flows(pg_temp.id('h1'), pg_temp.today() + 1, pg_temp.today() + 5)) = 5000, 'expected income after today still feeds the forecast');
+UPDATE public.transactions SET occurred_on = pg_temp.today() WHERE id = pg_temp.id('future');
 
 -- Confirmed.
 UPDATE public.transactions SET awaiting_receipt = false WHERE id = pg_temp.id('future');
@@ -64,11 +69,16 @@ INSERT INTO public.recurring_rules (id, household_id, type, amount_minor, accoun
 SELECT pg_temp.logout();
 -- Pretend both rules were created 20 days ago: the first occurrence is from before that, the second after.
 UPDATE public.recurring_rules SET created_at = now() - interval '20 days' WHERE id IN (pg_temp.id('rule'), pg_temp.id('quiet_rule'));
+INSERT INTO ids VALUES ('today_rule', gen_random_uuid());
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 SELECT public.run_due_recurring(pg_temp.id('h1'));
 SELECT pg_temp.assert((SELECT count(*) FROM public.transactions WHERE recurring_rule_id = pg_temp.id('rule')) = 2, 'both occurrences are posted');
 SELECT pg_temp.assert((SELECT count(*) FROM public.transactions WHERE recurring_rule_id = pg_temp.id('rule') AND awaiting_receipt) = 1, 'only the occurrence due after the rule was created waits');
 SELECT pg_temp.assert((SELECT count(*) FROM public.transactions WHERE recurring_rule_id = pg_temp.id('quiet_rule') AND awaiting_receipt) = 0, 'rules that do not ask post income as received');
+INSERT INTO public.recurring_rules (id, household_id, type, amount_minor, account_id, description, frequency, start_on) VALUES
+  (pg_temp.id('today_rule'), pg_temp.id('h1'), 'income', 50000, pg_temp.id('acc'), 'Pai', 'monthly', pg_temp.today());
+SELECT public.run_due_recurring(pg_temp.id('h1'));
+SELECT pg_temp.assert((SELECT awaiting_receipt FROM public.transactions WHERE recurring_rule_id = pg_temp.id('today_rule')), 'a rule created on its due day asks for that occurrence too');
 UPDATE public.recurring_rules SET confirm_receipt = false WHERE id = pg_temp.id('rule');
 SELECT pg_temp.assert(NOT (SELECT confirm_receipt FROM public.recurring_rules WHERE id = pg_temp.id('rule')), 'members can turn the question off for a rule');
 SELECT pg_temp.logout();

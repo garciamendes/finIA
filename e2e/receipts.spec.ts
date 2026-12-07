@@ -125,3 +125,25 @@ test("a recurring income can skip the question", async ({ page }) => {
     .click();
   await expect(page.getByLabel("Ask if I received it")).not.toBeChecked();
 });
+
+test("an income that already counts can go back to 'not received yet'", async ({ page }) => {
+  await setUp(page, "receipts-undo");
+  await openQuickEntry(page);
+  await page.getByTestId("quick-entry").getByText("Income", { exact: true }).click();
+  await typeAmount(page, "40000");
+  await page.getByRole("button", { name: "More details" }).click();
+  await page.getByLabel("Description").fill("From dad");
+  await chooseCategory(page, "Salary");
+  await expect(page.getByTestId("total-balance")).toHaveText("$400.00");
+
+  await page.getByTestId("transaction-row").filter({ hasText: "From dad" }).first().click();
+  await expect(page.getByTestId("received-status")).toContainText("Received");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Not received yet" }).click();
+  await expect(page.getByText("Done: it stays out of the balance until you confirm it arrived.")).toBeVisible();
+  await expect(page.getByTestId("receipt-status")).toContainText("Did you receive it?");
+
+  await page.goto("/en");
+  await expect(page.getByTestId("total-balance")).toHaveText("$0.00");
+  await expect(page.getByTestId("home-receipts")).toContainText("From dad");
+});

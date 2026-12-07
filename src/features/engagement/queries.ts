@@ -102,7 +102,7 @@ export async function loadEngagement(claims: JwtClaims, household: Household, to
           (select count(*)::int from (
              select date_trunc('month', occurred_on) as m
              from public.transactions
-             where household_id = ${hh} and deleted_at is null and occurred_on < ${thisMonth}::date
+             where household_id = ${hh} and deleted_at is null and not awaiting_receipt and occurred_on < ${thisMonth}::date
              group by 1
              having sum(amount_minor) filter (where type = 'income') > coalesce(sum(amount_minor) filter (where type = 'expense'), 0)
                and count(*) filter (where type = 'expense') > 0
