@@ -14,7 +14,16 @@ import { deletePushSubscription, savePushSubscription, sendTestPush, updateNotif
 
 type Support = "checking" | "unsupported" | "needs-install" | "supported";
 
-const KINDS: NotificationKind[] = ["weekly", "bills", "incomes", "subscriptions", "budgets", "goals", "invites"];
+const KINDS: NotificationKind[] = [
+  "notices",
+  "weekly",
+  "bills",
+  "incomes",
+  "subscriptions",
+  "budgets",
+  "goals",
+  "invites",
+];
 
 function detectSupport(): Support {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {

@@ -1,12 +1,12 @@
 "use client";
 
-import { UserMinus } from "lucide-react";
+import { Megaphone, UserMinus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { can, ROLES, type Role } from "@/lib/permissions/capabilities";
 import { changeMemberRole, removeMember } from "../actions";
 import { useRunAction } from "../use-run-action";
@@ -76,6 +76,13 @@ function MemberRow({
           {t("joined", { date: format.dateTime(new Date(member.joinedAt), { dateStyle: "medium" }) })}
         </span>
       </div>
+      {!isMe ? (
+        <Button asChild size="icon" variant="ghost" aria-label={t("noticeLabel", { name })}>
+          <Link href={{ pathname: "/notices", query: { to: member.userId } }} data-testid="member-notice">
+            <Megaphone aria-hidden />
+          </Link>
+        </Button>
+      ) : null}
       {canManage ? (
         <div className="flex items-center gap-1">
           <NativeSelect

@@ -1,0 +1,87 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { joinAsMember, setUp } from "./helpers";
+
+test("members send notices to one person or to everyone", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await setUp(page, "notices");
+  const ana = await joinAsMember(browser, page);
+  const bia = await joinAsMember(browser, page);
+  const anaName = ana.email.split("@")[0]!;
+
+  // One person: the owner writes to Ana only.
+  await page.goto("/en/notices");
+  const composer = page.getByTestId("notice-composer");
+  await composer.getByRole("radio", { name: anaName }).click();
+  await composer.getByRole("button", { name: `Send to ${anaName}` }).click();
+  await expect(composer.getByText("Write the notice before sending.")).toBeVisible();
+  await composer.getByLabel("Message").fill("Pay the power bill today, please");
+  await composer.getByRole("button", { name: `Send to ${anaName}` }).click();
+  await expect(page.getByText(`Notice sent to ${anaName}`)).toBeVisible();
+  const sent = page.getByTestId("notice-sent");
+  await expect(sent.first()).toContainText(`To ${anaName}`);
+  await expect(sent.first().getByTestId("notice-status")).toHaveText("Not seen yet");
+
+  // Ana sees it on the home page with the unread count; Bia does not.
+  await ana.page.goto("/en");
+  await expect(ana.page.getByTestId("notices-bell")).toHaveAccessibleName("Notices: 1 new");
+  const card = ana.page.getByTestId("home-notices");
+  await expect(card.getByTestId("home-notice")).toContainText("Pay the power bill today, please");
+  await bia.page.goto("/en");
+  await expect(bia.page.getByTestId("home-notices")).toHaveCount(0);
+
+  // Ana replies from the card: the composer starts on the sender.
+  await card.getByRole("link", { name: "Reply" }).click();
+  await expect(ana.page).toHaveURL(/\/en\/notices\?to=/);
+  await expect(ana.page.getByTestId("notice-received")).toContainText("Pay the power bill today, please");
+  await ana.page.getByLabel("Message").fill("Done, paid!");
+  await ana.page.getByTestId("notice-send").click();
+  await expect(ana.page.getByText(/Notice sent to/)).toBeVisible();
+
+  // Opening the list marked it read for the sender, and the reply arrives live.
+  await expect(page.getByText(/sent a notice/)).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect(sent.first().getByTestId("notice-status")).toHaveText(`Seen by ${anaName}`);
+  await expect(page.getByTestId("notice-received")).toContainText("Done, paid!");
+
+  // The page with a composer, received and sent notices passes an automated WCAG scan in both themes.
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .exclude("[data-testid=splash]")
+      .exclude("[data-sonner-toaster]")
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+
+  // Everyone: both members get it; unsending takes it back from both.
+  await composer.getByRole("radio", { name: "Everyone" }).click();
+  await composer.getByLabel("Message").fill("Family meeting about the budget tonight");
+  await composer.getByRole("button", { name: "Send to everyone" }).click();
+  await expect(page.getByText("Notice sent to 2 people")).toBeVisible();
+  for (const member of [ana, bia]) {
+    await member.page.goto("/en");
+    await expect(member.page.getByTestId("home-notice").first()).toContainText(
+      "Family meeting about the budget tonight",
+    );
+    await expect(member.page.getByTestId("home-notice").first()).toContainText("to everyone");
+  }
+  await bia.page.getByTestId("home-notice").first().getByRole("button", { name: "Got it" }).click();
+  await expect(bia.page.getByTestId("home-notices")).toHaveCount(0);
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await sent.filter({ hasText: "Family meeting" }).getByRole("button", { name: "Unsend" }).click();
+  await expect(page.getByText("Notice unsent")).toBeVisible();
+  await ana.page.goto("/en/notices");
+  await expect(ana.page.getByTestId("notice-received").filter({ hasText: "Family meeting" })).toHaveCount(0);
+
+  // The household page links straight to a notice for each member.
+  await bia.page.goto("/en/household");
+  await bia.page.getByRole("link", { name: `Send ${ana.email} a notice` }).click();
+  await expect(bia.page.getByRole("radio", { name: anaName })).toHaveAttribute("aria-checked", "true");
+
+  await ana.context.close();
+  await bia.context.close();
+});

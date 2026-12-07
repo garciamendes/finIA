@@ -356,3 +356,45 @@ export async function notifyExpectedIncome(): Promise<number> {
   }
   return sent;
 }
+
+/** Longest notice text shown in a push; the full text is in the app. */
+const NOTICE_PUSH_CHARS = 180;
+
+/**
+ * A member sent a notice (ADR-060): push it to the recipients' devices.
+ * Returns how many devices got it (0 when nobody has notifications on).
+ */
+export async function notifyNotice(input: {
+  householdId: string;
+  senderId: string;
+  batchId: string;
+  recipients: string[];
+  body: string;
+}): Promise<number> {
+  try {
+    if (!pushConfigured()) return 0;
+    const [person] = await db().execute<{ name: string }>(
+      sql`select coalesce(nullif(display_name, ''), split_part(email, '@', 1)) as name from public.profiles where id = ${input.senderId}`,
+    );
+    const text =
+      input.body.length > NOTICE_PUSH_CHARS ? `${input.body.slice(0, NOTICE_PUSH_CHARS - 1).trimEnd()}…` : input.body;
+    return await notify({
+      userIds: input.recipients,
+      exclude: input.senderId,
+      kind: "notices",
+      key: `notice:${input.batchId}`,
+      build: async (locale) => {
+        const t = await getTranslations({ locale, namespace: "push" });
+        return {
+          title: t("noticeTitle", { name: person?.name ?? "?" }),
+          body: text,
+          url: `/${locale}/notices`,
+          tag: `notice-${input.batchId}`,
+        };
+      },
+    });
+  } catch (error) {
+    console.error("[push] notice failed", error);
+    return 0;
+  }
+}

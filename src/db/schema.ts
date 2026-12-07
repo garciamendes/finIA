@@ -920,6 +920,7 @@ export const NOTIFICATION_KINDS = [
   "weekly",
   "subscriptions",
   "incomes",
+  "notices",
 ] as const;
 
 /** Which push notifications a user wants. A missing row means all on. */
@@ -937,6 +938,8 @@ export const notificationPreferences = pgTable("notification_preferences", {
   subscriptions: boolean("subscriptions").notNull().default(true),
   /** "Did you receive it?" on the day an expected income is due (ADR-059). */
   incomes: boolean("incomes").notNull().default(true),
+  /** A household member sent this user a notice (ADR-060). */
+  notices: boolean("notices").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS();
 
@@ -951,6 +954,38 @@ export const notificationLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] }), index("notification_log_created_idx").on(t.createdAt)],
+).enableRLS();
+
+/**
+ * A short notice one member sends to another, or to everyone in the household
+ * (ADR-060). One row per recipient; rows sent together share `batch_id`, so the
+ * sender sees one item and each recipient has their own read state. Written
+ * through RLS (sender = caller, recipient = a fellow member).
+ */
+export const householdNotices = pgTable(
+  "household_notices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    batchId: uuid("batch_id").notNull(),
+    senderId: uuid("sender_id").references(() => authUsers.id, { onDelete: "set null" }),
+    recipientId: uuid("recipient_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    /** Sent to every other member (shown as "para todos"). */
+    toAll: boolean("to_all").notNull().default(false),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("household_notices_recipient_idx").on(t.recipientId, t.householdId, t.createdAt),
+    index("household_notices_sender_idx").on(t.senderId, t.householdId, t.createdAt),
+    index("household_notices_batch_idx").on(t.batchId),
+    check("household_notices_body_length", sql`char_length(btrim(${t.body})) between 1 and 500`),
+  ],
 ).enableRLS();
 
 export const CHALLENGE_KINDS = ["no_category", "spend_less", "no_spend_days", "daily_log"] as const;

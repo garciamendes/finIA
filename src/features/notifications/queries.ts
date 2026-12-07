@@ -22,6 +22,7 @@ export async function getNotificationSettings(
           weekly: prefs.weekly,
           subscriptions: prefs.subscriptions,
           incomes: prefs.incomes,
+          notices: prefs.notices,
         }
       : DEFAULT_PREFERENCES;
     return { preferences, devices: count?.n ?? 0 };

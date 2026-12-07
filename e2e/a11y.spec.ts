@@ -21,6 +21,7 @@ const SCREENS = [
   "/en/goals",
   "/en/import",
   "/en/household",
+  "/en/notices",
   "/en/more",
   "/en/settings",
   "/en/settings/security",

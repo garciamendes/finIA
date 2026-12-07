@@ -15,12 +15,21 @@ export type LiveEntry = {
   author: string | null;
 };
 
-export type LiveResponse = { householdId: string; currency: string; cursor: string; entries: LiveEntry[] };
+/** A notice another member sent the reader (ADR-060). */
+export type LiveNotice = { id: string; body: string; author: string | null };
+
+export type LiveResponse = {
+  householdId: string;
+  currency: string;
+  cursor: string;
+  entries: LiveEntry[];
+  notices: LiveNotice[];
+};
 
 const CURSOR = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?\+00$/;
 
 /**
- * Expenses and income other members added since `?since` (a cursor from the
+ * Expenses and income other members added, and notices sent to the reader, since `?since` (a cursor from the
  * previous call), for the live updates in the app shell. Called without
  * `since` it only returns a fresh cursor. Reads go through RLS, so private
  * entries of others never show up.
@@ -38,7 +47,7 @@ export async function GET(request: NextRequest) {
     const [now] = await tx.execute<{ cursor: string }>(
       sql`select ((now() - interval '3 seconds') at time zone 'utc')::text || '+00' as cursor`,
     );
-    if (since === null) return { cursor: now!.cursor, rows: [] };
+    if (since === null) return { cursor: now!.cursor, rows: [], notices: [] };
     const rows = await tx.execute<{
       id: string;
       type: LiveEntry["type"];
@@ -61,7 +70,19 @@ export async function GET(request: NextRequest) {
       order by t.created_at
       limit 20
     `);
-    return { cursor: now!.cursor, rows };
+    const notices = await tx.execute<{ id: string; body: string; author: string | null }>(sql`
+      select n.id, n.body, coalesce(nullif(p.display_name, ''), split_part(p.email, '@', 1)) as author
+      from public.household_notices n
+      left join public.profiles p on p.id = n.sender_id
+      where n.household_id = ${current.id}
+        and n.recipient_id = ${user.id}
+        and n.read_at is null
+        and n.created_at > ${since}::timestamptz
+        and n.created_at <= ${now!.cursor}::timestamptz
+      order by n.created_at
+      limit 5
+    `);
+    return { cursor: now!.cursor, rows, notices };
   });
 
   const body: LiveResponse = {
@@ -76,6 +97,7 @@ export async function GET(request: NextRequest) {
       category: r.category,
       author: r.author,
     })),
+    notices: result.notices.map((n) => ({ id: n.id, body: n.body, author: n.author })),
   };
   return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
 }
