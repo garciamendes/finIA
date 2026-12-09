@@ -77,7 +77,8 @@
     "bank_not_linked": "Esta conta ainda não está ligada a uma conta do banco.",
     "tab_paid": "Essa conta já foi paga. Comece a do próximo mês para continuar anotando.",
     "no_recipients": "Ainda não tem mais ninguém na casa para receber o aviso.",
-    "last_tab_item": "A conta precisa de pelo menos uma compra. Para tirar tudo, exclua o lançamento."
+    "last_tab_item": "A conta precisa de pelo menos uma compra. Para tirar tudo, exclua o lançamento.",
+    "invalid_reminder_time": "Escolha um horário daqui a pelo menos 15 minutos e no máximo 7 dias."
   },
   "validation": {
     "emailInvalid": "Digite um e-mail válido.",
@@ -2021,9 +2022,23 @@
     "gotIt": "Ok, visto",
     "bellUnread": "{count, plural, one {Avisos: # novo} other {Avisos: # novos}}",
     "remind": "Lembrar se não ver",
-    "remindHint": "Se não abrirem em {hours} horas, mandamos mais uma notificação só para quem não viu.",
+    "remindHint": "Se alguém não abrir o aviso até a hora escolhida, mandamos mais uma notificação só para essa pessoa.",
     "reminderAt": "Lembrete às {time} se não virem",
-    "reminderSent": "Lembrete enviado"
+    "reminderSent": "Lembrete enviado",
+    "remindWhen": "Lembrar quando",
+    "remindAt": "Dia e hora do lembrete",
+    "remindSchedule": "Os lembretes saem a cada 15 minutos, então podem chegar até 15 minutos depois.",
+    "remindTooSoon": "Escolha um horário daqui a pelo menos 15 minutos (e no máximo 7 dias).",
+    "remindOptions": {
+      "30m": "Em 30 min",
+      "1h": "Em 1 hora",
+      "2h": "Em 2 horas",
+      "4h": "Em 4 horas",
+      "tomorrow": "Amanhã às {time}",
+      "custom": "Escolher horário"
+    },
+    "reminderOn": "Lembrete {day} às {time} se não virem",
+    "tomorrow": "amanhã"
   },
   "voice": {
     "title": "Comando de voz",

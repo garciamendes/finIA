@@ -143,6 +143,42 @@ test("remind if not seen sends one more push only to who has not opened it", asy
 
   await page.reload();
   await expect(sent.getByTestId("notice-reminder")).toHaveText("Reminder sent");
+
+  // The sender picks when: the default is 4 hours, "tomorrow" is 8:00 and a chosen time is read on the household clock.
+  const timeZone = await run(
+    `select timezone as v from public.households h join public.household_notices n on n.household_id = h.id where n.body = '${text}' limit 1`,
+  );
+  const remindAt = async (body: string) =>
+    run(
+      `select to_char(remind_at at time zone '${timeZone}', 'YYYY-MM-DD"T"HH24:MI') as v from public.household_notices where body = '${body}' limit 1`,
+    );
+  const later = async (option: string, extra?: (composer: typeof page) => Promise<void>) => {
+    const body = `${option} (${Date.now()})`;
+    await composer.getByRole("radio", { name: "Everyone" }).click();
+    await composer.getByLabel("Message").fill(body);
+    await composer.getByRole("switch", { name: "Remind if not seen" }).click();
+    await expect(composer.getByRole("radio", { name: "In 4 hours" })).toHaveAttribute("aria-checked", "true");
+    await composer.getByRole("radio", { name: option }).click();
+    if (extra) await extra(page);
+    await composer.getByRole("button", { name: "Send to everyone" }).click();
+    // The composer clears once the notice is saved.
+    await expect(composer.getByLabel("Message")).toHaveValue("");
+    return body;
+  };
+  const tomorrow = await later("Tomorrow at 08:00");
+  const today = await run(`select to_char(now() at time zone '${timeZone}', 'YYYY-MM-DD') as v`);
+  const next = new Date(`${today}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  expect(await remindAt(tomorrow)).toBe(`${next.toISOString().slice(0, 10)}T08:00`);
+
+  const chosen = `${next.toISOString().slice(0, 10)}T19:30`;
+  const custom = await later("Pick a time", async (p) => {
+    await p.getByLabel("Reminder date and time").fill(chosen);
+  });
+  expect(await remindAt(custom)).toBe(chosen);
+  await expect(
+    page.getByTestId("notice-sent").filter({ hasText: custom }).getByTestId("notice-reminder"),
+  ).toContainText(/Reminder tomorrow at 7:30\sPM if not seen/);
   await sql.end();
   await ana.context.close();
   await bia.context.close();

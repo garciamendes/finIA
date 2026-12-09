@@ -98,9 +98,19 @@ INSERT INTO public.household_notices (household_id, batch_id, recipient_id, body
 VALUES (pg_temp.id('h1'), pg_temp.id('b3'), '00000000-0000-0000-0000-0000000000b2', 'Lembra da luz',
         now() - interval '1 day', now());
 SELECT pg_temp.assert(
-  (SELECT remind_at = now() + interval '4 hours' AND reminded_at IS NULL
+  (SELECT remind_at = now() + interval '15 minutes' AND reminded_at IS NULL
    FROM public.household_notices WHERE batch_id = pg_temp.id('b3')),
-  'asking for a reminder sets it four hours ahead, whatever time the caller sends');
+  'a reminder in the past moves to 15 minutes from now, and is not marked sent');
+INSERT INTO public.household_notices (household_id, batch_id, recipient_id, body, remind_at)
+VALUES (pg_temp.id('h1'), gen_random_uuid(), '00000000-0000-0000-0000-0000000000b2', 'Amanha cedo', now() + interval '16 hours');
+SELECT pg_temp.assert(
+  (SELECT remind_at = now() + interval '16 hours' FROM public.household_notices WHERE body = 'Amanha cedo'),
+  'the sender picks when the reminder goes out');
+INSERT INTO public.household_notices (household_id, batch_id, recipient_id, body, remind_at)
+VALUES (pg_temp.id('h1'), gen_random_uuid(), '00000000-0000-0000-0000-0000000000b2', 'Mes que vem', now() + interval '30 days');
+SELECT pg_temp.assert(
+  (SELECT remind_at = now() + interval '7 days' FROM public.household_notices WHERE body = 'Mes que vem'),
+  'at most a week ahead');
 INSERT INTO public.household_notices (household_id, batch_id, recipient_id, body)
 VALUES (pg_temp.id('h1'), gen_random_uuid(), '00000000-0000-0000-0000-0000000000b2', 'Sem lembrete');
 SELECT pg_temp.assert(
