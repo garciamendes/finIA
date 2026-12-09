@@ -77,7 +77,8 @@
     "bank_not_linked": "This account isn't linked to a bank account yet.",
     "tab_paid": "This tab is already paid. Start next month's tab to keep noting purchases.",
     "no_recipients": "There is nobody else in the household to get the notice yet.",
-    "last_tab_item": "A tab needs at least one purchase. To drop it, delete the entry."
+    "last_tab_item": "A tab needs at least one purchase. To drop it, delete the entry.",
+    "invalid_reminder_time": "Pick a time at least 15 minutes and at most 7 days from now."
   },
   "validation": {
     "emailInvalid": "Enter a valid email address.",
@@ -2021,9 +2022,23 @@
     "gotIt": "Got it",
     "bellUnread": "{count, plural, one {Notices: # new} other {Notices: # new}}",
     "remind": "Remind if not seen",
-    "remindHint": "If they don't open it within {hours} hours, we send one more notification to whoever hasn't seen it.",
+    "remindHint": "If someone hasn't opened the notice by then, we send one more notification to them only.",
     "reminderAt": "Reminder at {time} if not seen",
-    "reminderSent": "Reminder sent"
+    "reminderSent": "Reminder sent",
+    "remindWhen": "Remind",
+    "remindAt": "Reminder date and time",
+    "remindSchedule": "Reminders go out every 15 minutes, so one can arrive up to 15 minutes later.",
+    "remindTooSoon": "Pick a time at least 15 minutes from now (and at most 7 days).",
+    "remindOptions": {
+      "30m": "In 30 min",
+      "1h": "In 1 hour",
+      "2h": "In 2 hours",
+      "4h": "In 4 hours",
+      "tomorrow": "Tomorrow at {time}",
+      "custom": "Pick a time"
+    },
+    "reminderOn": "Reminder {day} at {time} if not seen",
+    "tomorrow": "tomorrow"
   },
   "voice": {
     "title": "Voice commands",

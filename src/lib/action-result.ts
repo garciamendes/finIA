@@ -30,6 +30,7 @@ export type ActionErrorCode =
   | "tab_paid"
   | "last_tab_item"
   | "no_recipients"
+  | "invalid_reminder_time"
   | "unexpected";
 
 export type ActionResult<T = undefined> =
