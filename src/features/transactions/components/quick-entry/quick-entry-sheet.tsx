@@ -364,7 +364,13 @@ function QuickEntryForm({
     const when = (day: string) => format.dateTime(dayToDate(day), { day: "numeric", month: "long", timeZone: "UTC" });
     switch (entryKind) {
       case "installments":
-        return onCard ? t("kindHint.installmentsCard") : t("kindHint.installments");
+        return [
+          t("installmentsOption", {
+            count: installments,
+            amount: formatMoney(Math.floor(amountMinor / installments), data.currency, locale),
+          }),
+          onCard ? t("kindHint.installmentsCard") : t("kindHint.installments"),
+        ].join(". ");
       case "subscription":
         return t("kindHint.subscription", { day: Number(occurredOn.slice(8, 10)) });
       case "recurring":
@@ -580,10 +586,7 @@ function QuickEntryForm({
               >
                 {Array.from({ length: MAX_INSTALLMENTS - 1 }, (_, i) => i + MIN_INSTALLMENTS).map((n) => (
                   <option key={n} value={n}>
-                    {t("installmentsOption", {
-                      count: n,
-                      amount: formatMoney(Math.floor(amountMinor / n), data.currency, locale),
-                    })}
+                    {t("installmentsShort", { count: n })}
                   </option>
                 ))}
               </NativeSelect>
@@ -716,6 +719,7 @@ function DueDateField({ label, value, onChange }: { label: string; value: string
         id="qe-due-on"
         type="date"
         required
+        className="block"
         value={value}
         aria-describedby="qe-kind-hint"
         onChange={(e) => onChange(e.target.value)}

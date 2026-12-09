@@ -8,7 +8,7 @@ test("quick entry says how an expense is paid: installments, subscription or onc
   await openQuickEntry(page);
   await typeAmount(page, "30000");
   await expect(page.getByRole("radio", { name: "One-off" })).toBeChecked();
-  await page.getByRole("radio", { name: "Installments" }).check();
+  await page.getByTestId("quick-entry-kind").getByText("Installments", { exact: true }).click();
   await page.getByLabel("Number of installments").selectOption("3");
   await expect(page.getByTestId("quick-entry-kind-hint")).toContainText("when you confirm you paid it");
   await chooseCategory(page, "Shopping");
@@ -21,7 +21,7 @@ test("quick entry says how an expense is paid: installments, subscription or onc
   await page.goto("/en");
   await openQuickEntry(page);
   await typeAmount(page, "3990");
-  await page.getByRole("radio", { name: "Subscription" }).check();
+  await page.getByTestId("quick-entry-kind").getByText("Subscription", { exact: true }).click();
   await expect(page.getByLabel("Billing day")).toBeVisible();
   await page.getByRole("button", { name: "More details" }).click();
   await page.getByLabel("Description").fill("Gym");

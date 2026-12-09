@@ -517,7 +517,8 @@
       "recurringPlain": "Repeats by itself from this date.",
       "scheduledExpense": "Future date: it is scheduled and leaves the balance only when you confirm you paid it.",
       "scheduledIncome": "Future date: it is scheduled and enters the balance only when you confirm you received it."
-    }
+    },
+    "installmentsShort": "{count}×"
   },
   "more": {
     "title": "More",

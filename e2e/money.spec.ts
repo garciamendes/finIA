@@ -15,7 +15,7 @@ test("card installments, limit, bill and payment", async ({ page }) => {
   await openQuickEntry(page);
   await page.getByTestId("quick-entry").getByRole("combobox").first().selectOption({ label: "Green card" });
   await typeAmount(page, "30000");
-  await page.getByRole("radio", { name: "Installments" }).check();
+  await page.getByTestId("quick-entry-kind").getByText("Installments", { exact: true }).click();
   await page.getByLabel("Number of installments").selectOption("3");
   await chooseCategory(page, "Shopping");
   await expect(page.getByText("Saved $300.00 in 3 installments")).toBeVisible();
@@ -63,7 +63,7 @@ test("budget alert, repeating entry and recurring page", async ({ page }) => {
   await typeAmount(page, "1299");
   await page.getByRole("button", { name: "More details" }).click();
   await page.getByLabel("Description").fill("Music app");
-  await page.getByRole("radio", { name: "Recurring" }).check();
+  await page.getByTestId("quick-entry-kind").getByText("Recurring", { exact: true }).click();
   await page.getByLabel("Repeat").selectOption("monthly");
   await chooseCategory(page, "Subscriptions");
   await expect(page.getByText("Saved $12.99 and set it to repeat")).toBeVisible();

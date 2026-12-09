@@ -517,7 +517,8 @@
       "recurringPlain": "Repete sozinho a partir dessa data.",
       "scheduledExpense": "Data futura: fica agendado e só sai do saldo quando você confirmar que pagou.",
       "scheduledIncome": "Data futura: fica agendado e só entra no saldo quando você confirmar que recebeu."
-    }
+    },
+    "installmentsShort": "{count}×"
   },
   "more": {
     "title": "Mais",
