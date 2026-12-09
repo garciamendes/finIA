@@ -47,7 +47,7 @@ SELECT pg_temp.assert((SELECT created_by FROM public.accounts WHERE id = pg_temp
 
 INSERT INTO ids VALUES ('tx_ana', gen_random_uuid());
 INSERT INTO public.transactions (id, household_id, type, amount_minor, account_id, category_id, occurred_on, description)
-VALUES (pg_temp.id('tx_ana'), pg_temp.id('h1'), 'expense', 12345, pg_temp.id('acc_main'), pg_temp.id('cat_groceries'), current_date, 'Feira');
+VALUES (pg_temp.id('tx_ana'), pg_temp.id('h1'), 'expense', 12345, pg_temp.id('acc_main'), pg_temp.id('cat_groceries'), (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Feira');
 SELECT pg_temp.logout();
 
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000d4');
@@ -65,15 +65,15 @@ SELECT pg_temp.assert((SELECT count(*) FROM public.categories WHERE household_id
 SELECT pg_temp.assert((SELECT count(*) FROM public.transactions WHERE household_id = pg_temp.id('h1')) = 0, 'outsider sees no transactions of another household');
 SELECT pg_temp.assert((SELECT count(*) FROM public.transaction_events WHERE household_id = pg_temp.id('h1')) = 0, 'outsider sees no history of another household');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'outsider cannot add transactions to another household'
 );
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h2'), 'expense', 100, pg_temp.id('acc_main'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h2'), 'expense', 100, pg_temp.id('acc_main'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'a transaction cannot use an account of another household'
 );
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, category_id, occurred_on) VALUES (pg_temp.id('h2'), 'expense', 100, pg_temp.id('acc_dave'), pg_temp.id('cat_groceries'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, category_id, occurred_on) VALUES (pg_temp.id('h2'), 'expense', 100, pg_temp.id('acc_dave'), pg_temp.id('cat_groceries'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'a transaction cannot use a category of another household'
 );
 UPDATE public.transactions SET amount_minor = 1 WHERE id = pg_temp.id('tx_ana');
@@ -84,11 +84,11 @@ SELECT pg_temp.assert((SELECT amount_minor FROM public.transactions WHERE id = p
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
 INSERT INTO ids VALUES ('tx_bruno', gen_random_uuid());
 INSERT INTO public.transactions (id, household_id, type, amount_minor, account_id, category_id, occurred_on, description)
-VALUES (pg_temp.id('tx_bruno'), pg_temp.id('h1'), 'expense', 5000, pg_temp.id('acc_main'), pg_temp.id('cat_groceries'), current_date, 'Padaria');
+VALUES (pg_temp.id('tx_bruno'), pg_temp.id('h1'), 'expense', 5000, pg_temp.id('acc_main'), pg_temp.id('cat_groceries'), (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Padaria');
 SELECT pg_temp.assert((SELECT created_by FROM public.transactions WHERE id = pg_temp.id('tx_bruno')) = '00000000-0000-0000-0000-0000000000b2', 'member can add a transaction; author is the caller');
 INSERT INTO ids VALUES ('tx_spoof', gen_random_uuid());
 INSERT INTO public.transactions (id, household_id, type, amount_minor, account_id, occurred_on, created_by, created_at, deleted_at)
-VALUES (pg_temp.id('tx_spoof'), pg_temp.id('h1'), 'expense', 1, pg_temp.id('acc_main'), current_date,
+VALUES (pg_temp.id('tx_spoof'), pg_temp.id('h1'), 'expense', 1, pg_temp.id('acc_main'), (now() AT TIME ZONE 'America/Sao_Paulo')::date,
         '00000000-0000-0000-0000-0000000000a1', '2000-01-01', now());
 SELECT pg_temp.assert(
   (SELECT created_by = '00000000-0000-0000-0000-0000000000b2' AND created_at > '2001-01-01' AND deleted_at IS NULL
@@ -100,19 +100,19 @@ SELECT pg_temp.assert((SELECT amount_minor FROM public.transactions WHERE id = p
 UPDATE public.transactions SET amount_minor = 5500, description = 'Padaria e café' WHERE id = pg_temp.id('tx_bruno');
 SELECT pg_temp.assert((SELECT amount_minor FROM public.transactions WHERE id = pg_temp.id('tx_bruno')) = 5500, 'member can edit their own transaction');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, category_id, occurred_on) VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), pg_temp.id('cat_salary'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, category_id, occurred_on) VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), pg_temp.id('cat_salary'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'an expense cannot use an income category'
 );
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'transfer', 100, pg_temp.id('acc_main'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'transfer', 100, pg_temp.id('acc_main'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'a transfer needs a destination account'
 );
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'expense', 0, pg_temp.id('acc_main'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'expense', 0, pg_temp.id('acc_main'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'amounts must be positive'
 );
 INSERT INTO public.transactions (household_id, type, amount_minor, account_id, to_account_id, occurred_on)
-VALUES (pg_temp.id('h1'), 'transfer', 2000, pg_temp.id('acc_main'), pg_temp.id('acc_savings'), current_date);
+VALUES (pg_temp.id('h1'), 'transfer', 2000, pg_temp.id('acc_main'), pg_temp.id('acc_savings'), (now() AT TIME ZONE 'America/Sao_Paulo')::date);
 SELECT pg_temp.assert(true, 'member can record a transfer between shared accounts');
 
 -- Soft delete + restore with history
@@ -151,7 +151,7 @@ SELECT pg_temp.assert_fails(
   'member cannot create a personal account for someone else'
 );
 INSERT INTO public.transactions (household_id, type, amount_minor, account_id, category_id, occurred_on)
-VALUES (pg_temp.id('h1'), 'expense', 700, pg_temp.id('acc_bruno'), pg_temp.id('cat_groceries'), current_date);
+VALUES (pg_temp.id('h1'), 'expense', 700, pg_temp.id('acc_bruno'), pg_temp.id('cat_groceries'), (now() AT TIME ZONE 'America/Sao_Paulo')::date);
 SELECT pg_temp.assert(true, 'member can use their own personal account');
 UPDATE public.accounts SET name = 'Renamed' WHERE id = pg_temp.id('acc_main');
 SELECT pg_temp.logout();
@@ -160,7 +160,7 @@ SELECT pg_temp.assert((SELECT name FROM public.accounts WHERE id = pg_temp.id('a
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.assert((SELECT count(*) FROM public.accounts WHERE id = pg_temp.id('acc_bruno')) = 1, 'personal accounts are visible to the household');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'income', 100, pg_temp.id('acc_bruno'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'income', 100, pg_temp.id('acc_bruno'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'others cannot post to a member''s personal account'
 );
 UPDATE public.accounts SET name = 'Hacked' WHERE id = pg_temp.id('acc_bruno');
@@ -177,12 +177,12 @@ SELECT pg_temp.assert_fails($$UPDATE public.accounts SET type = 'cash' WHERE id 
 -- Archived accounts and categories reject new entries
 UPDATE public.accounts SET archived_at = now() WHERE id = pg_temp.id('acc_savings');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'income', 100, pg_temp.id('acc_savings'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'income', 100, pg_temp.id('acc_savings'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'archived accounts reject new transactions'
 );
 UPDATE public.categories SET archived_at = now() WHERE id = pg_temp.id('cat_salary');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, category_id, occurred_on) VALUES (pg_temp.id('h1'), 'income', 100, pg_temp.id('acc_main'), pg_temp.id('cat_salary'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, category_id, occurred_on) VALUES (pg_temp.id('h1'), 'income', 100, pg_temp.id('acc_main'), pg_temp.id('cat_salary'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'archived categories reject new transactions'
 );
 
@@ -222,7 +222,7 @@ SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000c3');
 SELECT pg_temp.assert((SELECT count(*) FROM public.transactions WHERE household_id = pg_temp.id('h1')) >= 3, 'viewer can read transactions');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), current_date)$$,
+  $$INSERT INTO public.transactions (household_id, type, amount_minor, account_id, occurred_on) VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'viewer cannot add transactions'
 );
 SELECT pg_temp.assert_fails(
