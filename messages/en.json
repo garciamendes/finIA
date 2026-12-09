@@ -473,14 +473,11 @@
     "private": "Only I see details",
     "privateHint": "Others see this amount only inside totals.",
     "repeat": "Repeat",
-    "repeatNone": "Does not repeat",
     "repeatWeekly": "Every week",
     "repeatMonthly": "Every month",
     "repeatMonthEnd": "Every month on the last day",
     "repeatMonthEndHint": "Due on the last day of each month (28th to 31st). The first one is on {date}.",
     "repeatYearly": "Every year",
-    "installments": "Installments",
-    "installmentsNone": "Single payment",
     "installmentsOption": "{count}× of {amount}",
     "splitEqually": "Split equally",
     "splitEquallyHint": "Between the {count} members. Change shares later on the entry.",
@@ -495,7 +492,33 @@
       "moreComing": "Keep it coming 🚀",
       "niceOne": "Nice one! 🎉",
       "moved": "Switched pockets 🔁"
-    }
+    },
+    "kind": {
+      "label": "How it is paid",
+      "single": "One-off",
+      "once": "Once",
+      "installments": "Installments",
+      "subscription": "Subscription",
+      "recurring": "Recurring"
+    },
+    "installmentsCount": "Number of installments",
+    "firstInstallmentOn": "1st installment",
+    "chargeOn": "Billing day",
+    "firstDueOn": "First due date",
+    "firstIncomeOn": "First payday",
+    "firstOn": "First date",
+    "savedSubscription": "Subscription saved: {amount} every month",
+    "kindHint": {
+      "installmentsCard": "Each installment goes on that month's card bill and shows up in Installment purchases.",
+      "installments": "Installments are due on this day each month, and each one leaves the balance only when you confirm you paid it.",
+      "subscription": "Charged every month on day {day} and listed in Subscriptions right away.",
+      "recurringExpense": "On each due date, asks whether you paid it. Until you confirm, it does not leave the balance.",
+      "recurringIncome": "On each date, asks whether the money arrived. Until you confirm, it stays out of the balance.",
+      "recurringPlain": "Repeats by itself from this date.",
+      "scheduledExpense": "Future date: it is scheduled and leaves the balance only when you confirm you paid it.",
+      "scheduledIncome": "Future date: it is scheduled and enters the balance only when you confirm you received it."
+    },
+    "installmentsShort": "{count}×"
   },
   "more": {
     "title": "More",
@@ -1174,7 +1197,9 @@
     "confirmReceipt": "Ask if I received it",
     "confirmReceiptHint": "On the day, asks whether the money arrived (and for the proof). Until you confirm, it stays out of the balance.",
     "confirmPayment": "Ask if I paid it",
-    "confirmPaymentHint": "On the due day, asks whether you paid it (and for the proof). Until you confirm, it stays out of the balance."
+    "confirmPaymentHint": "On the due day, asks whether you paid it (and for the proof). Until you confirm, it stays out of the balance.",
+    "isSubscription": "It is a subscription",
+    "isSubscriptionHint": "Listed in Subscriptions from the first charge."
   },
   "insights": {
     "title": "Insights",

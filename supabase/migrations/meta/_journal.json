@@ -309,6 +309,20 @@
       "when": 1796660018805,
       "tag": "20261207161338_notice_reminders_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796662670922,
+      "tag": "20261207165750_entry_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796662674141,
+      "tag": "20261207165754_entry_kind_rls",
+      "breakpoints": true
     }
   ]
 }

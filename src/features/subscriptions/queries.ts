@@ -18,6 +18,7 @@ type Row = {
   description: string | null;
   recurring_rule_id: string | null;
   monthly_rule: boolean;
+  subscription_rule: boolean;
   account_name: string;
   category_id: string | null;
   category_name: string | null;
@@ -45,6 +46,7 @@ export async function listSubscriptions(
       tx.execute<Row>(sql`
         select t.occurred_on::text as occurred_on, t.amount_minor, t.description, t.recurring_rule_id,
                coalesce(r.frequency = 'monthly' and r.interval_count = 1, false) as monthly_rule,
+               coalesce(r.is_subscription and r.frequency = 'monthly' and r.interval_count = 1, false) as subscription_rule,
                a.name as account_name,
                c.id as category_id, c.name as category_name, c.icon as category_icon, c.color as category_color
         from public.transactions t
@@ -69,6 +71,7 @@ export async function listSubscriptions(
     description: r.description,
     ruleId: r.recurring_rule_id,
     monthlyRule: r.monthly_rule,
+    subscriptionRule: r.subscription_rule,
     meta: {
       accountName: r.account_name,
       category: r.category_id

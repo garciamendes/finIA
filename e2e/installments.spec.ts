@@ -17,8 +17,8 @@ test("installment purchases page shows what is left and when it ends", async ({ 
   await openQuickEntry(page);
   await page.getByTestId("quick-entry").getByRole("combobox").first().selectOption({ label: "Blue card" });
   await typeAmount(page, "30000");
-  await page.getByRole("button", { name: "More details" }).click();
-  await page.getByLabel("Installments").selectOption("3");
+  await page.getByTestId("quick-entry-kind").getByText("Installments", { exact: true }).click();
+  await page.getByLabel("Number of installments").selectOption("3");
   await chooseCategory(page, "Shopping");
   await expect(page.getByText("Saved $300.00 in 3 installments")).toBeVisible();
 

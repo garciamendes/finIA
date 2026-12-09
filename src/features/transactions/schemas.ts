@@ -81,6 +81,8 @@ export const createTransactionSchema = baseFields
     householdId: z.uuid(),
     installments: z.number().int().min(1).max(MAX_INSTALLMENTS).default(1),
     repeat: z.enum(RECURRING_FREQUENCIES).nullable().default(null),
+    /** A repeating expense the person called a subscription (ADR-062). */
+    subscription: z.boolean().default(false),
   })
   .superRefine((v, ctx) => {
     refineFields(v, ctx);
@@ -91,6 +93,8 @@ export const createTransactionSchema = baseFields
       if (v.amountMinor < v.installments) ctx.addIssue({ code: "custom", path: ["installments"], message: "invalid" });
     }
     if (v.repeat && v.split) ctx.addIssue({ code: "custom", path: ["repeat"], message: "validation.repeatSplit" });
+    if (v.subscription && (v.type !== "expense" || v.repeat !== "monthly"))
+      ctx.addIssue({ code: "custom", path: ["subscription"], message: "invalid" });
   });
 
 export const updateTransactionSchema = baseFields.extend({ id: z.uuid() }).superRefine(refineFields);

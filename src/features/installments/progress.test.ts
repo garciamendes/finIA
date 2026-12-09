@@ -62,6 +62,9 @@ describe("isInstallmentPaid", () => {
     expect(isInstallmentPaid({ ...row!, card: null }, "2026-12-01")).toBe(true);
     expect(isInstallmentPaid({ ...row!, card: null }, "2026-11-30")).toBe(false);
   });
+  it("does not count a non-card installment still waiting for confirmation", () => {
+    expect(isInstallmentPaid({ ...row!, card: null, awaiting: true }, "2026-12-05")).toBe(false);
+  });
 });
 
 describe("planProgress", () => {
