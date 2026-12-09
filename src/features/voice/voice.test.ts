@@ -107,4 +107,30 @@ describe("entry without AI", () => {
     expect(parseEntryLocally("mercado 2 itens R$ 18")).toMatchObject({ amountText: "18" });
     expect(parseEntryLocally("padaria")).toMatchObject({ understood: false });
   });
+
+  it("reads amounts dictated as words", async () => {
+    const { parseEntryLocally } = await import("@/features/ai/local-entry");
+    const { spokenNumbersToDigits } = await import("@/features/ai/spoken-numbers");
+    expect(spokenNumbersToDigits("padaria trinta e cinco")).toBe("padaria 35");
+    expect(spokenNumbersToDigits("aluguel dois mil e quinhentos")).toBe("aluguel 2500");
+    expect(spokenNumbersToDigits("cento e vinte reais")).toBe("120 reais");
+    expect(spokenNumbersToDigits("trinta reais e cinquenta centavos")).toBe("30,50 reais");
+    expect(spokenNumbersToDigits("uma coxinha cinco reais")).toBe("uma coxinha 5 reais");
+    expect(spokenNumbersToDigits("bakery thirty five dollars")).toBe("bakery 35 dollars");
+    expect(spokenNumbersToDigits("Padaria e mercado")).toBe("Padaria e mercado");
+    expect(parseEntryLocally("Padaria trinta.")).toMatchObject({
+      understood: true,
+      amountText: "30",
+      merchant: "Padaria",
+    });
+    expect(parseEntryLocally("ei Júnior, editar padaria para quarenta")).toMatchObject({
+      action: "set",
+      amountText: "40",
+    });
+    expect(parseEntryLocally("recebi mil e duzentos de freela")).toMatchObject({
+      type: "income",
+      amountText: "1200",
+      merchant: "freela",
+    });
+  });
 });
