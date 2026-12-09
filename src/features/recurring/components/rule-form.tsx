@@ -38,6 +38,8 @@ export type RuleFormValues = {
   isPrivate: boolean;
   /** Income: ask "Did you receive it?" before each occurrence counts (ADR-059). */
   confirmReceipt: boolean;
+  /** Expense listed on Subscriptions from its first charge (ADR-062). */
+  isSubscription: boolean;
   frequency: Frequency;
   intervalCount: number;
   startOn: string;
@@ -80,6 +82,7 @@ export function RuleForm({
   const [description, setDescription] = useState(rule?.description ?? "");
   const [isPrivate, setIsPrivate] = useState(rule?.isPrivate ?? false);
   const [confirmReceipt, setConfirmReceipt] = useState(rule?.confirmReceipt ?? true);
+  const [isSubscription, setIsSubscription] = useState(rule?.isSubscription ?? false);
   const [repeat, setRepeat] = useState<Repeat>("monthly");
   const [frequency, setFrequency] = useState<Frequency>(rule?.frequency ?? "monthly");
   const [intervalCount, setIntervalCount] = useState(String(rule?.intervalCount ?? 1));
@@ -116,6 +119,7 @@ export function RuleForm({
   const parents = kindCategories.filter((c) => !c.parentId);
   const transferInvalid = type === "transfer" && (!toAccountId || toAccountId === accountId);
   const endInvalid = endOn !== "" && endOn < startOn;
+  const canSubscribe = type === "expense" && frequency === "monthly" && interval === 1;
   const valid =
     amountMinor !== null &&
     amountMinor > 0 &&
@@ -137,6 +141,7 @@ export function RuleForm({
       description,
       isPrivate: type !== "transfer" && isPrivate,
       confirmReceipt: type !== "transfer" && confirmReceipt,
+      isSubscription: canSubscribe && isSubscription,
       endOn: endOn || null,
     };
     try {
@@ -380,6 +385,22 @@ export function RuleForm({
             checked={confirmReceipt}
             onCheckedChange={setConfirmReceipt}
             aria-describedby="rule-confirm-receipt-hint"
+          />
+        </div>
+      ) : null}
+      {canSubscribe ? (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <Label htmlFor="rule-subscription">{t("isSubscription")}</Label>
+            <span id="rule-subscription-hint" className="text-xs text-muted-foreground">
+              {t("isSubscriptionHint")}
+            </span>
+          </div>
+          <Switch
+            id="rule-subscription"
+            checked={isSubscription}
+            onCheckedChange={setIsSubscription}
+            aria-describedby="rule-subscription-hint"
           />
         </div>
       ) : null}

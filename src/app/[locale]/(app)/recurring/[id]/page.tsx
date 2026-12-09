@@ -102,6 +102,7 @@ export default async function RulePage({ params }: { params: Promise<{ locale: s
                   description: rule.description,
                   isPrivate: rule.isPrivate,
                   confirmReceipt: rule.confirmReceipt,
+                  isSubscription: rule.isSubscription,
                   frequency: rule.frequency,
                   intervalCount: rule.intervalCount,
                   startOn: rule.startOn,

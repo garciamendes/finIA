@@ -76,7 +76,7 @@ export type CreatedEntry = {
 export async function createTransaction(input: unknown): Promise<ActionResult<CreatedEntry>> {
   const parsed = createTransactionSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  const { tags: tagNames, split, installments, repeat, ...values } = parsed.data;
+  const { tags: tagNames, split, installments, repeat, subscription, ...values } = parsed.data;
   const result = await asUser("transactions", async (tx): Promise<CreatedEntry> => {
     if (repeat) {
       const inserted = await tx
@@ -93,6 +93,7 @@ export async function createTransaction(input: unknown): Promise<ActionResult<Cr
           isPrivate: values.isPrivate,
           frequency: repeat,
           startOn: values.occurredOn,
+          isSubscription: subscription,
         })
         .onConflictDoNothing({ target: recurringRules.id })
         .returning({ id: recurringRules.id });

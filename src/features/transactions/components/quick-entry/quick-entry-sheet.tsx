@@ -33,7 +33,16 @@ import type { QuickEntryCategory, QuickEntryData, QuickEntryLaunch } from "./typ
 type Ready = Extract<QuickEntryData, { state: "ready" }>;
 type EntryType = "expense" | "income" | "transfer";
 /** "monthEnd" is a monthly rule dated on the last day of the month (28 to 31). */
-type Repeat = "" | "weekly" | "monthly" | "monthEnd" | "yearly";
+type Repeat = "weekly" | "monthly" | "monthEnd" | "yearly";
+/**
+ * How the entry is paid (ADR-062): once, in installments, as a monthly
+ * subscription or as another repeating bill. Income and transfers are once or
+ * repeating.
+ */
+type EntryKind = "single" | "installments" | "subscription" | "recurring";
+const EXPENSE_KINDS: EntryKind[] = ["single", "installments", "subscription", "recurring"];
+const OTHER_KINDS: EntryKind[] = ["single", "recurring"];
+const MIN_INSTALLMENTS = 2;
 
 export function QuickEntrySheet({
   open,
@@ -117,8 +126,9 @@ function QuickEntryForm({
   const [notes, setNotes] = useState("");
   const [tagsText, setTagsText] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
-  const [repeat, setRepeat] = useState<Repeat>("");
-  const [installments, setInstallments] = useState(1);
+  const [kind, setKind] = useState<EntryKind>("single");
+  const [recurringRepeat, setRecurringRepeat] = useState<Repeat>("monthly");
+  const [installments, setInstallments] = useState(MIN_INSTALLMENTS);
   const [splitEqually, setSplitEqually] = useState(false);
   const showBudgetAlert = useBudgetAlertToast();
   const [step, setStep] = useState<"amount" | "pick">("amount");
@@ -138,11 +148,19 @@ function QuickEntryForm({
     return suggested ? [suggested, ...sorted.filter((c) => c !== suggested)] : sorted;
   }, [data.categories, type, suggestedCategoryId]);
   const account = data.accounts.find((a) => a.id === accountId);
+  const onCard = account?.type === "credit_card";
   // Options that do not apply to the current choices are hidden and ignored.
+  const kindOptions = type === "expense" ? EXPENSE_KINDS : OTHER_KINDS;
+  const entryKind = kindOptions.includes(kind) ? kind : "single";
+  const repeat: Repeat | "" =
+    entryKind === "subscription" ? "monthly" : entryKind === "recurring" ? recurringRepeat : "";
   const canPrivate = type !== "transfer";
-  const canInstall = type === "expense" && account?.type === "credit_card" && !repeat;
-  const canSplit = type === "expense" && data.members.length > 1 && !isPrivate && !repeat && installments <= 1;
-  const effectiveInstallments = canInstall ? installments : 1;
+  const canSplit = type === "expense" && data.members.length > 1 && !isPrivate && entryKind === "single";
+  const effectiveInstallments = entryKind === "installments" ? installments : 1;
+  const today = todayIn(data.timezone);
+  // Typed in for a later day off a card: waits for "Did you pay/receive it?" (ADR-061).
+  const scheduled =
+    entryKind === "single" && type !== "transfer" && occurredOn > today && !(type === "expense" && onCard);
 
   if (data.accounts.length === 0) {
     return (
@@ -188,6 +206,7 @@ function QuickEntryForm({
         .slice(0, 10),
       isPrivate: canPrivate && isPrivate,
       repeat: repeat === "monthEnd" ? "monthly" : repeat || null,
+      subscription: entryKind === "subscription",
       installments: effectiveInstallments,
       split:
         canSplit && splitEqually
@@ -216,11 +235,14 @@ function QuickEntryForm({
 
     // Optimistic: confirm right away, report a failure if the server disagrees.
     const request = createTransaction(entry);
-    const savedLabel = repeat
-      ? t("savedRepeating", { amount: amountLabel })
-      : effectiveInstallments > 1
-        ? t("savedInstallments", { count: effectiveInstallments, amount: amountLabel })
-        : t("saved", { amount: amountLabel });
+    const savedLabel =
+      entryKind === "subscription"
+        ? t("savedSubscription", { amount: amountLabel })
+        : repeat
+          ? t("savedRepeating", { amount: amountLabel })
+          : effectiveInstallments > 1
+            ? t("savedInstallments", { count: effectiveInstallments, amount: amountLabel })
+            : t("saved", { amount: amountLabel });
     const toastId = toast.success(savedLabel, {
       description: t(`cheers.${pickCheer(form.type)}`),
       action: {
@@ -336,6 +358,22 @@ function QuickEntryForm({
         }}
       />
     );
+  }
+
+  function kindHint(): string {
+    const when = (day: string) => format.dateTime(dayToDate(day), { day: "numeric", month: "long", timeZone: "UTC" });
+    switch (entryKind) {
+      case "installments":
+        return onCard ? t("kindHint.installmentsCard") : t("kindHint.installments");
+      case "subscription":
+        return t("kindHint.subscription", { day: Number(occurredOn.slice(8, 10)) });
+      case "recurring":
+        if (recurringRepeat === "monthEnd") return t("repeatMonthEndHint", { date: when(occurredOn) });
+        if (type === "transfer" || (type === "expense" && onCard)) return t("kindHint.recurringPlain");
+        return type === "income" ? t("kindHint.recurringIncome") : t("kindHint.recurringExpense");
+      default:
+        return type === "income" ? t("kindHint.scheduledIncome") : t("kindHint.scheduledExpense");
+    }
   }
 
   const typeOptions: EntryType[] = canTransfer ? ["expense", "income", "transfer"] : ["expense", "income"];
@@ -485,21 +523,116 @@ function QuickEntryForm({
           </select>
           <ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted-foreground" aria-hidden />
         </label>
-        <label className="flex min-h-11 items-center gap-2 rounded-pill border px-4 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
-          <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
-          <span className="sr-only">{t("date")}</span>
-          <input
-            type="date"
-            required
-            value={occurredOn}
-            onChange={(e) => {
-              const day = e.target.value || todayIn(data.timezone);
-              setOccurredOn(repeat === "monthEnd" ? monthEnd(day) : day);
-            }}
-            className="bg-transparent outline-none"
-          />
-        </label>
+        {entryKind === "single" ? (
+          <label className="flex min-h-11 items-center gap-2 rounded-pill border px-4 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+            <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
+            <span className="sr-only">{t("date")}</span>
+            <input
+              type="date"
+              required
+              value={occurredOn}
+              aria-describedby={scheduled ? "qe-kind-hint" : undefined}
+              onChange={(e) => setOccurredOn(e.target.value || today)}
+              className="bg-transparent outline-none"
+            />
+          </label>
+        ) : null}
       </div>
+
+      <fieldset className="flex flex-col gap-3" data-testid="quick-entry-kind">
+        <legend className="sr-only">{t("kind.label")}</legend>
+        <div
+          className={cn(
+            "grid gap-1 rounded-card bg-surface-muted p-1",
+            kindOptions.length === 4 ? "grid-cols-4" : "grid-cols-2",
+          )}
+        >
+          {kindOptions.map((option) => (
+            <label
+              key={option}
+              className={cn(
+                "flex min-h-10 cursor-pointer items-center justify-center rounded-md px-1 text-center text-[13px] leading-tight font-medium transition-colors transition-base has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+                entryKind === option ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground",
+              )}
+            >
+              <input
+                type="radio"
+                name="entry-kind"
+                className="sr-only"
+                checked={entryKind === option}
+                onChange={() => {
+                  setKind(option);
+                  if (option === "recurring" && recurringRepeat === "monthEnd") setOccurredOn(monthEnd(occurredOn));
+                }}
+              />
+              {t(`kind.${option === "single" && type !== "expense" ? "once" : option}`)}
+            </label>
+          ))}
+        </div>
+        {entryKind === "installments" ? (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="qe-installments">{t("installmentsCount")}</Label>
+              <NativeSelect
+                id="qe-installments"
+                value={String(installments)}
+                onChange={(e) => setInstallments(Number(e.target.value))}
+              >
+                {Array.from({ length: MAX_INSTALLMENTS - 1 }, (_, i) => i + MIN_INSTALLMENTS).map((n) => (
+                  <option key={n} value={n}>
+                    {t("installmentsOption", {
+                      count: n,
+                      amount: formatMoney(Math.floor(amountMinor / n), data.currency, locale),
+                    })}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <DueDateField
+              label={t("firstInstallmentOn")}
+              value={occurredOn}
+              onChange={(day) => setOccurredOn(day || today)}
+            />
+          </div>
+        ) : entryKind === "subscription" ? (
+          <DueDateField label={t("chargeOn")} value={occurredOn} onChange={(day) => setOccurredOn(day || today)} />
+        ) : entryKind === "recurring" ? (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="qe-repeat">{t("repeat")}</Label>
+              <NativeSelect
+                id="qe-repeat"
+                value={recurringRepeat}
+                onChange={(e) => {
+                  const next = e.target.value as Repeat;
+                  setRecurringRepeat(next);
+                  // End of month: the entry and every repeat fall on the month's
+                  // last day (28, 29, 30 or 31).
+                  if (next === "monthEnd") setOccurredOn(monthEnd(occurredOn));
+                }}
+              >
+                <option value="weekly">{t("repeatWeekly")}</option>
+                <option value="monthly">{t("repeatMonthly")}</option>
+                <option value="monthEnd">{t("repeatMonthEnd")}</option>
+                <option value="yearly">{t("repeatYearly")}</option>
+              </NativeSelect>
+            </div>
+            <DueDateField
+              label={t(type === "income" ? "firstIncomeOn" : type === "expense" ? "firstDueOn" : "firstOn")}
+              value={occurredOn}
+              onChange={(day) => {
+                const next = day || today;
+                setOccurredOn(recurringRepeat === "monthEnd" ? monthEnd(next) : next);
+              }}
+            />
+          </div>
+        ) : null}
+        {entryKind !== "single" || scheduled ? (
+          <p id="qe-kind-hint" className="text-xs text-muted-foreground" data-testid="quick-entry-kind-hint">
+            {kindHint()}
+          </p>
+        ) : null}
+      </fieldset>
 
       <button
         type="button"
@@ -554,55 +687,6 @@ function QuickEntryForm({
               onChange={setIsPrivate}
             />
           ) : null}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="qe-repeat">{t("repeat")}</Label>
-            <NativeSelect
-              id="qe-repeat"
-              value={repeat}
-              aria-describedby={repeat === "monthEnd" ? "qe-repeat-hint" : undefined}
-              onChange={(e) => {
-                const next = e.target.value as Repeat;
-                setRepeat(next);
-                // End of month: the entry and every repeat fall on the month's
-                // last day (28, 29, 30 or 31).
-                if (next === "monthEnd") setOccurredOn(monthEnd(occurredOn));
-              }}
-            >
-              <option value="">{t("repeatNone")}</option>
-              <option value="weekly">{t("repeatWeekly")}</option>
-              <option value="monthly">{t("repeatMonthly")}</option>
-              <option value="monthEnd">{t("repeatMonthEnd")}</option>
-              <option value="yearly">{t("repeatYearly")}</option>
-            </NativeSelect>
-            {repeat === "monthEnd" ? (
-              <span id="qe-repeat-hint" className="text-xs text-muted-foreground">
-                {t("repeatMonthEndHint", {
-                  date: format.dateTime(dayToDate(occurredOn), { day: "numeric", month: "long", timeZone: "UTC" }),
-                })}
-              </span>
-            ) : null}
-          </div>
-          {canInstall ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="qe-installments">{t("installments")}</Label>
-              <NativeSelect
-                id="qe-installments"
-                value={String(installments)}
-                onChange={(e) => setInstallments(Number(e.target.value))}
-              >
-                {Array.from({ length: MAX_INSTALLMENTS }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {n === 1
-                      ? t("installmentsNone")
-                      : t("installmentsOption", {
-                          count: n,
-                          amount: formatMoney(Math.floor(amountMinor / n), data.currency, locale),
-                        })}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-          ) : null}
           {canSplit ? (
             <SwitchRow
               id="qe-split"
@@ -621,6 +705,22 @@ function QuickEntryForm({
         {type === "transfer" ? t("nextDestination") : t("nextCategory")}
       </Button>
     </form>
+  );
+}
+
+function DueDateField({ label, value, onChange }: { label: string; value: string; onChange: (day: string) => void }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor="qe-due-on">{label}</Label>
+      <Input
+        id="qe-due-on"
+        type="date"
+        required
+        value={value}
+        aria-describedby="qe-kind-hint"
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
   );
 }
 

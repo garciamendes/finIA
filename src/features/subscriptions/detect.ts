@@ -10,6 +10,8 @@ export type Charge<C = unknown> = {
   ruleId: string | null;
   /** The rule repeats every month (so two entries are enough to call it a subscription). */
   monthlyRule: boolean;
+  /** Posted by a monthly rule the person marked as a subscription: one charge is enough (ADR-062). */
+  subscriptionRule?: boolean;
   /** Category, account and the like: carried through from the latest charge. */
   meta: C;
 };
@@ -99,7 +101,8 @@ export function detectSubscriptions<C>(charges: Charge<C>[], today: string): Sub
     }
 
     const fromRule = run.every((c) => c.monthlyRule);
-    if (run.length < (fromRule ? 2 : MIN_CHARGES)) continue;
+    const marked = run.every((c) => c.subscriptionRule);
+    if (run.length < (marked ? 1 : fromRule ? 2 : MIN_CHARGES)) continue;
 
     let steady = 0;
     let increase: PriceIncrease | null = null;

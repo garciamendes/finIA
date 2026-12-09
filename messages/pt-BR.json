@@ -473,14 +473,11 @@
     "private": "Só eu vejo os detalhes",
     "privateHint": "Os outros veem este valor só dentro dos totais.",
     "repeat": "Repetir",
-    "repeatNone": "Não repete",
     "repeatWeekly": "Toda semana",
     "repeatMonthly": "Todo mês",
     "repeatMonthEnd": "Todo fim de mês",
     "repeatMonthEndHint": "Vence no último dia de cada mês (28, 29, 30 ou 31). O primeiro é em {date}.",
     "repeatYearly": "Todo ano",
-    "installments": "Parcelas",
-    "installmentsNone": "À vista",
     "installmentsOption": "{count}× de {amount}",
     "splitEqually": "Dividir igualmente",
     "splitEquallyHint": "Entre os {count} membros. Ajuste as partes depois no lançamento.",
@@ -495,6 +492,31 @@
       "moreComing": "Que venha mais 🚀",
       "niceOne": "Mandou bem! 🎉",
       "moved": "Trocou de bolso 🔁"
+    },
+    "kind": {
+      "label": "Como é o pagamento",
+      "single": "À vista",
+      "once": "Uma vez",
+      "installments": "Parcelado",
+      "subscription": "Assinatura",
+      "recurring": "Recorrente"
+    },
+    "installmentsCount": "Parcelas",
+    "firstInstallmentOn": "1ª parcela",
+    "chargeOn": "Dia da cobrança",
+    "firstDueOn": "1º vencimento",
+    "firstIncomeOn": "1º recebimento",
+    "firstOn": "Primeira data",
+    "savedSubscription": "Assinatura salva: {amount} todo mês",
+    "kindHint": {
+      "installmentsCard": "Cada parcela entra na fatura do mês dela e aparece em Compras parceladas.",
+      "installments": "As parcelas vencem nesse dia, mês a mês, e cada uma só sai do saldo quando você confirmar que pagou.",
+      "subscription": "Cobra todo dia {day} e já aparece em Assinaturas.",
+      "recurringExpense": "Em cada vencimento, pergunta se você pagou. Até confirmar, não sai do saldo.",
+      "recurringIncome": "Em cada data, pergunta se o dinheiro caiu. Até confirmar, não entra no saldo.",
+      "recurringPlain": "Repete sozinho a partir dessa data.",
+      "scheduledExpense": "Data futura: fica agendado e só sai do saldo quando você confirmar que pagou.",
+      "scheduledIncome": "Data futura: fica agendado e só entra no saldo quando você confirmar que recebeu."
     }
   },
   "more": {
@@ -1174,7 +1196,9 @@
     "confirmReceipt": "Perguntar se recebi",
     "confirmReceiptHint": "No dia, pergunta se o dinheiro caiu (e pede o comprovante). Até você confirmar, não entra no saldo.",
     "confirmPayment": "Perguntar se paguei",
-    "confirmPaymentHint": "No dia do vencimento, pergunta se você pagou (e pede o comprovante). Até você confirmar, não sai do saldo."
+    "confirmPaymentHint": "No dia do vencimento, pergunta se você pagou (e pede o comprovante). Até você confirmar, não sai do saldo.",
+    "isSubscription": "É uma assinatura",
+    "isSubscriptionHint": "Aparece em Assinaturas desde a primeira cobrança."
   },
   "insights": {
     "title": "Análise",
