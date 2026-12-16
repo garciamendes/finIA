@@ -24,6 +24,7 @@ import {
   type ResolveContext,
 } from "./entry";
 import { parseEntryLocally } from "./local-entry";
+import { spokenNumbersToDigits } from "./spoken-numbers";
 import { entryPrompt } from "./prompts";
 
 /** How far back a voice edit looks for the entry it names. */
@@ -227,7 +228,8 @@ export async function proposeEntry(
   mode: "ai" | "local" = "ai",
 ): Promise<EntryCommand> {
   const data = await entryContext(ctx);
-  const text = redact(rawText);
+  // Without the model, amounts dictated as words ("padaria trinta") are read as digits first.
+  const text = mode === "local" ? spokenNumbersToDigits(redact(rawText)) : redact(rawText);
   const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(dayToDate(data.today));
   const out =
     mode === "local"

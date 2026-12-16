@@ -1,5 +1,6 @@
 import { normalizeText } from "@/features/import/merchant";
 import type { EntryModelOutput } from "./entry";
+import { spokenNumbersToDigits } from "./spoken-numbers";
 
 /**
  * Reads short spoken or typed notes without the model ("padaria 30",
@@ -42,7 +43,9 @@ function pickAmount(text: string): { span: string; index: number } | null {
   return { span, index: chosen.index! + chosen[0].indexOf(span) };
 }
 
-export function parseEntryLocally(text: string): EntryModelOutput {
+export function parseEntryLocally(note: string): EntryModelOutput {
+  // Dictation may spell the amount out ("padaria trinta"): read it as digits.
+  const text = spokenNumbersToDigits(note);
   const folded = normalizeText(text);
   const amount = pickAmount(text);
   const action = SET.test(folded) ? "set" : INCREASE.test(folded) ? "increase" : "add";

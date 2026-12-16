@@ -76,7 +76,7 @@ SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
 INSERT INTO ids VALUES ('secret', gen_random_uuid());
 INSERT INTO public.transactions (id, household_id, type, amount_minor, account_id, category_id, occurred_on, description, is_private)
-VALUES (pg_temp.id('secret'), pg_temp.id('h1'), 'expense', 7000, pg_temp.id('acc_main'), pg_temp.id('cat_food'), current_date, 'Gift for Ana', true);
+VALUES (pg_temp.id('secret'), pg_temp.id('h1'), 'expense', 7000, pg_temp.id('acc_main'), pg_temp.id('cat_food'), (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Gift for Ana', true);
 INSERT INTO public.tags (household_id, name) VALUES (pg_temp.id('h1'), 'surprise');
 INSERT INTO public.transaction_tags (transaction_id, tag_id, household_id)
 SELECT pg_temp.id('secret'), id, pg_temp.id('h1') FROM public.tags WHERE name = 'surprise';
@@ -88,11 +88,11 @@ SELECT pg_temp.assert((SELECT count(*) FROM public.transactions WHERE id = pg_te
 SELECT pg_temp.assert((SELECT count(*) FROM public.transaction_tags WHERE transaction_id = pg_temp.id('secret')) = 0, 'nor its tags');
 SELECT pg_temp.assert((SELECT count(*) FROM public.transaction_events WHERE transaction_id = pg_temp.id('secret')) = 0, 'nor its history');
 SELECT pg_temp.assert(
-  (SELECT balance_minor FROM public.account_balances(pg_temp.id('h1'), current_date) WHERE account_id = pg_temp.id('acc_main')) = -8500,
+  (SELECT balance_minor FROM public.account_balances(pg_temp.id('h1'), (now() AT TIME ZONE 'America/Sao_Paulo')::date) WHERE account_id = pg_temp.id('acc_main')) = -8500,
   'account balances still include private entries'
 );
 SELECT pg_temp.assert(
-  (SELECT total_minor FROM public.category_totals(pg_temp.id('h1'), current_date, current_date) WHERE category_id = pg_temp.id('cat_food')) = 7000,
+  (SELECT total_minor FROM public.category_totals(pg_temp.id('h1'), (now() AT TIME ZONE 'America/Sao_Paulo')::date, (now() AT TIME ZONE 'America/Sao_Paulo')::date) WHERE category_id = pg_temp.id('cat_food')) = 7000,
   'category totals still include private entries'
 );
 UPDATE public.transactions SET is_private = false WHERE id = pg_temp.id('secret');
@@ -101,14 +101,14 @@ SELECT pg_temp.assert((SELECT is_private FROM public.transactions WHERE id = pg_
 
 -- Mark as paid: the author marks it paid outside the wallet; balances drop it.
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
-UPDATE public.transactions SET paid_on = current_date, affects_balance = false WHERE id = pg_temp.id('secret');
-SELECT pg_temp.assert((SELECT paid_on FROM public.transactions WHERE id = pg_temp.id('secret')) = current_date, 'the author marks an entry as paid');
+UPDATE public.transactions SET paid_on = (now() AT TIME ZONE 'America/Sao_Paulo')::date, affects_balance = false WHERE id = pg_temp.id('secret');
+SELECT pg_temp.assert((SELECT paid_on FROM public.transactions WHERE id = pg_temp.id('secret')) = (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'the author marks an entry as paid');
 SELECT pg_temp.assert(
-  (SELECT balance_minor FROM public.account_balances(pg_temp.id('h1'), current_date) WHERE account_id = pg_temp.id('acc_main')) = -8500 + (SELECT amount_minor FROM public.transactions WHERE id = pg_temp.id('secret')),
+  (SELECT balance_minor FROM public.account_balances(pg_temp.id('h1'), (now() AT TIME ZONE 'America/Sao_Paulo')::date) WHERE account_id = pg_temp.id('acc_main')) = -8500 + (SELECT amount_minor FROM public.transactions WHERE id = pg_temp.id('secret')),
   'an entry paid outside the wallet leaves account balances'
 );
 SELECT pg_temp.assert(
-  (SELECT total_minor FROM public.category_totals(pg_temp.id('h1'), current_date, current_date) WHERE category_id = pg_temp.id('cat_food')) = 7000,
+  (SELECT total_minor FROM public.category_totals(pg_temp.id('h1'), (now() AT TIME ZONE 'America/Sao_Paulo')::date, (now() AT TIME ZONE 'America/Sao_Paulo')::date) WHERE category_id = pg_temp.id('cat_food')) = 7000,
   'but still counts as spending'
 );
 SELECT pg_temp.assert(
@@ -122,14 +122,14 @@ SELECT pg_temp.assert_fails(
 UPDATE public.transactions SET paid_on = NULL, affects_balance = true WHERE id = pg_temp.id('secret');
 SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000c3');
-UPDATE public.transactions SET paid_on = current_date WHERE household_id = pg_temp.id('h1');
+UPDATE public.transactions SET paid_on = (now() AT TIME ZONE 'America/Sao_Paulo')::date WHERE household_id = pg_temp.id('h1');
 SELECT pg_temp.logout();
 SELECT pg_temp.assert((SELECT count(*) FROM public.transactions WHERE household_id = pg_temp.id('h1') AND paid_on IS NOT NULL) = 0, 'viewers cannot mark entries as paid');
 
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000d4');
-SELECT pg_temp.assert_fails($$SELECT * FROM public.account_balances(pg_temp.id('h1'), current_date)$$, 'outsiders cannot read another household''s balances');
-SELECT pg_temp.assert_fails($$SELECT * FROM public.category_totals(pg_temp.id('h1'), current_date, current_date)$$, 'outsiders cannot read another household''s totals');
-SELECT pg_temp.assert_fails($$SELECT * FROM public.invoice_totals(pg_temp.id('h1'), pg_temp.id('card'), current_date, current_date)$$, 'outsiders cannot read another household''s invoices');
+SELECT pg_temp.assert_fails($$SELECT * FROM public.account_balances(pg_temp.id('h1'), (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$, 'outsiders cannot read another household''s balances');
+SELECT pg_temp.assert_fails($$SELECT * FROM public.category_totals(pg_temp.id('h1'), (now() AT TIME ZONE 'America/Sao_Paulo')::date, (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$, 'outsiders cannot read another household''s totals');
+SELECT pg_temp.assert_fails($$SELECT * FROM public.invoice_totals(pg_temp.id('h1'), pg_temp.id('card'), (now() AT TIME ZONE 'America/Sao_Paulo')::date, (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$, 'outsiders cannot read another household''s invoices');
 SELECT pg_temp.logout();
 
 -- Expense splits (shares are checked at commit; the helpers force the check) -
@@ -147,7 +147,7 @@ $$;
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 INSERT INTO ids VALUES ('dinner', gen_random_uuid());
 INSERT INTO public.transactions (id, household_id, type, amount_minor, account_id, occurred_on)
-VALUES (pg_temp.id('dinner'), pg_temp.id('h1'), 'expense', 10000, pg_temp.id('acc_main'), current_date);
+VALUES (pg_temp.id('dinner'), pg_temp.id('h1'), 'expense', 10000, pg_temp.id('acc_main'), (now() AT TIME ZONE 'America/Sao_Paulo')::date);
 SELECT pg_temp.split(pg_temp.id('dinner'), ARRAY[6000, 4000]::bigint[], ARRAY['00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2']::uuid[]);
 SELECT pg_temp.assert((SELECT sum(share_minor) FROM public.transaction_splits WHERE transaction_id = pg_temp.id('dinner')) = 10000, 'a split whose shares add up is saved');
 SELECT pg_temp.assert_fails(
@@ -215,7 +215,7 @@ UPDATE public.recurring_rules SET paused_at = now() WHERE id = pg_temp.id('rule_
 SELECT pg_temp.assert((SELECT paused_at IS NOT NULL FROM public.recurring_rules WHERE id = pg_temp.id('rule_rent')), 'the owner can pause any rule');
 INSERT INTO ids VALUES ('rule_ana', gen_random_uuid());
 INSERT INTO public.recurring_rules (id, household_id, type, amount_minor, account_id, category_id, frequency, start_on)
-VALUES (pg_temp.id('rule_ana'), pg_temp.id('h1'), 'income', 500000, pg_temp.id('acc_main'), pg_temp.id('cat_income'), 'monthly', (current_date + 10));
+VALUES (pg_temp.id('rule_ana'), pg_temp.id('h1'), 'income', 500000, pg_temp.id('acc_main'), pg_temp.id('cat_income'), 'monthly', ((now() AT TIME ZONE 'America/Sao_Paulo')::date + 10));
 SELECT pg_temp.logout();
 
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
@@ -225,7 +225,7 @@ SELECT pg_temp.assert((SELECT amount_minor FROM public.recurring_rules WHERE id 
 
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000c3');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.recurring_rules (household_id, type, amount_minor, account_id, frequency, start_on) VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), 'monthly', current_date)$$,
+  $$INSERT INTO public.recurring_rules (household_id, type, amount_minor, account_id, frequency, start_on) VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), 'monthly', (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'viewers cannot create rules'
 );
 SELECT pg_temp.assert_fails($$SELECT public.run_due_recurring(pg_temp.id('h1'))$$, 'viewers cannot post due occurrences');
@@ -252,7 +252,7 @@ SELECT pg_temp.logout();
 -- Private rules are hidden like private entries.
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
 INSERT INTO public.recurring_rules (household_id, type, amount_minor, account_id, frequency, start_on, is_private, description)
-VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), 'monthly', current_date + 3, true, 'Therapy');
+VALUES (pg_temp.id('h1'), 'expense', 100, pg_temp.id('acc_main'), 'monthly', (now() AT TIME ZONE 'America/Sao_Paulo')::date + 3, true, 'Therapy');
 SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.assert((SELECT count(*) FROM public.recurring_rules WHERE description = 'Therapy') = 0, 'private rules are hidden from other members');
@@ -295,30 +295,30 @@ SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000b2');
 INSERT INTO ids VALUES ('settle', gen_random_uuid());
 INSERT INTO public.settlements (id, household_id, from_user_id, to_user_id, amount_minor, settled_on, created_by)
-VALUES (pg_temp.id('settle'), pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a1', 4000, current_date, '00000000-0000-0000-0000-0000000000a1');
+VALUES (pg_temp.id('settle'), pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a1', 4000, (now() AT TIME ZONE 'America/Sao_Paulo')::date, '00000000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.assert((SELECT created_by FROM public.settlements WHERE id = pg_temp.id('settle')) = '00000000-0000-0000-0000-0000000000b2', 'a member records a payment they made (author forced)');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.settlements (household_id, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', 100, current_date)$$,
+  $$INSERT INTO public.settlements (household_id, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'members cannot record payments between other members'
 );
 INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on, note)
-VALUES (pg_temp.id('h1'), 'debt', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 1500, current_date, 'Lunch');
+VALUES (pg_temp.id('h1'), 'debt', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 1500, (now() AT TIME ZONE 'America/Sao_Paulo')::date, 'Lunch');
 SELECT pg_temp.assert((SELECT count(*) FROM public.settlements WHERE kind = 'debt' AND note = 'Lunch') = 1, 'a member registers a debt they are part of');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), 'debt', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', 100, current_date)$$,
+  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), 'debt', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'members cannot register debts between other members'
 );
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), 'gift', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 100, current_date)$$,
+  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), 'gift', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'settlement kind is payment or debt'
 );
 INSERT INTO ids VALUES ('lunch', (SELECT id FROM public.settlements WHERE kind = 'debt' AND note = 'Lunch'));
 INSERT INTO ids VALUES ('lunch_paid', gen_random_uuid());
 INSERT INTO public.settlements (id, household_id, kind, from_user_id, to_user_id, amount_minor, settled_on, settles_id)
-VALUES (pg_temp.id('lunch_paid'), pg_temp.id('h1'), 'payment', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 1500, current_date, pg_temp.id('lunch'));
+VALUES (pg_temp.id('lunch_paid'), pg_temp.id('h1'), 'payment', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b2', 1500, (now() AT TIME ZONE 'America/Sao_Paulo')::date, pg_temp.id('lunch'));
 SELECT pg_temp.assert((SELECT settles_id FROM public.settlements WHERE id = pg_temp.id('lunch_paid')) = pg_temp.id('lunch'), 'a payment can mark a debt as paid');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on, settles_id) VALUES (pg_temp.id('h1'), 'payment', '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a1', 1500, current_date, pg_temp.id('lunch'))$$,
+  $$INSERT INTO public.settlements (household_id, kind, from_user_id, to_user_id, amount_minor, settled_on, settles_id) VALUES (pg_temp.id('h1'), 'payment', '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a1', 1500, (now() AT TIME ZONE 'America/Sao_Paulo')::date, pg_temp.id('lunch'))$$,
   'a payment only pays a debt between the same two people, in its direction'
 );
 INSERT INTO public.settlement_receipts (settlement_id, household_id, storage_path, file_name, mime_type, size_bytes)
@@ -347,13 +347,13 @@ DELETE FROM public.settlements WHERE kind = 'debt' AND note = 'Lunch';
 SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.settlements (household_id, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000a1', 100, current_date)$$,
+  $$INSERT INTO public.settlements (household_id, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000a1', 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'settlements are between household members'
 );
 SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000c3');
 SELECT pg_temp.assert_fails(
-  $$INSERT INTO public.settlements (household_id, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000a1', 100, current_date)$$,
+  $$INSERT INTO public.settlements (household_id, from_user_id, to_user_id, amount_minor, settled_on) VALUES (pg_temp.id('h1'), '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000a1', 100, (now() AT TIME ZONE 'America/Sao_Paulo')::date)$$,
   'viewers cannot record settlements'
 );
 DELETE FROM public.settlements WHERE id = pg_temp.id('settle');

@@ -92,15 +92,20 @@ export async function runVoiceCommand(
 ): Promise<VoiceResult> {
   const owner = await keyOwner(token);
   if (!owner) {
+    // Logged (without the text) so a failing Siri Shortcut can be traced in the runtime logs.
+    console.warn("[voice] unknown or revoked key");
     const t = await getTranslations({ locale: fallbackLocale, namespace: "voice.speech" });
     return { ok: false, status: 401, speech: t("invalidKey") };
   }
   const t = await getTranslations({ locale: owner.locale, namespace: "voice.speech" });
-  const failWith = (code: ActionErrorCode): VoiceResult => ({
-    ok: false,
-    status: (STATUS as Partial<Record<ActionErrorCode, number>>)[code] ?? 500,
-    speech: t(`errors.${code in STATUS ? (code as SpokenError) : "unexpected"}`),
-  });
+  const failWith = (code: ActionErrorCode): VoiceResult => {
+    console.warn(`[voice] command not done: ${code}`);
+    return {
+      ok: false,
+      status: (STATUS as Partial<Record<ActionErrorCode, number>>)[code] ?? 500,
+      speech: t(`errors.${code in STATUS ? (code as SpokenError) : "unexpected"}`),
+    };
+  };
 
   const user: CurrentUser = { id: owner.userId, email: null, claims: keyClaims(owner.userId) };
   // Without AI (off, not configured or over the cap) short phrases are still read (ADR-058).

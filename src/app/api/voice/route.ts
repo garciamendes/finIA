@@ -29,7 +29,10 @@ export async function POST(request: NextRequest) {
   if (!limited.allowed) return reply(t("errors.rate_limited"), 429);
 
   const token = bearerToken(request.headers.get("authorization"));
-  if (!token) return reply(t("invalidKey"), 401);
+  if (!token) {
+    console.warn("[voice] request without a voice key");
+    return reply(t("invalidKey"), 401);
+  }
 
   let body: unknown;
   try {
@@ -40,7 +43,10 @@ export async function POST(request: NextRequest) {
     body = null;
   }
   const parsed = voiceCommandSchema.safeParse(body);
-  if (!parsed.success) return reply(t("empty"), 400);
+  if (!parsed.success) {
+    console.warn("[voice] request without text");
+    return reply(t("empty"), 400);
+  }
 
   const result = await runVoiceCommand(token, parsed.data.text, locale);
   return reply(result.speech, result.status, result.entry ? { entry: result.entry } : {});
