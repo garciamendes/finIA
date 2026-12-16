@@ -1,7 +1,7 @@
 "use client";
 
-import { Loader2, Trash2 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -13,8 +13,9 @@ import { Switch } from "@/components/ui/switch";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
 import { useRouter } from "@/i18n/navigation";
 import type { ActionErrorCode } from "@/lib/action-result";
+import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { deleteBankConnection, linkBankAccount, saveBankConnection, setBankAutoImport } from "../actions";
+import { deleteBankConnection, linkBankAccount, saveBankConnection, setBankAutoImport, syncBankNow } from "../actions";
 import type { BankAccount } from "../rows";
 
 export type BankConnectionView = {
@@ -41,7 +42,7 @@ export function BankConnectionForm({
   const [clientSecret, setClientSecret] = useState("");
   const [items, setItems] = useState(connection?.itemIds.join("\n") ?? "");
   const [autoImport, setAutoImport] = useState(connection?.autoImport ?? false);
-  const [busy, setBusy] = useState<"save" | "delete" | "auto" | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | "auto" | "sync" | null>(null);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -74,6 +75,22 @@ export function BankConnectionForm({
     setItems("");
     setAutoImport(false);
     toast.success(t("removed"));
+    router.refresh();
+  }
+
+  async function syncNow() {
+    setBusy("sync");
+    const result = await syncBankNow({ householdId }).catch(() => null);
+    setBusy(null);
+    if (!result?.ok) {
+      toast.error(
+        errorMessage(result ? result.error : "unexpected", result?.ok === false ? result.retryAfterSeconds : 0),
+      );
+      return;
+    }
+    toast.success(t("synced"), {
+      description: result.data.imported > 0 ? t("syncedImported", { count: result.data.imported }) : undefined,
+    });
     router.refresh();
   }
 
@@ -164,6 +181,18 @@ export function BankConnectionForm({
           {connection ? t("saveAndCheck") : t("connect")}
         </Button>
         {connection ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy !== null}
+            onClick={() => void syncNow()}
+            data-testid="bank-sync-now"
+          >
+            {busy === "sync" ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
+            {t("syncNow")}
+          </Button>
+        ) : null}
+        {connection ? (
           <Button type="button" variant="outline" disabled={busy !== null} onClick={() => void remove()}>
             <Trash2 aria-hidden />
             {t("disconnect")}
@@ -180,16 +209,25 @@ export function BankAccountLinks({
   bankAccounts,
   accounts,
   links,
+  currency,
   error,
 }: {
   householdId: string;
   bankAccounts: BankAccount[];
   accounts: { id: string; name: string; isCard: boolean }[];
-  links: { providerAccountId: string; accountId: string; lastSyncedAt: Date | null }[];
+  links: {
+    providerAccountId: string;
+    accountId: string;
+    lastSyncedAt: Date | null;
+    bankBalanceMinor: number | null;
+    bankBalanceAt: Date | null;
+  }[];
+  currency: string;
   error: ActionErrorCode | null;
 }) {
   const t = useTranslations("bank");
   const format = useFormatter();
+  const locale = useLocale();
   const errorMessage = useActionErrorMessage();
   const router = useRouter();
   const ids = useId();
@@ -221,6 +259,7 @@ export function BankAccountLinks({
     <ul className="flex flex-col divide-y" data-testid="bank-accounts">
       {bankAccounts.map((bank) => {
         const current = linked.get(bank.id);
+        const synced = latest(current?.bankBalanceAt ?? null, current?.lastSyncedAt ?? null);
         const options = [...accounts].sort(
           (a, b) => Number(b.isCard === (bank.kind === "card")) - Number(a.isCard === (bank.kind === "card")),
         );
@@ -234,11 +273,12 @@ export function BankAccountLinks({
               <span className="text-sm text-muted-foreground">
                 {[
                   bank.number,
-                  current?.lastSyncedAt
-                    ? t("lastSync", { when: format.relativeTime(current.lastSyncedAt) })
-                    : current
-                      ? t("neverSynced")
-                      : null,
+                  current && current.bankBalanceMinor !== null
+                    ? bank.kind === "card"
+                      ? t("cardUsed", { amount: formatMoney(-current.bankBalanceMinor, currency, locale) })
+                      : t("bankBalance", { amount: formatMoney(current.bankBalanceMinor, currency, locale) })
+                    : null,
+                  current ? (synced ? t("lastSync", { when: format.relativeTime(synced) }) : t("neverSynced")) : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -263,4 +303,9 @@ export function BankAccountLinks({
       })}
     </ul>
   );
+}
+
+function latest(a: Date | null, b: Date | null): Date | null {
+  if (!a || !b) return a ?? b;
+  return a > b ? a : b;
 }

@@ -1,12 +1,12 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { bankAccountLinks, bankConnections, households } from "@/db/schema";
 import type { Tx } from "@/lib/actions/as-user";
 import { addDays, todayIn } from "@/lib/dates";
 import { currencyDigits } from "@/lib/money";
 import { decryptSecret } from "./crypto";
-import { BankError, pluggyApiKey, pluggyTransactions } from "./pluggy";
-import { FIRST_SYNC_DAYS, SYNC_OVERLAP_DAYS, toImportRows } from "./rows";
+import { BankError, pluggyAccount, pluggyApiKey, pluggyTransactions } from "./pluggy";
+import { bankBalance, FIRST_SYNC_DAYS, SYNC_OVERLAP_DAYS, toImportRows } from "./rows";
 
 /** The caller's connection in a household (RLS: only their own is visible). */
 export async function myConnection(tx: Tx, householdId: string) {
@@ -54,4 +54,52 @@ export async function readBankRows(target: BankTarget, apiKey?: string) {
   const key = apiKey ?? (await connectionApiKey(connection));
   const lines = await pluggyTransactions(key, link.providerAccountId, from, today);
   return toImportRows(lines, { timeZone: household.timezone, digits: currencyDigits(household.currency), today });
+}
+
+/** Prefix of the file name of imports the app made by itself (no review). */
+export const AUTO_IMPORT_PREFIX = "Open Finance (auto) · ";
+
+export type LinkBalance = { balanceMinor: number; limitMinor: number | null };
+
+/**
+ * What the bank reports for a linked account now (ADR-063), or null when it
+ * gave nothing usable. Calls the provider, so run it outside a transaction.
+ * Never throws: a missing balance must not stop the entries from coming in.
+ */
+export async function readBankBalance(target: BankTarget, apiKey: string): Promise<LinkBalance | null> {
+  try {
+    const account = await pluggyAccount(apiKey, target.link.providerAccountId);
+    return bankBalance(account.kind, account.balance, currencyDigits(target.household.currency));
+  } catch (error) {
+    if (!(error instanceof BankError)) console.error("[bank] balance read failed", error);
+    return null;
+  }
+}
+
+/**
+ * Makes the linked account show `balance` by moving its initial balance
+ * (`public.apply_bank_balance`). Runs in a savepoint and never throws, so the
+ * import in the same transaction stays. Returns whether it was applied.
+ */
+export async function applyBankBalance(tx: Tx, linkId: string, balance: LinkBalance): Promise<boolean> {
+  try {
+    await tx.transaction((sp) =>
+      sp.execute(sql`select public.apply_bank_balance(${linkId}, ${balance.balanceMinor}, ${balance.limitMinor})`),
+    );
+    return true;
+  } catch (error) {
+    console.error("[bank] applying the bank balance failed", error);
+    return false;
+  }
+}
+
+/**
+ * After the member saved lines read from the bank into a linked account,
+ * applies the last bank balance again, since it already counted them.
+ */
+export async function reapplyBankBalance(tx: Tx, householdId: string, accountId: string): Promise<void> {
+  const target = await bankTarget(tx, householdId, accountId);
+  const balanceMinor = target?.link.bankBalanceMinor;
+  if (!target || balanceMinor === null || balanceMinor === undefined) return;
+  await applyBankBalance(tx, target.link.id, { balanceMinor, limitMinor: null });
 }

@@ -66,8 +66,23 @@ Needs `ANTHROPIC_API_KEY` in the environment. Configurações → IA shows the s
 
 1. Vercel env (Production, server-only): `BANK_SYNC_KEY` from `openssl rand -base64 32`, then redeploy. Without it the "Bank (Open Finance)" settings page says it is not set up and nothing calls Pluggy.
 2. Apply migrations `20261206000724_bank_sync` and `20261206000731_bank_sync_rls` (`pnpm db:push`).
-3. Each member: Settings → Bank (Open Finance) and follow the steps (Meu Pluggy, Pluggy dashboard application, MeuPluggy connector in Demo, item ids). The daily cron (`/api/cron/recurring`) imports for members who turned on "Import automatically every day".
-4. Keep `BANK_SYNC_KEY` stable: a new key makes every member re-enter their Client Secret.
+3. Each member: Settings → Bank (Open Finance) and follow the steps (Meu Pluggy, Pluggy dashboard application, MeuPluggy connector in Demo, item ids). Syncs import new lines for members who turned on "Import automatically" and always make linked accounts follow the bank balance (ADR-063).
+4. Hourly sync (ADR-063): apply migrations `20261216233928_bank_balance` and `20261216233929_bank_balance_rls`, then, with the vault secret from "Notice reminders" below already created, schedule `/api/cron/bank` in the Supabase SQL editor:
+
+```sql
+select cron.schedule('bank-sync', '7 * * * *', $$
+  select net.http_post(
+    url := 'https://byemoney-app.vercel.app/api/cron/bank',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'byemoney_cron_secret')
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000
+  );
+$$);
+```
+
+Without it, banks still sync daily (`/api/cron/recurring`) and whenever a member opens the app. 4. Keep `BANK_SYNC_KEY` stable: a new key makes every member re-enter their Client Secret.
 
 ## Voice commands (ADR-058)
 

@@ -1,6 +1,7 @@
 // A tiny stand-in for the Pluggy API used by the bank sync e2e tests (the app
 // reads PLUGGY_API_URL). Accepts client "e2e-client" / "e2e-secret" and the
-// item "item-e2e-0001", which has a checking account and a credit card.
+// item "item-e2e-0001", which has a checking account and a credit card,
+// with balances (GET /accounts/:id).
 import { createServer } from "node:http";
 
 const PORT = Number(process.env.PLUGGY_STUB_PORT ?? 4020);
@@ -13,8 +14,24 @@ const day = (offset) => {
 };
 
 const accounts = [
-  { id: "acc-checking", name: "Conta Corrente", marketingName: "Banco Stub", number: "0001/12345-6", type: "BANK" },
-  { id: "acc-card", name: "Cartão Stub Black", number: "•••• 4321", type: "CREDIT" },
+  {
+    id: "acc-checking",
+    itemId: "item-e2e-0001",
+    name: "Conta Corrente",
+    marketingName: "Banco Stub",
+    number: "0001/12345-6",
+    type: "BANK",
+    balance: 4321.09,
+  },
+  {
+    id: "acc-card",
+    itemId: "item-e2e-0001",
+    name: "Cartão Stub Black",
+    number: "•••• 4321",
+    type: "CREDIT",
+    balance: 250,
+    creditData: { creditLimit: 8000, availableCreditLimit: 6500 },
+  },
 ];
 
 const transactions = {
@@ -81,6 +98,10 @@ createServer(async (req, res) => {
     return url.searchParams.get("itemId") === "item-e2e-0001"
       ? send(200, { results: accounts })
       : send(404, { message: "item not found" });
+  }
+  if (url.pathname.startsWith("/accounts/")) {
+    const account = accounts.find((a) => a.id === decodeURIComponent(url.pathname.slice("/accounts/".length)));
+    return account ? send(200, account) : send(404, { message: "account not found" });
   }
   if (url.pathname === "/v2/transactions") {
     const list = transactions[url.searchParams.get("accountId") ?? ""];

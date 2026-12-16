@@ -56,19 +56,36 @@ type PluggyAccount = {
   subtype?: string | null;
   currencyCode?: string | null;
   balance?: number | null;
+  itemId?: string | null;
+  creditData?: { creditLimit?: number | null; availableCreditLimit?: number | null } | null;
 };
 
-/** Accounts and cards of one connection (item). */
-export async function pluggyAccounts(apiKey: string, itemId: string): Promise<BankAccount[]> {
-  const body = await call<{ results?: PluggyAccount[] }>(`/accounts?itemId=${encodeURIComponent(itemId)}`, { apiKey });
-  return (body.results ?? []).map((a) => ({
+function toBankAccount(a: PluggyAccount, itemId: string): BankAccount {
+  return {
     id: a.id,
     itemId,
     name: (a.marketingName || a.name || a.number || a.id).slice(0, 80),
     number: a.number ?? null,
     kind: a.type === "CREDIT" ? "card" : "bank",
     currency: a.currencyCode ?? null,
-  }));
+    balance: {
+      balance: a.balance ?? null,
+      creditLimit: a.creditData?.creditLimit ?? null,
+      availableCreditLimit: a.creditData?.availableCreditLimit ?? null,
+    },
+  };
+}
+
+/** Accounts and cards of one connection (item). */
+export async function pluggyAccounts(apiKey: string, itemId: string): Promise<BankAccount[]> {
+  const body = await call<{ results?: PluggyAccount[] }>(`/accounts?itemId=${encodeURIComponent(itemId)}`, { apiKey });
+  return (body.results ?? []).map((a) => toBankAccount(a, itemId));
+}
+
+/** One account or card, with its current balance. */
+export async function pluggyAccount(apiKey: string, accountId: string): Promise<BankAccount> {
+  const a = await call<PluggyAccount>(`/accounts/${encodeURIComponent(accountId)}`, { apiKey });
+  return toBankAccount(a, a.itemId ?? "");
 }
 
 /** Posted and pending lines of one account between two days (inclusive). */

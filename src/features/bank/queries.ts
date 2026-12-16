@@ -26,6 +26,8 @@ export async function getMyBankConnection(claims: JwtClaims, householdId: string
         accountId: bankAccountLinks.accountId,
         label: bankAccountLinks.label,
         lastSyncedAt: bankAccountLinks.lastSyncedAt,
+        bankBalanceMinor: bankAccountLinks.bankBalanceMinor,
+        bankBalanceAt: bankAccountLinks.bankBalanceAt,
       })
       .from(bankAccountLinks)
       .where(eq(bankAccountLinks.connectionId, connection.id));

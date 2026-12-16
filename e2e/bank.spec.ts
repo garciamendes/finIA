@@ -48,4 +48,33 @@ test("connect Pluggy, link a bank account and import its new lines", async ({ pa
   await page.goto("/en/transactions");
   await expect(page.getByText("PADARIA CENTRAL")).toBeVisible();
   await expect(page.getByText("MERCADO PENDENTE")).toHaveCount(0);
+
+  // The balance follows the bank (ADR-063), on a card too (minus the used limit).
+  await page.goto("/en/accounts/new");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Name").fill("Stub card");
+  await page.getByLabel("Type").selectOption("credit_card");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Account created")).toBeVisible();
+
+  await page.goto("/en/settings/bank");
+  await page
+    .getByTestId("bank-accounts")
+    .getByLabel(/Cartão Stub Black/)
+    .selectOption({ label: "Stub card" });
+  await expect(page.getByText("Account linked")).toBeVisible();
+  await page.getByTestId("bank-form").getByLabel("Import automatically").click();
+  await expect(page.getByText("Automatic import on")).toBeVisible();
+  await page.getByTestId("bank-sync-now").click();
+  await expect(page.getByText("Bank synced")).toBeVisible();
+  // Only the card's purchase is new; the account's lines were imported above.
+  await expect(page.getByText("1 new entry from the bank")).toBeVisible();
+  const linked = page.getByTestId("bank-accounts");
+  await expect(linked.getByText(/bank balance \$4,321\.09/)).toBeVisible();
+  await expect(linked.getByText(/used on the card \$1,500\.00/)).toBeVisible();
+
+  await page.goto("/en/accounts");
+  await expect(page.getByTestId("account-row").filter({ hasText: "$4,321.09" })).toHaveCount(1);
+  // Limit 8,000 − used 1,500, both from the bank.
+  await expect(page.getByTestId("account-row").filter({ hasText: "Stub card" })).toContainText("$6,500.00 available");
 });
