@@ -67,6 +67,12 @@ export function EntryAssist({
   const errorMessage = useActionErrorMessage();
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
+  const textInput = useRef<HTMLInputElement>(null);
+  /** Where the browser cannot listen (the app on an iPhone Home Screen), the keyboard's dictation does. */
+  function dictateWithKeyboard() {
+    textInput.current?.focus();
+    toast.info(t("keyboardDictation"), { duration: 8_000 });
+  }
   const [text, setText] = useState(initialText ?? "");
   const [busy, setBusy] = useState<"text" | "receipt" | null>(null);
   const speech = useSpeech({
@@ -76,13 +82,15 @@ export function EntryAssist({
       void submitText(heard);
     },
     onError: (error: SpeechError) =>
-      toast.error(
-        error === "denied"
-          ? t("micDenied", { name: assistantName })
-          : error === "no_speech"
-            ? t("noSpeech")
-            : t("speechFailed"),
-      ),
+      error === "unavailable"
+        ? dictateWithKeyboard()
+        : toast.error(
+            error === "denied"
+              ? t("micDenied", { name: assistantName })
+              : error === "no_speech"
+                ? t("noSpeech")
+                : t("speechFailed"),
+          ),
   });
 
   async function submitText(raw = text) {
@@ -111,7 +119,10 @@ export function EntryAssist({
     if (launched.current) return;
     launched.current = true;
     if (initialText) void submitText(initialText);
-    else if (autoListen && speech.supported) speech.start();
+    else if (autoListen) {
+      if (speech.supported) speech.start();
+      else dictateWithKeyboard();
+    }
     // Runs once, when the sheet opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -152,6 +163,7 @@ export function EntryAssist({
       </label>
       <div className="flex gap-2">
         <Input
+          ref={textInput}
           id={`${id}-text`}
           value={speech.listening ? speech.interim : text}
           maxLength={MAX_ENTRY_TEXT * 2}
@@ -168,12 +180,14 @@ export function EntryAssist({
             }
           }}
         />
-        {speech.supported && (speech.listening || text.trim().length === 0) ? (
+        {speech.listening || text.trim().length === 0 ? (
           <Button
             type="button"
             size="icon"
             variant={speech.listening ? "default" : "outline"}
-            onClick={() => (speech.listening ? speech.stop() : speech.start())}
+            onClick={() =>
+              speech.listening ? speech.stop() : speech.supported ? speech.start() : dictateWithKeyboard()
+            }
             disabled={busy !== null}
             aria-label={speech.listening ? t("stopListening") : t("listen", { name: assistantName })}
             aria-pressed={speech.listening}

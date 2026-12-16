@@ -1517,6 +1517,7 @@
       "micDenied": "Allow the microphone to talk to {name}.",
       "noSpeech": "I didn't hear anything. Tap the microphone and try again.",
       "speechFailed": "Speech recognition failed. Use the keyboard's microphone.",
+      "keyboardDictation": "Tap the keyboard's microphone 🎤 and say, for example: bakery 30. Then tap send.",
       "editTitle": "Update entry?",
       "editHint": "{description}, from {date}",
       "editFrom": "Before",
