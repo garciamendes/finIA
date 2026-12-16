@@ -19,6 +19,8 @@ const editable = z.object({
   description,
   isPrivate: z.boolean().default(false),
   confirmReceipt: z.boolean().default(true),
+  /** Listed on Subscriptions from the first charge (ADR-062). Expenses only. */
+  isSubscription: z.boolean().default(false),
   endOn: z.string().regex(ISO_DAY).nullable().default(null),
 });
 

@@ -6,7 +6,8 @@ import { addMonths, monthStart } from "@/lib/dates";
  * installments the caller can see. An installment counts as paid when:
  * - it was marked as paid (`paidOn`), or
  * - on a credit card, the due date of its invoice is in the past, or
- * - on any other account, its day has come (it already left the balance).
+ * - on any other account, its day has come and it is not waiting for
+ *   "Did you pay it?" (ADR-062).
  * The card rule is an approximation: an invoice paid early still counts its
  * installments as pending until the due date passes (ADR-053).
  */
@@ -21,6 +22,8 @@ export type InstallmentRow = {
   occurredOn: string;
   invoiceMonth: string | null;
   paidOn: string | null;
+  /** Waiting for "Did you pay it?" (only off a card, ADR-061/062). */
+  awaiting?: boolean;
   description: string | null;
   account: { id: string; name: string };
   /** Closing and due day when the account is a credit card. */
@@ -78,7 +81,7 @@ export function installmentDueOn(row: Pick<InstallmentRow, "occurredOn" | "invoi
 
 export function isInstallmentPaid(row: InstallmentRow, today: string): boolean {
   if (row.paidOn !== null) return true;
-  return row.card ? installmentDueOn(row) < today : row.occurredOn <= today;
+  return row.card ? installmentDueOn(row) < today : row.occurredOn <= today && !row.awaiting;
 }
 
 export function planProgress(rows: InstallmentRow[], today: string): PlanProgress {
