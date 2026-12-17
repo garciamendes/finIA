@@ -47,7 +47,13 @@ export default async function NoticesPage({
     <>
       <PageHeader title={t("title")} description={t("description")} />
       {others.length ? (
-        <NoticeComposer key={initialTo ?? ""} householdId={current.id} members={others} initialTo={initialTo} />
+        <NoticeComposer
+          key={initialTo ?? ""}
+          householdId={current.id}
+          members={others}
+          initialTo={initialTo}
+          timeZone={current.timezone}
+        />
       ) : (
         <EmptyState
           icon={UserPlus}

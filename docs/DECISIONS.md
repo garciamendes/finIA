@@ -388,6 +388,8 @@ Next.js 16.4 + React 19.3 + TypeScript strict, Supabase (Postgres/Auth/RLS), Dri
 
 **Amendment (2026-12-07).** An income typed in for today, or posted when its rule was created that same day, counted at once, so one that had not arrived stayed in the balance with no way back. The entry page of an income that counts now offers "Not received yet", which puts it back to waiting. A rule created on the day of an occurrence asks for that occurrence too (only earlier days count as received). Waiting income dated up to today is also left out of `daily_flows` (month income, charts, recap, assistant) and `category_totals`; waiting income after today still feeds the forecast.
 
+**Amendment (reminder time).** The sender picks when the reminder goes out: in 30 minutes, 1, 2 or 4 hours (default), tomorrow at 08:00 or a chosen date and time. Times of day are read on the household clock (Postgres converts `timestamp at time zone`), a chosen time sooner than 15 minutes or later than 7 days is refused (`invalid_reminder_time`), and the insert trigger now keeps the caller's `remind_at` but clamps it to that range. The sweep still runs every 15 minutes, so a reminder can arrive up to 15 minutes late. The sent list says "Reminder at 15:30", "Reminder tomorrow at 08:00" or the weekday.
+
 ## ADR-061 Scheduled bills wait for "Did you pay it?"
 
 **Context.** After ADR-059 the owner asked for the same flow on bills and "for everything": a bill typed in ahead of time or posted by a recurring rule left the balance on its due day even when it had not been paid, so balances, summaries and reports were wrong until it was.

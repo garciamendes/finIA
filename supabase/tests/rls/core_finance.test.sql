@@ -3,6 +3,10 @@
 -- Users: ana (owner of H1, pt-BR), bruno (member of H1), carla (viewer of H1),
 --        dave (owner of H2, unrelated household).
 
+-- Dates in these tests are the São Paulo household's local day (the app uses it too); a UTC
+-- current_date runs a day ahead late in the evening and flips entries to "scheduled".
+SET LOCAL TIME ZONE 'America/Sao_Paulo';
+
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-0000-0000-0000000000a1', 'ana@example.com'),
   ('00000000-0000-0000-0000-0000000000b2', 'bruno@example.com'),

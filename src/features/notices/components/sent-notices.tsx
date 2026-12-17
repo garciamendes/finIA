@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/features/households/use-run-action";
 import { useRouter } from "@/i18n/navigation";
 import { unsendNotice } from "../actions";
+import { localInputValue } from "../remind-time";
 import type { SentNotice } from "../queries";
 
 /** What the reader sent, with who has seen it, and "take back". */
@@ -24,6 +25,20 @@ export function SentNotices({
   const format = useFormatter();
   const router = useRouter();
   const { pending, run } = useRunAction();
+
+  /** "Reminder at 15:30", or with the day when it is not today ("tomorrow at 08:00", "Tue at 19:30"). */
+  const reminderText = (at: string) => {
+    const when = new Date(at);
+    const time = format.dateTime(when, { timeStyle: "short", timeZone });
+    const day = localInputValue(when, timeZone).slice(0, 10);
+    const today = localInputValue(new Date(now), timeZone).slice(0, 10);
+    if (day === today) return t("reminderAt", { time });
+    const tomorrow = localInputValue(new Date(new Date(now).getTime() + 86_400_000), timeZone).slice(0, 10);
+    return t("reminderOn", {
+      day: day === tomorrow ? t("tomorrow") : format.dateTime(when, { weekday: "short", day: "numeric", timeZone }),
+      time,
+    });
+  };
 
   return (
     <ul className="flex flex-col divide-y overflow-hidden rounded-card border bg-surface shadow-xs">
@@ -52,11 +67,7 @@ export function SentNotices({
             {n.reminder && !allSeen ? (
               <span className="flex items-center gap-1 text-xs text-muted-foreground" data-testid="notice-reminder">
                 <BellRing className="size-4" aria-hidden />
-                {n.reminder.sent
-                  ? t("reminderSent")
-                  : t("reminderAt", {
-                      time: format.dateTime(new Date(n.reminder.at), { timeStyle: "short", timeZone }),
-                    })}
+                {n.reminder.sent ? t("reminderSent") : reminderText(n.reminder.at)}
               </span>
             ) : null}
             <div className="-mb-2 flex items-center justify-between gap-2">
