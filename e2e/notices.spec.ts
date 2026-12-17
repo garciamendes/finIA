@@ -103,7 +103,7 @@ test("remind if not seen sends one more push only to who has not opened it", asy
   await composer.getByRole("button", { name: "Send to everyone" }).click();
   await expect(page.getByText("Notice sent to 2 people")).toBeVisible();
   const sent = page.getByTestId("notice-sent").filter({ hasText: "Water bill" });
-  await expect(sent.getByTestId("notice-reminder")).toContainText(/Reminder at .+ if not seen/);
+  await expect(sent.getByTestId("notice-reminder")).toContainText(/Reminder (today |tomorrow )?at .+ if not seen/);
   // The switch goes back off for the next notice.
   await expect(composer.getByRole("switch", { name: "Remind if not seen" })).toHaveAttribute("aria-checked", "false");
 
