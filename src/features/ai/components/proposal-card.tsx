@@ -205,6 +205,7 @@ export function EditProposalCard({
   saving,
   onConfirm,
   onAsNew,
+  onDecline,
   onCancel,
 }: {
   edit: EntryEdit;
@@ -212,6 +213,8 @@ export function EditProposalCard({
   saving: boolean;
   onConfirm: () => void;
   onAsNew: () => void;
+  /** "No" to turning a plain expense into a running tab: nothing is noted. */
+  onDecline: () => void;
   onCancel: () => void;
 }) {
   const t = useTranslations("ai.entry");
@@ -221,6 +224,7 @@ export function EditProposalCard({
   const money = (minor: number) => formatMoney(minor, currency, locale);
   const sign = edit.type === "expense" ? "−" : "+";
   const tab = edit.tab !== null;
+  const convert = edit.tab?.convert === true;
   const day = (iso: string) => format.dateTime(dayToDate(iso), { day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <div className="flex flex-col gap-4" data-testid="ai-edit-proposal">
@@ -229,12 +233,23 @@ export function EditProposalCard({
           <ArrowLeft aria-hidden />
         </Button>
         <div className="flex flex-col">
-          <SheetTitle className="pr-0">{tab ? t("tabTitle") : t("editTitle")}</SheetTitle>
+          <SheetTitle className="pr-0">{convert ? t("convertTitle") : tab ? t("tabTitle") : t("editTitle")}</SheetTitle>
           <SheetDescription className="text-xs">
-            {t(tab ? "tabHint" : "editHint", { description: edit.description, date: day(edit.occurredOn) })}
+            {convert
+              ? t("convertHint", {
+                  description: edit.description,
+                  date: day(edit.occurredOn),
+                  current: money(edit.fromMinor),
+                })
+              : t(tab ? "tabHint" : "editHint", { description: edit.description, date: day(edit.occurredOn) })}
           </SheetDescription>
         </div>
       </div>
+      {convert ? (
+        <p className="text-sm font-medium" data-testid="ai-convert-question">
+          {t("convertQuestion", { description: edit.description })}
+        </p>
+      ) : null}
       <dl className="flex flex-col divide-y rounded-card border">
         {tab ? (
           <Row label={t("tabPurchase")}>
@@ -264,12 +279,12 @@ export function EditProposalCard({
         </Row>
       </dl>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" onClick={onAsNew} disabled={saving}>
-          {t("editAsNew")}
+        <Button variant="outline" onClick={convert ? onDecline : onAsNew} disabled={saving}>
+          {convert ? t("convertDecline") : t("editAsNew")}
         </Button>
         <Button onClick={onConfirm} disabled={saving} data-testid="ai-edit-confirm">
           <Check aria-hidden />
-          {tab ? t("tabConfirm") : t("editConfirm")}
+          {convert ? t("convertConfirm") : tab ? t("tabConfirm") : t("editConfirm")}
         </Button>
       </div>
     </div>

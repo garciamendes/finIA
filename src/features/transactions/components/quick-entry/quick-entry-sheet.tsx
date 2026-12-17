@@ -295,6 +295,10 @@ function QuickEntryForm({
         saving={saving}
         onCancel={() => setAssist(null)}
         onAsNew={() => setAssist({ kind: "text", proposal: { ...assist.proposal, action: "add", edit: null } })}
+        onDecline={() => {
+          toast.info(t2("convertDeclined", { description: edit.description }));
+          onDone();
+        }}
         onConfirm={async () => {
           setSaving(true);
           const result = await applyEntryEdit({
@@ -302,6 +306,7 @@ function QuickEntryForm({
             fromMinor: edit.fromMinor,
             toMinor: edit.toMinor,
             purchaseOn: edit.tab?.purchaseOn ?? null,
+            convert: edit.tab?.convert ?? false,
           }).catch(() => null);
           setSaving(false);
           if (!result?.ok) {

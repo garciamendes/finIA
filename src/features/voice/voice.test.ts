@@ -134,3 +134,17 @@ describe("entry without AI", () => {
     });
   });
 });
+
+describe("yes or no answers", () => {
+  it("reads sim / não", async () => {
+    const { readYesNo } = await import("./wake");
+    expect(readYesNo("Sim")).toBe(true);
+    expect(readYesNo("pode sim.")).toBe(true);
+    expect(readYesNo("Yes")).toBe(true);
+    expect(readYesNo("Não")).toBe(false);
+    expect(readYesNo("não, obrigado")).toBe(false);
+    expect(readYesNo("talvez")).toBeNull();
+    expect(readYesNo(undefined)).toBeNull();
+    expect(readYesNo("simples")).toBeNull();
+  });
+});

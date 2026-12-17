@@ -1531,7 +1531,13 @@
       "tabTotal": "Novo total",
       "tabConfirm": "Anotar",
       "tabAdded": "{amount} anotado em {description}. Total: {total}",
-      "labelNoReceipt": "Descreva o gasto ou fale"
+      "labelNoReceipt": "Descreva o gasto ou fale",
+      "convertTitle": "Virar conta acumulada?",
+      "convertHint": "Você já tem {description} este mês ({date}), com {current}.",
+      "convertQuestion": "Quer transformar {description} em conta acumulada e somar esta compra?",
+      "convertConfirm": "Sim, somar",
+      "convertDecline": "Não",
+      "convertDeclined": "Sem virar conta acumulada não lanço {description} de novo. Nada foi anotado."
     },
     "chat": {
       "title": "Pergunte sobre o seu dinheiro",
@@ -2095,6 +2101,7 @@
       "two": "Adicione a ação “Ditar Texto” e, em Idioma, escolha Português (Brasil), mesmo que a Siri esteja em inglês.",
       "three": "Adicione “Obter Conteúdo do URL” com o endereço acima. Em “Mostrar Mais”: Método POST; em Cabeçalhos, Authorization com o valor “Bearer ” seguido da chave; Corpo da Solicitação JSON com o campo text = Texto Ditado.",
       "four": "Adicione “Falar Texto” com o Conteúdo do URL.",
+      "ask": "Para as perguntas (ex.: quando já existe “Padaria” no mês): adicione “Se” com Conteúdo do URL contém “sim ou não”. Dentro dele: “Ditar Texto”, depois outro “Obter Conteúdo do URL” igual ao primeiro, com mais um campo no JSON: answer = o segundo Texto Ditado; por fim “Falar Texto” com esse novo Conteúdo do URL.",
       "five": "Pronto. Diga “E aí Siri, anotar gasto” (ou “Hey Siri, log expense”) e fale o gasto, por exemplo “padaria 30”.",
       "six": "Sem falar com a Siri: em Ajustes do iPhone → Acessibilidade → Toque → Toque Traseiro, escolha o atalho para dois toques nas costas do iPhone. Também dá para colocá-lo no Botão de Ação ou na tela de início."
     },
@@ -2122,7 +2129,9 @@
         "invalid_input": "Por voz a conta acumulada só aumenta. Para tirar uma compra, abra o app.",
         "unexpected": "Algo deu errado. Abra o app para conferir."
       },
-      "tabAdded": "Anotei {amount} na conta {description}. Total: {total}."
+      "tabAdded": "Anotei {amount} na conta {description}. Total: {total}.",
+      "askTab": "Você já tem {description} este mês, com {current}. Quer que vire conta acumulada e eu some {amount}? Responda sim ou não.",
+      "tabDeclined": "Tudo bem. Sem virar conta acumulada eu não lanço {description} de novo, então não anotei nada."
     }
   }
 }

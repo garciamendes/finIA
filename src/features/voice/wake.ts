@@ -39,3 +39,17 @@ export function stripWakeName(text: string, name: string): string {
     .trim();
   return rest || original.trim();
 }
+
+const YES = /^(sim|s|pode|pode sim|claro|quero|ok|okay|isso|confirmo|confirma|bora|beleza|yes|yeah|yep|sure)\b/;
+const NO = /^(nao|n|no|nope|nem|deixa|cancela|cancelar)\b/;
+
+/** "Sim" / "não" dictated as the answer to a question, or null when it is neither. */
+export function readYesNo(answer: string | null | undefined): boolean | null {
+  const text = fold(answer ?? "")
+    .replace(/[^\p{L}\s]/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+  if (YES.test(text)) return true;
+  if (NO.test(text)) return false;
+  return null;
+}

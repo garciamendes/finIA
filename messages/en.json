@@ -1531,7 +1531,13 @@
       "tabTotal": "New total",
       "tabConfirm": "Note it",
       "tabAdded": "{amount} noted on {description}. Total: {total}",
-      "labelNoReceipt": "Describe it or say it"
+      "labelNoReceipt": "Describe it or say it",
+      "convertTitle": "Make it a running tab?",
+      "convertHint": "You already have {description} this month ({date}), at {current}.",
+      "convertQuestion": "Turn {description} into a running tab and add this purchase?",
+      "convertConfirm": "Yes, add it",
+      "convertDecline": "No",
+      "convertDeclined": "Without a running tab I won't log {description} again. Nothing was noted."
     },
     "chat": {
       "title": "Ask about your money",
@@ -2095,6 +2101,7 @@
       "two": "Add the “Dictate Text” action and pick your language under Language, even if Siri uses another one.",
       "three": "Add “Get Contents of URL” with the URL above. Under “Show More”: Method POST; in Headers, Authorization with the value “Bearer ” followed by the key; Request Body JSON with the field text = Dictated Text.",
       "four": "Add “Speak Text” with the Contents of URL.",
+      "ask": "For questions (e.g. when “Bakery” already exists this month): add “If” with Contents of URL contains “yes or no”. Inside it: “Dictate Text”, then another “Get Contents of URL” like the first, with one more JSON field: answer = the second Dictated Text; then “Speak Text” with the new Contents of URL.",
       "five": "Done. Say “Hey Siri, log expense” and say the expense, for example “bakery 30”.",
       "six": "Without talking to Siri: in iPhone Settings → Accessibility → Touch → Back Tap, pick the shortcut for a double tap on the back of the iPhone. You can also put it on the Action button or the Home Screen."
     },
@@ -2122,7 +2129,9 @@
         "invalid_input": "A running tab only goes up by voice. To remove a purchase, open the app.",
         "unexpected": "Something went wrong. Open the app to check."
       },
-      "tabAdded": "Noted {amount} on the {description} tab. Total: {total}."
+      "tabAdded": "Noted {amount} on the {description} tab. Total: {total}.",
+      "askTab": "You already have {description} this month, at {current}. Should I turn it into a running tab and add {amount}? Answer yes or no.",
+      "tabDeclined": "All right. Without a running tab I won't log {description} again, so nothing was noted."
     }
   }
 }

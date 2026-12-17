@@ -48,6 +48,9 @@ export async function POST(request: NextRequest) {
     return reply(t("empty"), 400);
   }
 
-  const result = await runVoiceCommand(token, parsed.data.text, locale);
-  return reply(result.speech, result.status, result.entry ? { entry: result.entry } : {});
+  const result = await runVoiceCommand(token, parsed.data.text, locale, parsed.data.answer);
+  return reply(result.speech, result.status, {
+    ...(result.entry ? { entry: result.entry } : {}),
+    ...(result.question ? { question: result.question } : {}),
+  });
 }
