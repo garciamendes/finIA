@@ -14,7 +14,14 @@ import { todayIn } from "@/lib/dates";
  * tab can't go down by voice, and a paid tab takes no purchases. A plain
  * "padaria 30" with that tab open arrives here too, as a raise by 30.
  */
-type AmountEdit = { transactionId: string; fromMinor: number; toMinor: number; purchaseOn?: string | null };
+type AmountEdit = {
+  transactionId: string;
+  fromMinor: number;
+  toMinor: number;
+  purchaseOn?: string | null;
+  /** The user said yes to turning a plain expense into a tab first (its amount so far becomes the first purchase). */
+  convert?: boolean;
+};
 
 export async function applyAmountEdit(tx: Tx, edit: AmountEdit) {
   const [{ items } = { items: 0 }] = await tx
@@ -22,6 +29,30 @@ export async function applyAmountEdit(tx: Tx, edit: AmountEdit) {
     .from(transactionItems)
     .where(eq(transactionItems.transactionId, edit.transactionId));
   if (items > 0) return addTabPurchase(tx, edit);
+  if (edit.convert) {
+    const [entry] = await tx
+      .select({
+        householdId: transactions.householdId,
+        type: transactions.type,
+        amountMinor: transactions.amountMinor,
+        occurredOn: transactions.occurredOn,
+        paidOn: transactions.paidOn,
+        splitMode: transactions.splitMode,
+        installmentPlanId: transactions.installmentPlanId,
+      })
+      .from(transactions)
+      .where(and(eq(transactions.id, edit.transactionId), isNull(transactions.deletedAt)));
+    if (!entry || entry.amountMinor !== edit.fromMinor) throw new ActionError("not_found");
+    if (entry.paidOn) throw new ActionError("tab_paid");
+    if (entry.type !== "expense" || entry.splitMode || entry.installmentPlanId) throw new ActionError("invalid_input");
+    await tx.insert(transactionItems).values({
+      transactionId: edit.transactionId,
+      householdId: entry.householdId,
+      amountMinor: entry.amountMinor,
+      occurredOn: entry.occurredOn,
+    });
+    return addTabPurchase(tx, edit);
+  }
 
   const updated = await tx
     .update(transactions)

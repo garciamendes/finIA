@@ -88,6 +88,8 @@ const editSchema = z.object({
   toMinor: z.number().int().min(1).max(MAX_AMOUNT_MINOR),
   /** Day of the purchase when the entry is a running tab. */
   purchaseOn: z.string().regex(ISO_DAY).nullable().optional(),
+  /** Turn the plain expense into a running tab first (the user said yes). */
+  convert: z.boolean().optional(),
 });
 
 /** Confirms "editar padaria para 30" from the quick entry sheet. */

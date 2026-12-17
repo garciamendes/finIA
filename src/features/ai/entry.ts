@@ -239,7 +239,15 @@ export type EntryEdit = {
   fromMinor: number;
   toMinor: number;
   /** The entry is an open running tab (ADR-057): the difference is noted as a purchase on `purchaseOn`. */
-  tab: { purchaseOn: string } | null;
+  tab: {
+    purchaseOn: string;
+    /**
+     * The entry is not a tab yet: "padaria 30" found this month's "Padaria"
+     * still unpaid. It only becomes a tab (what it was so far is its first
+     * purchase) once the user says yes; otherwise nothing is noted.
+     */
+    convert?: boolean;
+  } | null;
 };
 
 /** A proposal plus, for "editar padaria para 30", the entry it changes. */

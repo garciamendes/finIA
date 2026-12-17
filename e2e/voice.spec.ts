@@ -21,10 +21,10 @@ test("voice key adds and edits entries; the deep link opens the edit card", asyn
   const url = await page.getByTestId("voice-url").inputValue();
   expect(url).toMatch(/\/api\/voice$/);
 
-  const say = (text: string, json = true) =>
+  const say = (text: string, json = true, answer?: string) =>
     page.request.post(`/api/voice${json ? "?format=json" : ""}`, {
       headers: { authorization: `Bearer ${token}`, "accept-language": "en-US" },
-      data: { text },
+      data: answer ? { text, answer } : { text },
     });
 
   // The assistant's name at the start is dropped; the entry is saved right away.
@@ -52,6 +52,17 @@ test("voice key adds and edits entries; the deep link opens the edit card", asyn
   await page.getByTestId("ai-edit-confirm").click();
   await expect(page.getByText("Bakery updated to $50.00")).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
+
+  // Another plain "bakery" this month: Siri asks before turning it into a running tab.
+  const asked = await say("bakery 10", false);
+  expect(await asked.text()).toBe(
+    "You already have Bakery this month, at $50.00. Should I turn it into a running tab and add $10.00? Answer yes or no.",
+  );
+  const declined = await say("bakery 10", true, "no");
+  expect(await declined.json()).toMatchObject({ ok: false, speech: expect.stringContaining("nothing was noted") });
+  const accepted = await say("bakery 10", true, "Yes.");
+  expect(accepted.status()).toBe(200);
+  expect((await accepted.json()).speech).toBe("Noted $10.00 on the Bakery tab. Total: $60.00.");
 
   // Turning the shortcut off stops the old key; Siri still gets a sentence to say.
   await page.goto("/en/settings/voice");
