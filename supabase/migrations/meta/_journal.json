@@ -337,6 +337,13 @@
       "when": 1797464369150,
       "tag": "20261216233929_bank_balance_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797547248014,
+      "tag": "20261217224048_security_rpc_mfa",
+      "breakpoints": true
     }
   ]
 }

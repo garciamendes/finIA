@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
-import { db, withRls } from "@/db/client";
+import { db, withRls, type JwtClaims } from "@/db/client";
 import { loadEngagement } from "@/features/engagement/queries";
 import { isSummaryDay, percentChange, previousWeek } from "@/features/engagement/weekly";
 import { upcomingBills } from "@/features/recurring/queries";
@@ -21,6 +21,15 @@ async function safely(label: string, fn: () => Promise<unknown>) {
   } catch (error) {
     console.error(`[push] ${label} failed`, error);
   }
+}
+
+/**
+ * Claims for a server job reading one member's data under RLS. The job acts
+ * for the member like the bank sync does (aal2); without it the `require_mfa`
+ * policy hides every row of members who turned two-step verification on.
+ */
+function memberClaims(userId: string): JwtClaims {
+  return { sub: userId, role: "authenticated", aal: "aal2" };
 }
 
 async function household(id: string) {
@@ -142,7 +151,7 @@ export async function notifyUpcomingBills(): Promise<number> {
       const hh = await household(target.household_id);
       if (!hh) return;
       const tomorrow = addDays(todayIn(hh.timezone), 1);
-      const claims = { sub: target.user_id, role: "authenticated" };
+      const claims = memberClaims(target.user_id);
       const bills = (await upcomingBills(claims, target.household_id, tomorrow, 0)).filter(
         (b) => b.dueOn === tomorrow && (b.kind === "invoice" || b.type === "expense"),
       );
@@ -192,7 +201,7 @@ export async function notifyWeeklySummary(now: Date = new Date()): Promise<numbe
     await safely("weekly", async () => {
       const week = previousWeek(today);
       const before = previousWeek(week.from);
-      const claims = { sub: target.user_id, role: "authenticated" };
+      const claims = memberClaims(target.user_id);
       const [[totals], engagement] = await Promise.all([
         withRls(claims, (tx) =>
           tx.execute<{ spent: string; before: string; top: string | null; entries: number }>(sql`
@@ -267,7 +276,7 @@ export async function notifySubscriptionIncreases(): Promise<number> {
   for (const target of targets) {
     await safely("subscriptions", async () => {
       const today = todayIn(target.timezone);
-      const claims = { sub: target.user_id, role: "authenticated" };
+      const claims = memberClaims(target.user_id);
       const subscriptions = await listSubscriptions(claims, target.household_id, today);
       for (const s of subscriptions) {
         const inc = s.hidden ? null : recentIncrease(s, today, SUBSCRIPTION_ALERT_DAYS);

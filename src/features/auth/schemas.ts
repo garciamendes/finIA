@@ -59,7 +59,8 @@ export const passkeyDeleteSchema = z.object({ passkeyId: z.uuid() });
 export function safeNextPath(next: string | null | undefined): string | null {
   if (!next) return null;
   if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
-  if (next.includes("://")) return null;
+  // Browsers drop tabs and newlines from URLs and read a backslash as "/", so "/\t/evil.com" would become "//evil.com".
+  if (next.includes("://") || next.includes("\\") || /[\u0000-\u001f\u007f]/.test(next)) return null;
   return next;
 }
 
