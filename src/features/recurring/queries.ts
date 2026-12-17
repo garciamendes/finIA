@@ -14,6 +14,8 @@ export type RuleSummary = {
   isPrivate: boolean;
   /** Income: each occurrence waits for "Did you receive it?" (ADR-059). */
   confirmReceipt: boolean;
+  /** Marked as a subscription (ADR-062). */
+  isSubscription: boolean;
   frequency: (typeof RECURRING_FREQUENCIES)[number];
   intervalCount: number;
   startOn: string;
@@ -36,6 +38,7 @@ type RuleRow = {
   description: string | null;
   is_private: boolean;
   confirm_receipt: boolean;
+  is_subscription: boolean;
   frequency: RuleSummary["frequency"];
   interval_count: number;
   start_on: string;
@@ -59,7 +62,7 @@ type RuleRow = {
 export async function listRules(claims: JwtClaims, householdId: string, id?: string): Promise<RuleSummary[]> {
   const rows = await withRls(claims, (tx) =>
     tx.execute<RuleRow>(sql`
-      select r.id, r.type, r.amount_minor, r.description, r.is_private, r.confirm_receipt, r.frequency, r.interval_count,
+      select r.id, r.type, r.amount_minor, r.description, r.is_private, r.confirm_receipt, r.is_subscription, r.frequency, r.interval_count,
              r.start_on::text as start_on, r.end_on::text as end_on, r.next_on::text as next_on, r.generated_count,
              r.paused_at::text as paused_at, r.last_error,
              a.id as account_id, a.name as account_name, ta.id as to_account_id, ta.name as to_account_name,
@@ -81,6 +84,7 @@ export async function listRules(claims: JwtClaims, householdId: string, id?: str
     description: r.description,
     isPrivate: r.is_private,
     confirmReceipt: r.confirm_receipt,
+    isSubscription: r.is_subscription,
     frequency: r.frequency,
     intervalCount: r.interval_count,
     startOn: r.start_on,

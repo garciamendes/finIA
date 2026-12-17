@@ -18,7 +18,7 @@ import type { CurrentUser } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/money";
 import { applyAmountEdit } from "./apply";
 import { hashVoiceToken } from "./token";
-import { assistantName, stripWakeName } from "./wake";
+import { assistantName, readYesNo, stripWakeName } from "./wake";
 
 export type VoiceResult = {
   ok: boolean;
@@ -26,6 +26,8 @@ export type VoiceResult = {
   speech: string;
   /** HTTP status for JSON callers. */
   status: number;
+  /** Set when the reply is a question: send the same text again with `answer` ("sim"/"não"). */
+  question?: "convert_to_tab";
   entry?: { id: string; action: "add" | "set" | "increase"; amountMinor: number; description: string };
 };
 
@@ -89,18 +91,25 @@ export async function runVoiceCommand(
   token: string,
   rawText: string,
   fallbackLocale: "en" | "pt-BR",
+  /** The answer to the question the last reply asked, if any ("sim" / "não"). */
+  answer?: string,
 ): Promise<VoiceResult> {
   const owner = await keyOwner(token);
   if (!owner) {
+    // Logged (without the text) so a failing Siri Shortcut can be traced in the runtime logs.
+    console.warn("[voice] unknown or revoked key");
     const t = await getTranslations({ locale: fallbackLocale, namespace: "voice.speech" });
     return { ok: false, status: 401, speech: t("invalidKey") };
   }
   const t = await getTranslations({ locale: owner.locale, namespace: "voice.speech" });
-  const failWith = (code: ActionErrorCode): VoiceResult => ({
-    ok: false,
-    status: (STATUS as Partial<Record<ActionErrorCode, number>>)[code] ?? 500,
-    speech: t(`errors.${code in STATUS ? (code as SpokenError) : "unexpected"}`),
-  });
+  const failWith = (code: ActionErrorCode): VoiceResult => {
+    console.warn(`[voice] command not done: ${code}`);
+    return {
+      ok: false,
+      status: (STATUS as Partial<Record<ActionErrorCode, number>>)[code] ?? 500,
+      speech: t(`errors.${code in STATUS ? (code as SpokenError) : "unexpected"}`),
+    };
+  };
 
   const user: CurrentUser = { id: owner.userId, email: null, claims: keyClaims(owner.userId) };
   // Without AI (off, not configured or over the cap) short phrases are still read (ADR-058).
@@ -118,7 +127,20 @@ export async function runVoiceCommand(
   try {
     if (command.edit) {
       const edit = command.edit;
-      await withRls(user.claims, (tx) => applyAmountEdit(tx, { ...edit, purchaseOn: edit.tab?.purchaseOn }));
+      if (edit.tab?.convert) {
+        // This month's "Padaria" is not a running tab yet: it only becomes one if the user says so.
+        const yes = readYesNo(answer);
+        const facts = {
+          description: edit.description,
+          current: money(edit.fromMinor),
+          amount: money(edit.toMinor - edit.fromMinor),
+        };
+        if (yes === null) return { ok: false, status: 409, question: "convert_to_tab", speech: t("askTab", facts) };
+        if (!yes) return { ok: false, status: 409, speech: t("tabDeclined", facts) };
+      }
+      await withRls(user.claims, (tx) =>
+        applyAmountEdit(tx, { ...edit, purchaseOn: edit.tab?.purchaseOn, convert: edit.tab?.convert }),
+      );
       revalidatePath("/", "layout");
       return {
         ok: true,

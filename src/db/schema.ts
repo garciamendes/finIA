@@ -334,6 +334,8 @@ export const recurringRules = pgTable(
     endOn: date("end_on", { mode: "string" }),
     /** Each posted occurrence waits for "Did you receive it?" / "Did you pay it?" before it counts (ADR-059, ADR-061). Not for card rules. */
     confirmReceipt: boolean("confirm_receipt").notNull().default(true),
+    /** Marked as a subscription when typed in (streaming, gym...): listed on Subscriptions from the first charge (ADR-062). */
+    isSubscription: boolean("is_subscription").notNull().default(false),
     /** Occurrences already generated; the next one is occurrence number `generated_count`. */
     generatedCount: integer("generated_count").notNull().default(0),
     nextOn: date("next_on", { mode: "string" }),
@@ -1234,6 +1236,12 @@ export const bankAccountLinks = pgTable(
     /** Bank name and account shown in the app, e.g. "Nubank · Cartão". */
     label: text("label").notNull(),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    /**
+     * Last balance the bank reported, in minor units (ADR-063). For cards it is
+     * the used limit as a negative number. Written only by `public.apply_bank_balance`.
+     */
+    bankBalanceMinor: bigint("bank_balance_minor", { mode: "number" }),
+    bankBalanceAt: timestamp("bank_balance_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

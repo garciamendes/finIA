@@ -1,6 +1,6 @@
 {
-  "id": "3d1ff26e-838c-4ed5-ba4f-933eecb331c2",
-  "prevId": "998c4a8a-dfa8-4bed-85f2-70a8256728f0",
+  "id": "6dbfe355-4026-479e-8664-b7cc93b828ba",
+  "prevId": "afc0c72f-b9a5-4345-8da4-2ea149217d4d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3702,6 +3702,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "is_subscription": {
+          "name": "is_subscription",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "generated_count": {
           "name": "generated_count",

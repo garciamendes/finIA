@@ -24,6 +24,7 @@ import {
   type ResolveContext,
 } from "./entry";
 import { parseEntryLocally } from "./local-entry";
+import { spokenNumbersToDigits } from "./spoken-numbers";
 import { entryPrompt } from "./prompts";
 
 /** How far back a voice edit looks for the entry it names. */
@@ -181,6 +182,45 @@ export async function findOpenTab(ctx: AiContext, description: string) {
   return pickEditTarget(rows, "expense", description);
 }
 
+/**
+ * A plain expense a new "padaria 30" could be added to as a running tab: the
+ * latest one this month with a matching name that is not paid, not a tab yet,
+ * not split and not an installment (ADR-057).
+ */
+export async function findTabCandidate(ctx: AiContext, description: string, day: string) {
+  const mineOnly = !can(ctx.household.role, "transactions.edit_any");
+  const monthStart = `${day.slice(0, 7)}-01`;
+  const rows = await withRls(ctx.user.claims, (tx) =>
+    tx
+      .select({
+        id: transactions.id,
+        type: transactions.type,
+        description: transactions.description,
+        amountMinor: transactions.amountMinor,
+        occurredOn: transactions.occurredOn,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.householdId, ctx.household.id),
+          eq(transactions.type, "expense"),
+          isNull(transactions.deletedAt),
+          isNull(transactions.paidOn),
+          isNull(transactions.splitMode),
+          isNull(transactions.installmentPlanId),
+          isNotNull(transactions.description),
+          gte(transactions.occurredOn, monthStart),
+          sql`${transactions.occurredOn} < (${monthStart}::date + interval '1 month')`,
+          sql`not exists (select 1 from public.transaction_items i where i.transaction_id = ${transactions.id})`,
+          mineOnly ? eq(transactions.createdBy, ctx.user.id) : undefined,
+        ),
+      )
+      .orderBy(desc(transactions.occurredOn), desc(transactions.createdAt))
+      .limit(100),
+  );
+  return pickEditTarget(rows, "expense", description);
+}
+
 /** AI errors after which a short note is still read without the model. */
 const LOCAL_FALLBACK: ActionErrorCode[] = ["ai_unavailable", "ai_disabled", "ai_limit"];
 
@@ -227,7 +267,8 @@ export async function proposeEntry(
   mode: "ai" | "local" = "ai",
 ): Promise<EntryCommand> {
   const data = await entryContext(ctx);
-  const text = redact(rawText);
+  // Without the model, amounts dictated as words ("padaria trinta") are read as digits first.
+  const text = mode === "local" ? spokenNumbersToDigits(redact(rawText)) : redact(rawText);
   const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(dayToDate(data.today));
   const out =
     mode === "local"
@@ -253,7 +294,28 @@ export async function proposeEntry(
     // "padaria 30" with the bakery tab open is one more purchase on it, not a new entry.
     const tab = proposal.type === "expense" ? await findOpenTab(ctx, proposal.description) : null;
     const toMinor = tab ? editedAmount("increase", tab.amountMinor, proposal.amountMinor) : null;
-    if (!tab || toMinor === null) return { ...proposal, edit: null };
+    if (!tab || toMinor === null) {
+      // No tab, but this month's "Padaria" is still open: ask before turning it into one.
+      const plain =
+        proposal.type === "expense" && !tab
+          ? await findTabCandidate(ctx, proposal.description, proposal.occurredOn)
+          : null;
+      const total = plain ? editedAmount("increase", plain.amountMinor, proposal.amountMinor) : null;
+      if (!plain || total === null) return { ...proposal, edit: null };
+      return {
+        ...proposal,
+        action: "increase",
+        edit: {
+          transactionId: plain.id,
+          description: plain.description ?? proposal.description,
+          occurredOn: plain.occurredOn,
+          type: "expense",
+          fromMinor: plain.amountMinor,
+          toMinor: total,
+          tab: { purchaseOn: proposal.occurredOn, convert: true },
+        },
+      };
+    }
     return {
       ...proposal,
       action: "increase",

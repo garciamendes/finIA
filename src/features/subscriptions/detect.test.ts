@@ -47,6 +47,14 @@ describe("detectSubscriptions", () => {
     expect(detectSubscriptions(ruled, TODAY)).toHaveLength(1);
   });
 
+  it("lists a charge from a rule marked as a subscription right away", () => {
+    const first = charge("2026-12-01", 3990, "Academia", { ruleId: "r2", monthlyRule: true, subscriptionRule: true });
+    const [sub] = detectSubscriptions([first], TODAY);
+    expect(sub).toMatchObject({ key: "academia", chargeCount: 1, nextChargeOn: "2027-01-01", active: true });
+    // Without the mark, one charge is not enough.
+    expect(detectSubscriptions([{ ...first, subscriptionRule: false }], TODAY)).toHaveLength(0);
+  });
+
   it("reports a price increase and keeps the new price", () => {
     const [sub] = detectSubscriptions(
       [

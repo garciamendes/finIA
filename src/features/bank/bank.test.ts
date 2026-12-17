@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { bankDay, bankExternalId, parseItemIds, toImportRows, type BankTransaction } from "./rows";
+import { bankBalance, bankDay, bankExternalId, parseItemIds, toImportRows, type BankTransaction } from "./rows";
 
 vi.mock("server-only", () => ({}));
 
@@ -92,5 +92,30 @@ describe("bankExternalId", () => {
 describe("parseItemIds", () => {
   it("splits on lines, commas and spaces, without repeats", () => {
     expect(parseItemIds("a-1\nb-2, a-1  c-3")).toEqual(["a-1", "b-2", "c-3"]);
+  });
+});
+
+describe("bankBalance", () => {
+  it("uses the bank balance of an account", () => {
+    expect(bankBalance("bank", { balance: 1234.56 }, 2)).toEqual({ balanceMinor: 123456, limitMinor: null });
+    expect(bankBalance("bank", { balance: -10.1 }, 2)).toEqual({ balanceMinor: -1010, limitMinor: null });
+  });
+  it("shows minus the used limit on a card, with the limit", () => {
+    expect(bankBalance("card", { balance: 300, creditLimit: 5000, availableCreditLimit: 3800.5 }, 2)).toEqual({
+      balanceMinor: -119950,
+      limitMinor: 500000,
+    });
+  });
+  it("falls back to the card balance when the limit is unknown", () => {
+    expect(bankBalance("card", { balance: 450 }, 2)).toEqual({ balanceMinor: -45000, limitMinor: null });
+    expect(bankBalance("card", { balance: 0, creditLimit: 1000, availableCreditLimit: 1000 }, 2)).toEqual({
+      balanceMinor: 0,
+      limitMinor: 100000,
+    });
+  });
+  it("gives nothing when the bank sent no number", () => {
+    expect(bankBalance("bank", { balance: null }, 2)).toBeNull();
+    expect(bankBalance("card", {}, 2)).toBeNull();
+    expect(bankBalance("bank", { balance: Number.NaN }, 2)).toBeNull();
   });
 });

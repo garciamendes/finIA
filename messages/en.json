@@ -474,14 +474,11 @@
     "private": "Only I see details",
     "privateHint": "Others see this amount only inside totals.",
     "repeat": "Repeat",
-    "repeatNone": "Does not repeat",
     "repeatWeekly": "Every week",
     "repeatMonthly": "Every month",
     "repeatMonthEnd": "Every month on the last day",
     "repeatMonthEndHint": "Due on the last day of each month (28th to 31st). The first one is on {date}.",
     "repeatYearly": "Every year",
-    "installments": "Installments",
-    "installmentsNone": "Single payment",
     "installmentsOption": "{count}× of {amount}",
     "splitEqually": "Split equally",
     "splitEquallyHint": "Between the {count} members. Change shares later on the entry.",
@@ -496,7 +493,33 @@
       "moreComing": "Keep it coming 🚀",
       "niceOne": "Nice one! 🎉",
       "moved": "Switched pockets 🔁"
-    }
+    },
+    "kind": {
+      "label": "How it is paid",
+      "single": "One-off",
+      "once": "Once",
+      "installments": "Installments",
+      "subscription": "Subscription",
+      "recurring": "Recurring"
+    },
+    "installmentsCount": "Number of installments",
+    "firstInstallmentOn": "1st installment",
+    "chargeOn": "Billing day",
+    "firstDueOn": "First due date",
+    "firstIncomeOn": "First payday",
+    "firstOn": "First date",
+    "savedSubscription": "Subscription saved: {amount} every month",
+    "kindHint": {
+      "installmentsCard": "Each installment goes on that month's card bill and shows up in Installment purchases.",
+      "installments": "Installments are due on this day each month, and each one leaves the balance only when you confirm you paid it.",
+      "subscription": "Charged every month on day {day} and listed in Subscriptions right away.",
+      "recurringExpense": "On each due date, asks whether you paid it. Until you confirm, it does not leave the balance.",
+      "recurringIncome": "On each date, asks whether the money arrived. Until you confirm, it stays out of the balance.",
+      "recurringPlain": "Repeats by itself from this date.",
+      "scheduledExpense": "Future date: it is scheduled and leaves the balance only when you confirm you paid it.",
+      "scheduledIncome": "Future date: it is scheduled and enters the balance only when you confirm you received it."
+    },
+    "installmentsShort": "{count}×"
   },
   "more": {
     "title": "More",
@@ -1175,7 +1198,9 @@
     "confirmReceipt": "Ask if I received it",
     "confirmReceiptHint": "On the day, asks whether the money arrived (and for the proof). Until you confirm, it stays out of the balance.",
     "confirmPayment": "Ask if I paid it",
-    "confirmPaymentHint": "On the due day, asks whether you paid it (and for the proof). Until you confirm, it stays out of the balance."
+    "confirmPaymentHint": "On the due day, asks whether you paid it (and for the proof). Until you confirm, it stays out of the balance.",
+    "isSubscription": "It is a subscription",
+    "isSubscriptionHint": "Listed in Subscriptions from the first charge."
   },
   "insights": {
     "title": "Insights",
@@ -1493,6 +1518,7 @@
       "micDenied": "Allow the microphone to talk to {name}.",
       "noSpeech": "I didn't hear anything. Tap the microphone and try again.",
       "speechFailed": "Speech recognition failed. Use the keyboard's microphone.",
+      "keyboardDictation": "Tap the keyboard's microphone 🎤 and say, for example: bakery 30. Then tap send.",
       "editTitle": "Update entry?",
       "editHint": "{description}, from {date}",
       "editFrom": "Before",
@@ -1507,7 +1533,13 @@
       "tabTotal": "New total",
       "tabConfirm": "Note it",
       "tabAdded": "{amount} noted on {description}. Total: {total}",
-      "labelNoReceipt": "Describe it or say it"
+      "labelNoReceipt": "Describe it or say it",
+      "convertTitle": "Make it a running tab?",
+      "convertHint": "You already have {description} this month ({date}), at {current}.",
+      "convertQuestion": "Turn {description} into a running tab and add this purchase?",
+      "convertConfirm": "Yes, add it",
+      "convertDecline": "No",
+      "convertDeclined": "Without a running tab I won't log {description} again. Nothing was noted."
     },
     "chat": {
       "title": "Ask about your money",
@@ -1608,7 +1640,9 @@
     "someone": "Someone",
     "more": "{count, plural, one {And # more entry} other {And # more entries}}",
     "notice": "{name} sent a notice",
-    "open": "View"
+    "open": "View",
+    "bankExpense": "New expense from your bank",
+    "bankIncome": "New income from your bank"
   },
   "mfa": {
     "title": "Two-step verification",
@@ -1890,7 +1924,7 @@
     "description": "Entries from your bank come in on their own, through your own free Meu Pluggy account.",
     "notConfigured": "Bank sync is not set up on this server yet (BANK_SYNC_KEY is missing).",
     "howTitle": "How to connect",
-    "howDescription": "Free for up to 5 banks per person, only for accounts in your own name. Each member connects their own banks. Pluggy refreshes the data once a day.",
+    "howDescription": "Free for up to 5 banks per person, only for accounts in your own name. Each member connects their own banks. Pluggy reads your bank about once a day; ByeMoney checks Pluggy every hour and whenever you open the app.",
     "step1": "Create an account at <meu>meu.pluggy.ai</meu> and connect your banks there (each bank asks for your approval in its app).",
     "step2": "Sign in at <dash>dashboard.pluggy.ai</dash> with the same e-mail, create an application and copy its Client ID and Client Secret.",
     "step3": "In the application, open Demo → Connect account, choose \"MeuPluggy\" (not your bank) and copy the Item ID of each connected bank.",
@@ -1903,18 +1937,18 @@
     "secretHint": "Shown only once in the Pluggy dashboard. Anyone with it can read your bank data.",
     "itemIds": "Item IDs",
     "itemIdsHint": "One per bank, one per line.",
-    "autoImport": "Import automatically every day",
-    "autoImportHint": "New lines are saved with suggested categories. Possible duplicates are left for you to review.",
+    "autoImport": "Import automatically",
+    "autoImportHint": "New purchases and income come in by themselves, with the suggested category. Possible duplicates wait for your review.",
     "connect": "Connect",
     "saveAndCheck": "Save and check",
     "disconnect": "Disconnect",
     "saved": "Connected to Pluggy",
     "removed": "Bank disconnected. Imported entries stay.",
-    "autoOn": "Daily import turned on",
-    "autoOff": "Daily import turned off",
-    "lastError": "The last automatic import failed. Save your keys again to check them.",
+    "autoOn": "Automatic import on",
+    "autoOff": "Automatic import off",
+    "lastError": "The last bank sync failed. Save your keys again to check them.",
     "accountsTitle": "Bank accounts",
-    "accountsDescription": "Choose where each one goes. Then use \"Fetch from the bank\" on the import screen, or turn on the daily import.",
+    "accountsDescription": "Choose where each one goes. The ByeMoney account’s balance follows the bank (on a card, the used limit), and with \"Import automatically\" on, entries come in without you doing anything.",
     "noBankAccounts": "Pluggy returned no accounts for these Item IDs yet.",
     "kindCard": "Card",
     "kindBank": "Account",
@@ -1922,7 +1956,12 @@
     "linked": "Account linked",
     "unlinked": "Account unlinked",
     "lastSync": "last sync {when}",
-    "neverSynced": "not synced yet"
+    "neverSynced": "not synced yet",
+    "bankBalance": "bank balance {amount}",
+    "cardUsed": "used on the card {amount}",
+    "syncNow": "Sync now",
+    "synced": "Bank synced",
+    "syncedImported": "{count, plural, one {# new entry from the bank} other {# new entries from the bank}}"
   },
   "tabs": {
     "title": "Running tabs",
@@ -2078,6 +2117,7 @@
       "two": "Add the “Dictate Text” action and pick your language under Language, even if Siri uses another one.",
       "three": "Add “Get Contents of URL” with the URL above. Under “Show More”: Method POST; in Headers, Authorization with the value “Bearer ” followed by the key; Request Body JSON with the field text = Dictated Text.",
       "four": "Add “Speak Text” with the Contents of URL.",
+      "ask": "For questions (e.g. when “Bakery” already exists this month): add “If” with Contents of URL contains “yes or no”. Inside it: “Dictate Text”, then another “Get Contents of URL” like the first, with one more JSON field: answer = the second Dictated Text; then “Speak Text” with the new Contents of URL.",
       "five": "Done. Say “Hey Siri, log expense” and say the expense, for example “bakery 30”.",
       "six": "Without talking to Siri: in iPhone Settings → Accessibility → Touch → Back Tap, pick the shortcut for a double tap on the back of the iPhone. You can also put it on the Action button or the Home Screen."
     },
@@ -2105,7 +2145,9 @@
         "invalid_input": "A running tab only goes up by voice. To remove a purchase, open the app.",
         "unexpected": "Something went wrong. Open the app to check."
       },
-      "tabAdded": "Noted {amount} on the {description} tab. Total: {total}."
+      "tabAdded": "Noted {amount} on the {description} tab. Total: {total}.",
+      "askTab": "You already have {description} this month, at {current}. Should I turn it into a running tab and add {amount}? Answer yes or no.",
+      "tabDeclined": "All right. Without a running tab I won't log {description} again, so nothing was noted."
     }
   }
 }

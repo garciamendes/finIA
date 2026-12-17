@@ -14,6 +14,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BASE_URL="${RLS_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 PSQL=(psql -v ON_ERROR_STOP=1 -q -X)
+# The tests date entries with current_date while the money functions use the
+# household's local day (America/Sao_Paulo). Run the sessions in that zone so
+# both agree after 21:00 local time (midnight UTC).
+export PGTZ="${PGTZ:-America/Sao_Paulo}"
 
 if [[ "${RLS_SUPABASE:-0}" == "1" ]]; then
   DB_URL="$BASE_URL"

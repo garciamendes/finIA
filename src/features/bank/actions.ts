@@ -8,9 +8,17 @@ import { ActionError, asUser } from "@/lib/actions/as-user";
 import { getCurrentUser } from "@/lib/auth/session";
 import { checkRateLimits, RATE_LIMITS } from "@/lib/rate-limit";
 import type { ImportRow } from "@/features/import/types";
-import { bankTarget, myConnection, readBankRows } from "./connection";
+import {
+  applyBankBalance,
+  bankTarget,
+  connectionApiKey,
+  myConnection,
+  readBankBalance,
+  readBankRows,
+} from "./connection";
 import { bankSyncConfigured, decryptSecret, encryptSecret } from "./crypto";
 import { BankError, pluggyAccounts, pluggyApiKey } from "./pluggy";
+import { syncMyBank } from "./sync";
 import { fetchBankRowsSchema, householdOnlySchema, linkBankAccountSchema, saveBankConnectionSchema } from "./schemas";
 
 async function limited(): Promise<ActionResult<never> | null> {
@@ -131,10 +139,37 @@ export async function fetchBankRows(
   const target = await asUser("bank", (tx) => bankTarget(tx, parsed.data.householdId, parsed.data.accountId));
   if (!target.ok) return target;
   if (!target.data) return fail("bank_not_linked");
+  let read: Awaited<ReturnType<typeof readBankRows>>;
+  let balance: Awaited<ReturnType<typeof readBankBalance>> = null;
   try {
-    const { rows, invalid } = await readBankRows(target.data);
-    return ok({ rows, invalid, label: target.data.link.label });
+    const apiKey = await connectionApiKey(target.data.connection);
+    [read, balance] = await Promise.all([readBankRows(target.data, apiKey), readBankBalance(target.data, apiKey)]);
   } catch (error) {
     return bankFailure(error);
   }
+  // The balance follows the bank now; saving the reviewed lines applies it
+  // again (commitImport), so they are not counted twice (ADR-063).
+  if (balance) {
+    const link = target.data.link;
+    const applied = await asUser("bank", (tx) => applyBankBalance(tx, link.id, balance));
+    if (applied.ok && applied.data) revalidatePath("/", "layout");
+  }
+  return ok({ rows: read.rows, invalid: read.invalid, label: target.data.link.label });
+}
+
+/**
+ * Syncs the member's bank now (Settings → Bank): new lines when automatic
+ * import is on, and the balance of every linked account.
+ */
+export async function syncBankNow(input: unknown): Promise<ActionResult<{ imported: number }>> {
+  const parsed = householdOnlySchema.safeParse(input);
+  if (!parsed.success) return fail("invalid_input");
+  const blocked = await limited();
+  if (blocked) return blocked;
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthorized");
+  const imported = await syncMyBank(user.id, parsed.data.householdId, { force: true });
+  if (imported === null) return fail("not_found");
+  revalidatePath("/", "layout");
+  return ok({ imported });
 }

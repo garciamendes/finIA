@@ -12,7 +12,7 @@ async function setUp(page: Page, name: string) {
 }
 
 async function openQuickEntry(page: Page) {
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: /^Add( transaction)?$/ }).click();
   await expect(page.getByTestId("quick-entry")).toBeVisible();
 }
 
@@ -33,13 +33,20 @@ test("natural-language entry and receipt photo become confirmed entries", async 
   await expect(page.getByText("Saved $45.00")).toBeVisible();
   await expect(page.getByTestId("transaction-row").filter({ hasText: "Bakery" })).toBeVisible();
 
-  // The saved choice is learned: the next "bakery" entry gets its category without AI.
+  // Another "bakery" this month asks before turning the first one into a running tab; "No" notes nothing.
   await openQuickEntry(page);
-  await sheet.getByLabel("Describe it or snap a receipt").fill("spent 12 at the bakery");
+  await sheet.getByLabel("Describe it or snap a receipt").fill("spent 12 at the bakery yesterday");
   await sheet.getByRole("button", { name: "Fill in with AI" }).click();
-  await expect(page.getByTestId("ai-proposal")).toContainText("From your past choices");
-  await page.getByTestId("ai-proposal").getByRole("button", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("ai-convert-question")).toContainText("Turn Bakery into a running tab");
+  await page.getByTestId("ai-edit-proposal").getByRole("button", { name: "No" }).click();
+  await expect(page.getByText("Without a running tab I won't log Bakery again")).toBeVisible();
+
+  // "Yes" turns it into a tab: $45 so far plus this $12.
+  await openQuickEntry(page);
+  await sheet.getByLabel("Describe it or snap a receipt").fill("spent 12 at the bakery yesterday");
+  await sheet.getByRole("button", { name: "Fill in with AI" }).click();
+  await page.getByTestId("ai-edit-confirm").click();
+  await expect(page.getByText("$12.00 noted on Bakery. Total: $57.00")).toBeVisible();
 
   // Receipt: the photo is read, confirmed with one tap and attached to the entry.
   await openQuickEntry(page);

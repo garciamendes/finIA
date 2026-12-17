@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import { after, NextResponse, type NextRequest } from "next/server";
+import { AUTO_IMPORT_PREFIX } from "@/features/bank/connection";
+import { syncMyBank } from "@/features/bank/sync";
 import { sendNoticeReminders } from "@/features/notifications/events";
 import { withRls } from "@/db/client";
 import { getCurrentHousehold } from "@/features/households/queries";
@@ -14,6 +16,8 @@ export type LiveEntry = {
   description: string | null;
   category: string | null;
   author: string | null;
+  /** Came in by itself from the reader's bank (ADR-063), not added by a person. */
+  fromBank?: boolean;
 };
 
 /** A notice another member sent the reader (ADR-060). */
@@ -59,16 +63,19 @@ export async function GET(request: NextRequest) {
       description: string | null;
       category: string | null;
       author: string | null;
+      from_bank: boolean;
     }>(sql`
       select t.id, t.type, t.amount_minor, t.description, c.name as category,
-             coalesce(p.display_name, split_part(p.email, '@', 1)) as author
+             coalesce(p.display_name, split_part(p.email, '@', 1)) as author,
+             coalesce(b.file_name like ${`${AUTO_IMPORT_PREFIX}%`}, false) as from_bank
       from public.transactions t
       left join public.categories c on c.id = t.category_id
       left join public.profiles p on p.id = t.created_by
+      left join public.import_batches b on b.id = t.import_batch_id and b.source = 'bank'
       where t.household_id = ${current.id}
         and t.deleted_at is null
         and t.type in ('expense', 'income')
-        and t.created_by is distinct from ${user.id}
+        and (t.created_by is distinct from ${user.id} or b.file_name like ${`${AUTO_IMPORT_PREFIX}%`})
         and t.created_at > ${since}::timestamptz
         and t.created_at <= ${now!.cursor}::timestamptz
       order by t.created_at
@@ -100,6 +107,7 @@ export async function GET(request: NextRequest) {
       description: r.description,
       category: r.category,
       author: r.author,
+      ...(r.from_bank ? { fromBank: true } : {}),
     })),
     notices: result.notices.map((n) => ({ id: n.id, body: n.body, author: n.author })),
   };
@@ -109,6 +117,12 @@ export async function GET(request: NextRequest) {
     after(() =>
       sendNoticeReminders(current.id).catch((error) => console.error("[live] notice reminders failed", error)),
     );
+  }
+  // Opening the app (first poll) brings the member's bank up to date
+  // (ADR-063), and so does about one poll a minute while it stays open; at
+  // most every 30 minutes, after answering. New entries arrive on a later poll.
+  if (since === null || Math.random() < REMINDER_SWEEP_CHANCE) {
+    after(() => syncMyBank(user.id, current.id).catch((error) => console.error("[live] bank sync failed", error)));
   }
   return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
 }
