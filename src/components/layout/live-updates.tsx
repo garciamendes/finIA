@@ -63,7 +63,10 @@ export function LiveUpdates() {
         }
         for (const e of fresh.slice(0, 3)) {
           const amount = `${e.type === "expense" ? "−" : "+"}${formatMoney(e.amountMinor, data.currency, locale)}`;
-          toast(t(e.type === "expense" ? "expenseAdded" : "incomeAdded", { name: e.author ?? t("someone") }), {
+          const title = e.fromBank
+            ? t(e.type === "expense" ? "bankExpense" : "bankIncome")
+            : t(e.type === "expense" ? "expenseAdded" : "incomeAdded", { name: e.author ?? t("someone") });
+          toast(title, {
             description: [e.description || e.category, amount].filter(Boolean).join(" · "),
           });
         }

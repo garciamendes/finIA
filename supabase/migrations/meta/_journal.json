@@ -323,6 +323,20 @@
       "when": 1796662674141,
       "tag": "20261207165754_entry_kind_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797464368378,
+      "tag": "20261216233928_bank_balance",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797464369150,
+      "tag": "20261216233929_bank_balance_rls",
+      "breakpoints": true
     }
   ]
 }

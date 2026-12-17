@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db/client";
-import { autoImportBankLines } from "@/features/bank/sync";
+import { syncAllBanks } from "@/features/bank/sync";
 import {
   notifyExpectedIncome,
   notifySubscriptionIncreases,
@@ -18,8 +18,9 @@ export const dynamic = "force-dynamic";
  * Daily job (Vercel Cron, see vercel.json): posts every due occurrence of
  * recurring rules in all households, then sends "bills due tomorrow" and
  * "did you receive it?" (expected income, ADR-059) push notifications (once per user, household and day) and, on Mondays, the
- * weekly summary and subscription price rises, then imports new bank lines
- * for members who turned on automatic bank sync. Vercel sends `Authorization: Bearer
+ * weekly summary and subscription price rises, then syncs linked bank
+ * accounts (new lines for members who turned on automatic import, and the
+ * balance; hourly from /api/cron/bank when that schedule is set up). Vercel sends `Authorization: Bearer
  * $CRON_SECRET`; anything else gets 401. Idempotent, so retries are safe.
  */
 export async function GET(request: NextRequest) {
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
     console.error("[cron] subscription alerts failed", error);
     return 0;
   });
-  const imported = await autoImportBankLines().catch((error) => {
+  const imported = await syncAllBanks().catch((error) => {
     console.error("[cron] bank import failed", error);
     return 0;
   });

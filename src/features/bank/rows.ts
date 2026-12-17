@@ -10,6 +10,15 @@ export type BankAccount = {
   number: string | null;
   kind: "bank" | "card";
   currency: string | null;
+  /** What the bank reports now, as provider numbers (see `bankBalance`). */
+  balance: ProviderBalance;
+};
+
+/** The balance fields of a provider account. */
+export type ProviderBalance = {
+  balance?: number | null;
+  creditLimit?: number | null;
+  availableCreditLimit?: number | null;
 };
 
 /** The fields we read from a Pluggy transaction. */
@@ -88,6 +97,34 @@ export function toImportRows(
   }
   rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return { rows, invalid };
+}
+
+/**
+ * The balance a linked account should show, in minor units (ADR-063). A bank
+ * account shows what the bank has. A card shows minus its used limit
+ * (credit limit − available limit, which counts future installments, like the
+ * app's committed card balance); when the limit is unknown, the provider's
+ * balance (Open Finance gives the used limit there too). Null when the bank
+ * gave nothing usable.
+ */
+export function bankBalance(
+  kind: "bank" | "card",
+  b: ProviderBalance,
+  digits: number,
+): { balanceMinor: number; limitMinor: number | null } | null {
+  const toMinor = (n: number | null | undefined) =>
+    typeof n === "number" && Number.isFinite(n) && Math.abs(n) < 1e12 ? Math.round(n * 10 ** digits) : null;
+  if (kind === "bank") {
+    const balanceMinor = toMinor(b.balance);
+    return balanceMinor === null ? null : { balanceMinor, limitMinor: null };
+  }
+  const limit = toMinor(b.creditLimit);
+  const available = toMinor(b.availableCreditLimit);
+  const limitMinor = limit !== null && limit > 0 ? limit : null;
+  const used = limitMinor !== null && available !== null ? limitMinor - available : toMinor(b.balance);
+  if (used === null) return null;
+  // `0 - 0` would be -0.
+  return { balanceMinor: used === 0 ? 0 : -used, limitMinor };
 }
 
 /** Item ids typed by the member: one per line or separated by commas/spaces. */

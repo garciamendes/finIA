@@ -142,6 +142,7 @@ export default async function BankSettingsPage({ params }: { params: Promise<{ l
                     isCard: a.type === "credit_card",
                   }))}
                   links={connection.links}
+                  currency={current.currency}
                 />
               </CardContent>
             </Card>

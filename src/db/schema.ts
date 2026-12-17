@@ -1236,6 +1236,12 @@ export const bankAccountLinks = pgTable(
     /** Bank name and account shown in the app, e.g. "Nubank · Cartão". */
     label: text("label").notNull(),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    /**
+     * Last balance the bank reported, in minor units (ADR-063). For cards it is
+     * the used limit as a negative number. Written only by `public.apply_bank_balance`.
+     */
+    bankBalanceMinor: bigint("bank_balance_minor", { mode: "number" }),
+    bankBalanceAt: timestamp("bank_balance_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
