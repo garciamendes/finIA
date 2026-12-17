@@ -12,7 +12,7 @@ async function setUp(page: Page, name: string) {
 }
 
 async function openQuickEntry(page: Page) {
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: /^Add( transaction)?$/ }).click();
   await expect(page.getByTestId("quick-entry")).toBeVisible();
 }
 
