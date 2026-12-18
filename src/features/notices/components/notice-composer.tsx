@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useActionErrorMessage } from "@/features/auth/use-action-error";
@@ -12,7 +13,8 @@ import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { sendNotice } from "../actions";
 import { initial } from "../format";
-import { NOTICE_MAX_LENGTH, NOTICE_REMINDER_HOURS } from "../schemas";
+import { customDefaults } from "../remind-time";
+import { DEFAULT_REMIND, NOTICE_MAX_LENGTH, REMIND_OPTIONS, TOMORROW_MORNING, type RemindOption } from "../schemas";
 
 export type NoticeMember = { id: string; name: string };
 
@@ -23,12 +25,15 @@ export function NoticeComposer({
   householdId,
   members,
   initialTo,
+  timeZone,
 }: {
   householdId: string;
   /** The other members (not the reader). */
   members: NoticeMember[];
   /** A member id to start with (e.g. "Reply"), or "all". */
   initialTo?: string;
+  /** The household time zone: times of day are read on its clock. */
+  timeZone: string;
 }) {
   const t = useTranslations("notices");
   const router = useRouter();
@@ -43,6 +48,9 @@ export function NoticeComposer({
   const [body, setBody] = useState("");
   const [batchId, setBatchId] = useState(() => crypto.randomUUID());
   const [remind, setRemind] = useState(false);
+  const [remindIn, setRemindIn] = useState<RemindOption>(DEFAULT_REMIND);
+  const [remindAt, setRemindAt] = useState("");
+  const [limits, setLimits] = useState<{ min: string; suggested: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [touched, setTouched] = useState(false);
   const text = body.trim();
@@ -62,8 +70,20 @@ export function NoticeComposer({
         e.preventDefault();
         setTouched(true);
         if (invalid || sending) return;
+        if (remind && remindIn === "custom" && (!remindAt || (limits && remindAt < limits.min))) {
+          toast.error(t("remindTooSoon"));
+          return;
+        }
         setSending(true);
-        const result = await sendNotice({ batchId, householdId, to, body: text, remind }).catch(() => null);
+        const result = await sendNotice({
+          batchId,
+          householdId,
+          to,
+          body: text,
+          remind,
+          remindIn,
+          remindAt: remind && remindIn === "custom" ? remindAt : undefined,
+        }).catch(() => null);
         setSending(false);
         if (!result?.ok) {
           toast.error(
@@ -79,6 +99,7 @@ export function NoticeComposer({
         });
         setBody("");
         setRemind(false);
+        setRemindIn(DEFAULT_REMIND);
         setTouched(false);
         setBatchId(crypto.randomUUID());
         router.refresh();
@@ -164,11 +185,59 @@ export function NoticeComposer({
         <div className="flex min-w-0 flex-col">
           <Label htmlFor="notice-remind">{t("remind")}</Label>
           <span id="notice-remind-hint" className="text-xs text-muted-foreground">
-            {t("remindHint", { hours: NOTICE_REMINDER_HOURS })}
+            {t("remindHint")}
           </span>
         </div>
         <Switch id="notice-remind" checked={remind} onCheckedChange={setRemind} aria-describedby="notice-remind-hint" />
       </div>
+      {remind ? (
+        <fieldset className="-mt-1 flex flex-col gap-2" data-testid="notice-remind-options">
+          <legend className="mb-2 text-sm font-medium">{t("remindWhen")}</legend>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("remindWhen")}>
+            {REMIND_OPTIONS.map((option) => {
+              const active = remindIn === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setRemindIn(option);
+                    if (option === "custom") {
+                      const next = customDefaults(new Date(), timeZone);
+                      setLimits(next);
+                      if (!remindAt || remindAt < next.min) setRemindAt(next.suggested);
+                    }
+                  }}
+                  className={cn(
+                    "inline-flex min-h-10 items-center rounded-pill border px-3 text-sm font-medium transition-base",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "bg-surface text-foreground hover:bg-surface-muted",
+                  )}
+                >
+                  {t(`remindOptions.${option}`, { time: TOMORROW_MORNING })}
+                </button>
+              );
+            })}
+          </div>
+          {remindIn === "custom" ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="notice-remind-at">{t("remindAt")}</Label>
+              <Input
+                id="notice-remind-at"
+                type="datetime-local"
+                step={900}
+                min={limits?.min}
+                value={remindAt}
+                onChange={(e) => setRemindAt(e.target.value)}
+              />
+            </div>
+          ) : null}
+          <span className="text-xs text-muted-foreground">{t("remindSchedule")}</span>
+        </fieldset>
+      ) : null}
       <Button type="submit" disabled={sending} className="self-stretch sm:self-end" data-testid="notice-send">
         {sending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
         {to === "all" ? t("sendAll") : t("sendTo", { name: target })}
