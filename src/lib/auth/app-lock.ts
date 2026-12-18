@@ -1,5 +1,8 @@
 import "server-only";
+import { and, eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
+import { db } from "@/db/client";
+import { appLockSessions } from "@/db/schema";
 import { serverEnv } from "@/lib/env.server";
 import {
   CHALLENGE_TTL_SECONDS,
@@ -54,7 +57,7 @@ function cookieOptions(maxAge: number) {
 
 export async function readLockState(userId: string, sessionId: string | null): Promise<LockState> {
   const jar = await cookies();
-  return lockState({
+  const state = lockState({
     key: appLockKey(),
     userId,
     sessionId,
@@ -62,6 +65,43 @@ export async function readLockState(userId: string, sessionId: string | null): P
     unlockCookie: jar.get(UNLOCK_COOKIE)?.value,
     nowSeconds: nowSeconds(),
   });
+  // Without (a valid) lock cookie the session would count as never locked.
+  // Deleting the cookie must not open a session that turned the lock on
+  // (ADR-065): it stays locked, and with no credential to check, the way back
+  // in is signing in again.
+  if (state.status === "off" && sessionId && (await sessionHasAppLock(userId, sessionId))) {
+    return { status: "locked", lock: null };
+  }
+  return state;
+}
+
+/** True when this session turned the app lock on or unlocked it (server-side record). */
+async function sessionHasAppLock(userId: string, sessionId: string): Promise<boolean> {
+  try {
+    const rows = await db()
+      .select({ sessionId: appLockSessions.sessionId })
+      .from(appLockSessions)
+      .where(and(eq(appLockSessions.sessionId, sessionId), eq(appLockSessions.userId, userId)))
+      .limit(1);
+    return rows.length > 0;
+  } catch (error) {
+    // Fail closed would lock everyone out on a DB blip; every data read needs the DB anyway.
+    console.error("[app-lock] session lookup failed", (error as Error).message);
+    return false;
+  }
+}
+
+/** Remembers on the server that this session is behind the app lock. */
+export async function rememberLockedSession(userId: string, sessionId: string) {
+  await db().insert(appLockSessions).values({ sessionId, userId }).onConflictDoNothing();
+}
+
+/** The lock was turned off for this session. */
+export async function forgetLockedSession(userId: string, sessionId: string | null) {
+  if (!sessionId) return;
+  await db()
+    .delete(appLockSessions)
+    .where(and(eq(appLockSessions.sessionId, sessionId), eq(appLockSessions.userId, userId)));
 }
 
 export async function writeLock(lock: LockPayload) {

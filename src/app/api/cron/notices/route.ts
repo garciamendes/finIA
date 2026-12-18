@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sendNoticeReminders } from "@/features/notifications/events";
 import { cronAuthorized } from "@/lib/cron";
+import { logEvent } from "@/lib/audit/log";
 
 export const dynamic = "force-dynamic";
 
@@ -11,11 +12,15 @@ export const dynamic = "force-dynamic";
  * fallback. Needs `Authorization: Bearer $CRON_SECRET`. Idempotent.
  */
 async function handle(request: NextRequest) {
-  if (!cronAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!cronAuthorized(request)) {
+    await logEvent({ category: "system", action: "system.cron.notices", outcome: "denied" });
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const reminded = await sendNoticeReminders().catch((error) => {
     console.error("[cron] notice reminders failed", error);
     return 0;
   });
+  await logEvent({ category: "system", action: "system.cron.notices", details: { reminded } });
   return NextResponse.json({ reminded });
 }
 

@@ -14,6 +14,7 @@ import {
 import { getCurrentUser } from "@/lib/auth/session";
 import { checkRateLimits, RATE_LIMITS } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { logEvent } from "@/lib/audit/log";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -29,7 +30,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params;
   if (!UUID.test(id)) return error("not_found", 404);
   const user = await getCurrentUser();
-  if (!user) return error("unauthorized", 401);
+  if (!user) {
+    await logEvent({ category: "api", action: "api.attachment.upload", outcome: "denied", targetId: id });
+    return error("unauthorized", 401);
+  }
 
   const limit = await checkRateLimits([
     { key: `attachments:upload:${user.id}`, rule: RATE_LIMITS.attachmentUploadPerUser },
@@ -81,6 +85,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         })
         .returning({ id: attachments.id, fileName: attachments.fileName }),
     );
+    await logEvent({
+      category: "api",
+      action: "api.attachment.upload",
+      actorId: user.id,
+      householdId: transaction.householdId,
+      targetTable: "attachments",
+      targetId: row?.id ?? null,
+      details: { transactionId: id, mimeType: mime, sizeBytes: bytes.length },
+    });
     return NextResponse.json({ ok: true, data: { ...row, mimeType: mime, sizeBytes: bytes.length } });
   } catch (cause) {
     await supabase.storage.from("attachments").remove([path]);

@@ -101,6 +101,23 @@ export const mfaRecoveryCodes = pgTable(
   (t) => [uniqueIndex("mfa_recovery_codes_user_hash_key").on(t.userId, t.codeHash)],
 ).enableRLS();
 
+/**
+ * Sessions that turned the app lock (Face ID) on, by Supabase session id. The
+ * lock itself lives in a signed cookie on the device; this server-side row
+ * keeps a session locked when that cookie is deleted (ADR-065). Server-only.
+ */
+export const appLockSessions = pgTable(
+  "app_lock_sessions",
+  {
+    sessionId: uuid("session_id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("app_lock_sessions_user_idx").on(t.userId)],
+).enableRLS();
+
 export const ROLES = ["owner", "member", "viewer"] as const;
 
 export const households = pgTable(
@@ -1311,5 +1328,45 @@ export const voiceTokens = pgTable(
     uniqueIndex("voice_tokens_household_user_key").on(t.householdId, t.userId),
     uniqueIndex("voice_tokens_token_hash_key").on(t.tokenHash),
     check("voice_tokens_token_hash_length", sql`char_length(${t.tokenHash}) = 64`),
+  ],
+).enableRLS();
+
+/**
+ * Audit trail of everything that happens in the app (ADR-066): sign-ins,
+ * security changes, API calls, and every row written in user tables (by a
+ * trigger). Values of sensitive fields are never stored: they are replaced
+ * by a marker, and `sensitive` / `sensitive_fields` say which ones were
+ * there. Written only by the server and by SECURITY DEFINER triggers;
+ * members read their own events, owners read their household's.
+ */
+export const eventLog = pgTable(
+  "event_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+    category: text("category").notNull(),
+    action: text("action").notNull(),
+    outcome: text("outcome").notNull().default("success"),
+    // No foreign keys: events outlive the people and households they mention,
+    // and rows written while a household is being deleted must not fail it.
+    actorId: uuid("actor_id"),
+    householdId: uuid("household_id"),
+    targetTable: text("target_table"),
+    targetId: text("target_id"),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    sensitive: boolean("sensitive").notNull().default(false),
+    sensitiveFields: text("sensitive_fields")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (t) => [
+    index("event_log_actor_idx").on(t.actorId, t.occurredAt),
+    index("event_log_household_idx").on(t.householdId, t.occurredAt),
+    index("event_log_occurred_idx").on(t.occurredAt),
+    check("event_log_category", sql`${t.category} in ('auth', 'security', 'data', 'api', 'system')`),
+    check("event_log_outcome", sql`${t.outcome} in ('success', 'failure', 'denied')`),
   ],
 ).enableRLS();

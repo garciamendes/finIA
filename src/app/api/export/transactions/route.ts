@@ -9,6 +9,7 @@ import { getCurrentHousehold } from "@/features/households/queries";
 import { routing } from "@/i18n/routing";
 import { getCurrentUser } from "@/lib/auth/session";
 import { currencyDigits } from "@/lib/money";
+import { logEvent } from "@/lib/audit/log";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,10 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** CSV of the current household's entries the member can see. `?from&to` (YYYY-MM-DD) and `?locale`. */
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!user) {
+    await logEvent({ category: "api", action: "api.export.transactions", outcome: "denied" });
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const { current } = await getCurrentHousehold(user);
   if (!current) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
@@ -68,6 +72,13 @@ export async function GET(request: NextRequest) {
         r.author,
         r.installment,
       ];
+    });
+    await logEvent({
+      category: "api",
+      action: "api.export.transactions",
+      actorId: user.id,
+      householdId: current.id,
+      details: { from, to, rows: rows.length },
     });
     const name = `byemoney-${t("fileTransactions")}-${new Date().toISOString().slice(0, 10)}.csv`;
     return new NextResponse(toCsv(header, body, delimiter), {

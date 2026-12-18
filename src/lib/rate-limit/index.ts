@@ -3,8 +3,9 @@ import { lt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db/client";
 import { rateLimits } from "@/db/schema";
+import { logEvent } from "@/lib/audit/log";
 import { serverEnv } from "@/lib/env.server";
-import { consume, type RateLimitRule, type RateLimitStore } from "./core";
+import { consume, RATE_LIMITS, type RateLimitRule, type RateLimitStore } from "./core";
 
 const dbStore: RateLimitStore = {
   async increment(key, windowStart) {
@@ -45,7 +46,16 @@ export async function checkRateLimits(
   for (const { key, rule } of checks) {
     try {
       const decision = await consume(dbStore, key, rule);
-      if (!decision.allowed) retryAfter = Math.max(retryAfter, decision.retryAfterSeconds);
+      if (!decision.allowed) {
+        retryAfter = Math.max(retryAfter, decision.retryAfterSeconds);
+        const ruleName = Object.entries(RATE_LIMITS).find(([, r]) => r === rule)?.[0] ?? "custom";
+        await logEvent({
+          category: "security",
+          action: "rate_limit.blocked",
+          outcome: "denied",
+          details: { rule: ruleName },
+        });
+      }
     } catch (error) {
       console.error("[rate-limit] store unavailable, failing open", error);
     }

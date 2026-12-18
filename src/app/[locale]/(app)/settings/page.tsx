@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Database, Download, Landmark, Mic, ShieldCheck, Sparkles } from "lucide-react";
+import { Bell, ChevronRight, Database, Download, Landmark, Mic, ScrollText, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/layout/page-header";
@@ -48,6 +48,12 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
             title: t("security"),
             description: t("securityDescription"),
             icon: ShieldCheck,
+          },
+          {
+            href: "/settings/activity" as const,
+            title: t("activityLog"),
+            description: t("activityLogDescription"),
+            icon: ScrollText,
           },
           {
             href: "/settings/notifications" as const,

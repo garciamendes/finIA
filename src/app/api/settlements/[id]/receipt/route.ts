@@ -13,6 +13,7 @@ import {
 import { getCurrentUser } from "@/lib/auth/session";
 import { checkRateLimits, RATE_LIMITS } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { logEvent } from "@/lib/audit/log";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,7 +29,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params;
   if (!UUID.test(id)) return error("not_found", 404);
   const user = await getCurrentUser();
-  if (!user) return error("unauthorized", 401);
+  if (!user) {
+    await logEvent({ category: "api", action: "api.settlement_receipt.upload", outcome: "denied", targetId: id });
+    return error("unauthorized", 401);
+  }
 
   const limit = await checkRateLimits([
     { key: `attachments:upload:${user.id}`, rule: RATE_LIMITS.attachmentUploadPerUser },
@@ -78,6 +82,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         sizeBytes: bytes.length,
       }),
     );
+    await logEvent({
+      category: "api",
+      action: "api.settlement_receipt.upload",
+      actorId: user.id,
+      householdId: settlement.householdId,
+      targetTable: "settlement_receipts",
+      targetId: id,
+      details: { mimeType: mime, sizeBytes: bytes.length },
+    });
     return NextResponse.json({ ok: true, data: { settlementId: id } });
   } catch (cause) {
     await supabase.storage.from("attachments").remove([path]);
@@ -92,7 +105,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   if (!UUID.test(id)) return new NextResponse(null, { status: 404 });
   const user = await getCurrentUser();
-  if (!user) return new NextResponse(null, { status: 401 });
+  if (!user) {
+    await logEvent({ category: "api", action: "api.settlement_receipt.view", outcome: "denied", targetId: id });
+    return new NextResponse(null, { status: 401 });
+  }
 
   const [row] = await withRls(user.claims, (tx) =>
     tx
@@ -111,6 +127,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (downloadError || !data) return new NextResponse(null, { status: 404 });
 
   const download = request.nextUrl.searchParams.get("download") === "1";
+  await logEvent({
+    category: "api",
+    action: download ? "api.settlement_receipt.download" : "api.settlement_receipt.view",
+    actorId: user.id,
+    targetTable: "settlement_receipts",
+    targetId: id,
+  });
   return new NextResponse(data.stream(), {
     headers: {
       "Content-Type": row.mime,
