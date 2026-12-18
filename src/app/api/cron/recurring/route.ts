@@ -11,6 +11,7 @@ import {
 } from "@/features/notifications/events";
 import { pruneNotificationLog } from "@/lib/push/send";
 import { cronAuthorized } from "@/lib/cron";
+import { logEvent } from "@/lib/audit/log";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,10 @@ export const dynamic = "force-dynamic";
  * $CRON_SECRET`; anything else gets 401. Idempotent, so retries are safe.
  */
 export async function GET(request: NextRequest) {
-  if (!cronAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!cronAuthorized(request)) {
+    await logEvent({ category: "system", action: "system.cron.daily", outcome: "denied" });
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const [row] = await db().execute<{ posted: number }>(sql`select private.generate_recurring(null) as posted`);
   const notified = await notifyUpcomingBills().catch((error) => {
     console.error("[cron] bill notifications failed", error);
@@ -52,7 +56,13 @@ export async function GET(request: NextRequest) {
     return 0;
   });
   await pruneNotificationLog().catch(() => undefined);
-  return NextResponse.json({
+  const [pruned] = await db()
+    .execute<{ pruned: number }>(sql`select private.prune_event_log() as pruned`)
+    .catch((error) => {
+      console.error("[cron] event log prune failed", error);
+      return [{ pruned: 0 }];
+    });
+  const result = {
     posted: Number(row?.posted ?? 0),
     notified,
     incomes,
@@ -60,5 +70,8 @@ export async function GET(request: NextRequest) {
     subscriptions,
     imported,
     reminders,
-  });
+    prunedEvents: Number(pruned?.pruned ?? 0),
+  };
+  await logEvent({ category: "system", action: "system.cron.daily", details: result });
+  return NextResponse.json(result);
 }

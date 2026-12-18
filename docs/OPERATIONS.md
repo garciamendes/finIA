@@ -125,6 +125,13 @@ Check it with `select * from cron.job_run_details order by start_time desc limit
 - `pnpm audit --prod` is clean (2026-12-04). Supabase security advisor: `public.rls_auto_enable()` is no longer executable by `anon`/`authenticated`; the remaining "SECURITY DEFINER executable by authenticated" warnings are the intended RPCs (ADR-013), which check membership and roles themselves.
 - Vercel previews without the Supabase variables answer a 503 page that says so, instead of a 500 on every route.
 
+## Security review 2 and audit trail (ADR-065, ADR-066)
+
+- Supabase Auth → Providers → Email: set **Email OTP expiration** to 600 seconds (10 minutes) or less. Login codes have 6 digits and Supabase Auth can be called directly (it does not go through the app's rate limiter), so a short expiry limits guessing.
+- Supabase Auth → Rate Limits: keep "Token verifications" at the default (30 per 5 minutes per IP) or lower.
+- The audit trail lives in `public.event_log`. Useful queries in the SQL editor: failed and blocked events `select * from event_log where outcome <> 'success' order by occurred_at desc limit 100;`, one person `... where actor_id = '<user id>'`. Sign-in attempts before login are there too (`action like 'auth.%'`, `details->>'accountRef'` is the first 12 hex characters of sha256 of the lower-cased e-mail). Values of sensitive fields are never stored; `sensitive_fields` names them.
+- Every app event is also printed in the Vercel runtime logs as `[event] {...}`.
+
 ## Accessibility checks
 
 - `e2e/a11y.spec.ts` runs axe-core (WCAG 2.1 A/AA) on the login screen and 17 app screens, in light and dark mode, with data on screen. It fails on any violation.

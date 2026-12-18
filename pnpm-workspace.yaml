@@ -8,3 +8,9 @@ ignoredBuiltDependencies:
   - unrs-resolver
   - "@parcel/watcher"
   - "@swc/core"
+
+# Patched transitive versions (security review 2026-12-18; both only used by the
+# service worker build): semver ReDoS GHSA-rfgr-cjwv-66j6, minimatch GHSA-3924-r96c-gp9w.
+overrides:
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  minimatch@>=11.0.6 <11.0.10: ^11.0.10

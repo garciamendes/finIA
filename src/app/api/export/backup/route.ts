@@ -6,6 +6,7 @@ import { BACKUP_FORMAT, BACKUP_VERSION, backupTables } from "@/features/export/q
 import { getCurrentHousehold, listMembers } from "@/features/households/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { can } from "@/lib/permissions/capabilities";
+import { logEvent } from "@/lib/audit/log";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +17,22 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!user) {
+    await logEvent({ category: "api", action: "api.export.backup", outcome: "denied" });
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const { current } = await getCurrentHousehold(user);
   if (!current) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  if (!can(current.role, "data.export")) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (!can(current.role, "data.export")) {
+    await logEvent({
+      category: "api",
+      action: "api.export.backup",
+      outcome: "denied",
+      actorId: user.id,
+      householdId: current.id,
+    });
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
 
   try {
     const [tables, members] = await Promise.all([
@@ -44,6 +57,7 @@ export async function GET() {
       })),
       tables,
     };
+    await logEvent({ category: "api", action: "api.export.backup", actorId: user.id, householdId: current.id });
     const name = `byemoney-backup-${new Date().toISOString().slice(0, 10)}.json`;
     return new NextResponse(JSON.stringify(backup, null, 2), {
       headers: {

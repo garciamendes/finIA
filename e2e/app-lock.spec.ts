@@ -95,3 +95,19 @@ test("app lock can be turned off", async ({ page }) => {
   await page.goto("/en/settings");
   await expect(page).toHaveURL(/\/en\/settings$/);
 });
+
+test("app lock: deleting the lock cookie does not open the session (ADR-065)", async ({ page }) => {
+  test.setTimeout(90_000);
+  await addVirtualAuthenticator(page);
+  await signIn(page, uniqueEmail("lockcookie"));
+  await page.goto("/en/settings/security");
+  await page.getByRole("button", { name: "Turn on app lock" }).click();
+  await expect(page.getByText("App lock is on.")).toBeVisible();
+
+  // An attacker with the browser drops both lock cookies.
+  await page.context().clearCookies({ name: "bm_lock" });
+  await page.context().clearCookies({ name: "bm_unlock" });
+  expect((await page.request.get("/api/live")).status()).toBe(401);
+  await page.goto("/en/settings");
+  await expect(page).toHaveURL(/\/en\/unlock$/);
+});

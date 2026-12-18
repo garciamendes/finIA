@@ -10,7 +10,9 @@ import { z } from "zod";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import {
   clearAppLock,
+  forgetLockedSession,
   readLockState,
+  rememberLockedSession,
   relyingParty,
   takeChallenge,
   writeChallenge,
@@ -20,6 +22,7 @@ import {
 import { DEFAULT_LOCK_TIMEOUT, LOCK_TIMEOUTS } from "@/lib/auth/app-lock-config";
 import type { LockPayload } from "@/lib/auth/app-lock-token";
 import { getSessionState, sessionIdOf } from "@/lib/auth/session";
+import { logEvent } from "@/lib/audit/log";
 import { credentialJsonSchema } from "./schemas";
 
 /**
@@ -80,7 +83,10 @@ export async function enableAppLock(input: unknown): Promise<ActionResult> {
       expectedRPID: rpID,
       requireUserVerification: true,
     });
-    if (!result.verified) return fail("passkey_failed");
+    if (!result.verified) {
+      await logEvent({ category: "security", action: "app_lock.enable", outcome: "failure", actorId: state.user.id });
+      return fail("passkey_failed");
+    }
     const lock: LockPayload = {
       v: 1,
       u: state.user.id,
@@ -90,9 +96,17 @@ export async function enableAppLock(input: unknown): Promise<ActionResult> {
     };
     await writeLock(lock);
     await writeUnlock(lock, sessionId);
+    await rememberLockedSession(state.user.id, sessionId);
+    await logEvent({
+      category: "security",
+      action: "app_lock.enable",
+      actorId: state.user.id,
+      details: { timeout: lock.t },
+    });
     return ok();
   } catch (error) {
     console.error("[app-lock] registration failed", (error as Error).message);
+    await logEvent({ category: "security", action: "app_lock.enable", outcome: "failure", actorId: state.user.id });
     return fail("passkey_failed");
   }
 }
@@ -108,6 +122,12 @@ export async function setAppLockTimeout(input: unknown): Promise<ActionResult> {
   const next = { ...lock.lock, t: parsed.data.timeout };
   await writeLock(next);
   await writeUnlock(next, sessionId);
+  await logEvent({
+    category: "security",
+    action: "app_lock.timeout_changed",
+    actorId: state.user.id,
+    details: { timeout: next.t },
+  });
   return ok();
 }
 
@@ -115,5 +135,7 @@ export async function disableAppLock(): Promise<ActionResult> {
   const state = await getSessionState();
   if (state.status !== "signed_in") return fail("unauthorized");
   await clearAppLock();
+  await forgetLockedSession(state.user.id, sessionIdOf(state.user.claims));
+  await logEvent({ category: "security", action: "app_lock.disable", actorId: state.user.id });
   return ok();
 }

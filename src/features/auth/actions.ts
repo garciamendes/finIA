@@ -14,10 +14,11 @@ import {
   type CredentialRequestOptionsJSON,
   type PasskeyChallenge,
 } from "@/lib/auth/passkeys";
-import { clearAppLock } from "@/lib/auth/app-lock";
+import { emailRef, logEvent } from "@/lib/audit/log";
+import { clearAppLock, forgetLockedSession } from "@/lib/auth/app-lock";
 import { canRemovePasskey, defaultPasskeyName } from "@/lib/auth/login-methods";
 import { needsSecondStep } from "@/lib/auth/mfa";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, getSessionState, sessionIdOf } from "@/lib/auth/session";
 import { checkRateLimits, clientIp, RATE_LIMITS } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/features/profile/queries";
@@ -64,8 +65,15 @@ export async function requestEmailCode(input: { email: string; locale: string })
   });
   if (error) {
     console.error("[auth] signInWithOtp failed", error.code, error.status);
+    await logEvent({
+      category: "auth",
+      action: "auth.login_code.requested",
+      outcome: "failure",
+      details: { accountRef: emailRef(email), reason: error.code ?? "unknown" },
+    });
     return mapOtpError(error);
   }
+  await logEvent({ category: "auth", action: "auth.login_code.requested", details: { accountRef: emailRef(email) } });
   return ok();
 }
 
@@ -89,7 +97,21 @@ export async function verifyEmailCode(input: {
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
-  if (error || !data.session) return mapOtpError(error);
+  if (error || !data.session) {
+    await logEvent({
+      category: "auth",
+      action: "auth.login_code.verified",
+      outcome: "failure",
+      details: { accountRef: emailRef(email), reason: error?.code ?? "no_session" },
+    });
+    return mapOtpError(error);
+  }
+  await logEvent({
+    category: "auth",
+    action: "auth.login_code.verified",
+    actorId: data.session.user.id,
+    details: { accountRef: emailRef(email) },
+  });
 
   const claims = (await supabase.auth.getClaims(data.session.access_token)).data?.claims;
   if (claims && (await needsSecondStep(claims as unknown as Parameters<typeof needsSecondStep>[0]))) {
@@ -121,6 +143,14 @@ export async function completePasskeyLogin(input: unknown): Promise<ActionResult
   if (!parsed.success) return fail("invalid_input");
   const supabase = await createSupabaseServerClient();
   const result = await finishPasskeyLogin(supabase, parsed.data.challengeId, parsed.data.credential);
+  const user = result.ok ? (await supabase.auth.getUser()).data.user : null;
+  await logEvent({
+    category: "auth",
+    action: "auth.passkey_login",
+    outcome: result.ok ? "success" : "failure",
+    actorId: user?.id ?? null,
+    details: result.ok ? {} : { reason: result.error },
+  });
   return result.ok ? ok() : fail(result.error);
 }
 
@@ -141,22 +171,40 @@ export async function completePasskeyRegistration(input: unknown): Promise<Actio
   const name = parsed.data.name ?? defaultPasskeyName((await headers()).get("user-agent") ?? "");
   const supabase = await createSupabaseServerClient();
   const result = await finishPasskeyRegistration(supabase, parsed.data.challengeId, parsed.data.credential, name);
+  await logEvent({
+    category: "security",
+    action: "passkey.added",
+    outcome: result.ok ? "success" : "failure",
+    actorId: (await getCurrentUser())?.id ?? null,
+    targetId: result.ok ? result.data.id : null,
+    details: result.ok ? { name } : { reason: result.error },
+  });
   return result.ok ? ok(result.data) : fail(result.error);
 }
 
 export async function renameMyPasskey(input: { passkeyId: string; name: string }): Promise<ActionResult> {
   const parsed = passkeyRenameSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  if (!(await getCurrentUser())) return fail("unauthorized");
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthorized");
   const supabase = await createSupabaseServerClient();
   const result = await renamePasskey(supabase, parsed.data.passkeyId, parsed.data.name);
+  await logEvent({
+    category: "security",
+    action: "passkey.renamed",
+    outcome: result.ok ? "success" : "failure",
+    actorId: user.id,
+    targetId: parsed.data.passkeyId,
+    details: { name: parsed.data.name },
+  });
   return result.ok ? ok() : fail(result.error);
 }
 
 export async function deleteMyPasskey(input: { passkeyId: string }): Promise<ActionResult> {
   const parsed = passkeyDeleteSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  if (!(await getCurrentUser())) return fail("unauthorized");
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthorized");
 
   const supabase = await createSupabaseServerClient();
   const current = await listPasskeys(supabase);
@@ -166,6 +214,13 @@ export async function deleteMyPasskey(input: { passkeyId: string }): Promise<Act
   if (!canRemovePasskey({ emailCode: true, passkeys: current.data.length })) return fail("last_login_method");
 
   const result = await deletePasskey(supabase, parsed.data.passkeyId);
+  await logEvent({
+    category: "security",
+    action: "passkey.removed",
+    outcome: result.ok ? "success" : "failure",
+    actorId: user.id,
+    targetId: parsed.data.passkeyId,
+  });
   return result.ok ? ok() : fail(result.error);
 }
 
@@ -174,6 +229,11 @@ export async function deleteMyPasskey(input: { passkeyId: string }): Promise<Act
  * signing out is also the way past the lock when Face ID is not available.
  */
 export async function signOut(): Promise<ActionResult> {
+  const state = await getSessionState();
+  if (state.status !== "signed_out") {
+    await forgetLockedSession(state.user.id, sessionIdOf(state.user.claims));
+    await logEvent({ category: "auth", action: "auth.signed_out", actorId: state.user.id });
+  }
   await clearAppLock();
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut({ scope: "local" });

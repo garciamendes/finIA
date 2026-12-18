@@ -1,6 +1,7 @@
 "use server";
 
 import { fail, ok, type ActionResult } from "@/lib/action-result";
+import { logEvent } from "@/lib/audit/log";
 import { deleteRecoveryCodes, redeemRecoveryCode, remainingRecoveryCodes, replaceRecoveryCodes } from "@/lib/auth/mfa";
 import { getSessionState, type CurrentUser } from "@/lib/auth/session";
 import { APP_NAME } from "@/lib/config";
@@ -32,6 +33,13 @@ async function verifyTotp(supabase: Supabase, user: CurrentUser, code: string): 
   const factorId = await verifiedTotpFactorId(supabase);
   if (!factorId) return fail("not_found");
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  await logEvent({
+    category: "auth",
+    action: "mfa.code_checked",
+    outcome: error ? "failure" : "success",
+    actorId: user.id,
+    details: error ? { reason: error.code ?? "unknown" } : {},
+  });
   if (error) return fail(error.code === "mfa_verification_failed" ? "invalid_app_code" : "unexpected");
   return ok();
 }
@@ -84,8 +92,13 @@ export async function confirmTotpEnrollment(input: {
     factorId: parsed.data.factorId,
     code: parsed.data.code,
   });
-  if (error) return fail(error.code === "mfa_verification_failed" ? "invalid_app_code" : "unexpected");
-  return ok({ recoveryCodes: await replaceRecoveryCodes(state.user.id) });
+  if (error) {
+    await logEvent({ category: "security", action: "mfa.enabled", outcome: "failure", actorId: state.user.id });
+    return fail(error.code === "mfa_verification_failed" ? "invalid_app_code" : "unexpected");
+  }
+  const recoveryCodes = await replaceRecoveryCodes(state.user.id);
+  await logEvent({ category: "security", action: "mfa.enabled", actorId: state.user.id });
+  return ok({ recoveryCodes });
 }
 
 /** Second step of login with the authenticator app. */
@@ -108,7 +121,16 @@ export async function redeemLoginRecoveryCode(input: { code: string }): Promise<
 
   const limit = await limitCodeChecks(state.user.id);
   if (!limit.allowed) return fail("rate_limited", { retryAfterSeconds: limit.retryAfterSeconds });
-  return (await redeemRecoveryCode(state.user.id, parsed.data.code)) ? ok() : fail("invalid_recovery_code");
+  const redeemed = await redeemRecoveryCode(state.user.id, parsed.data.code);
+  await logEvent({
+    category: "security",
+    action: "mfa.recovery_code_used",
+    outcome: redeemed ? "success" : "failure",
+    actorId: state.user.id,
+    // A used code also turns two-step verification off.
+    details: redeemed ? { mfaDisabled: true } : {},
+  });
+  return redeemed ? ok() : fail("invalid_recovery_code");
 }
 
 /** Turning it off asks for a current code, so a borrowed unlocked phone is not enough. */
@@ -130,6 +152,7 @@ export async function disableTotp(input: { code: string }): Promise<ActionResult
     if (error) return fail("unexpected");
   }
   await deleteRecoveryCodes(state.user.id);
+  await logEvent({ category: "security", action: "mfa.disabled", actorId: state.user.id });
   // Drop the AAL2 claim from the cookie now that there is no factor behind it.
   await supabase.auth.refreshSession();
   return ok();
@@ -147,7 +170,9 @@ export async function regenerateRecoveryCodes(input: {
   const supabase = await createSupabaseServerClient();
   const verified = await verifyTotp(supabase, state.user, parsed.data.code);
   if (!verified.ok) return verified;
-  return ok({ recoveryCodes: await replaceRecoveryCodes(state.user.id) });
+  const recoveryCodes = await replaceRecoveryCodes(state.user.id);
+  await logEvent({ category: "security", action: "mfa.recovery_codes_regenerated", actorId: state.user.id });
+  return ok({ recoveryCodes });
 }
 
 export async function getRecoveryCodesLeft(): Promise<ActionResult<{ remaining: number }>> {

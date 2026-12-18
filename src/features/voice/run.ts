@@ -19,6 +19,7 @@ import { formatMoney } from "@/lib/money";
 import { applyAmountEdit } from "./apply";
 import { hashVoiceToken } from "./token";
 import { assistantName, readYesNo, stripWakeName } from "./wake";
+import { logEvent } from "@/lib/audit/log";
 
 export type VoiceResult = {
   ok: boolean;
@@ -48,6 +49,14 @@ async function keyOwner(token: string): Promise<KeyOwner | null> {
     .where(eq(voiceTokens.tokenHash, hashVoiceToken(token)))
     .limit(1);
   if (!row) return null;
+  await logEvent({
+    category: "api",
+    action: "api.voice_key.used",
+    actorId: row.userId,
+    householdId: row.householdId,
+    targetTable: "voice_tokens",
+    targetId: row.id,
+  });
   await db().update(voiceTokens).set({ lastUsedAt: new Date() }).where(eq(voiceTokens.id, row.id));
   return row;
 }
@@ -98,6 +107,12 @@ export async function runVoiceCommand(
   if (!owner) {
     // Logged (without the text) so a failing Siri Shortcut can be traced in the runtime logs.
     console.warn("[voice] unknown or revoked key");
+    await logEvent({
+      category: "api",
+      action: "api.voice_key.used",
+      outcome: "denied",
+      details: { reason: "unknown_key" },
+    });
     const t = await getTranslations({ locale: fallbackLocale, namespace: "voice.speech" });
     return { ok: false, status: 401, speech: t("invalidKey") };
   }

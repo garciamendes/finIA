@@ -4,6 +4,7 @@ import { runVoiceCommand } from "@/features/voice/run";
 import { voiceCommandSchema } from "@/features/voice/schemas";
 import { bearerToken } from "@/features/voice/token";
 import { checkRateLimits, RATE_LIMITS } from "@/lib/rate-limit";
+import { logEvent } from "@/lib/audit/log";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
   const token = bearerToken(request.headers.get("authorization"));
   if (!token) {
     console.warn("[voice] request without a voice key");
+    await logEvent({ category: "api", action: "api.voice", outcome: "denied", details: { reason: "no_key" } });
     return reply(t("invalidKey"), 401);
   }
 
@@ -49,6 +51,14 @@ export async function POST(request: NextRequest) {
   }
 
   const result = await runVoiceCommand(token, parsed.data.text, locale, parsed.data.answer);
+  await logEvent({
+    category: "api",
+    action: "api.voice",
+    outcome: result.ok ? "success" : "failure",
+    targetTable: result.entry ? "transactions" : null,
+    targetId: result.entry?.id ?? null,
+    details: { status: result.status, entryAction: result.entry?.action ?? null, question: result.question ?? null },
+  });
   return reply(result.speech, result.status, {
     ...(result.entry ? { entry: result.entry } : {}),
     ...(result.question ? { question: result.question } : {}),

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readLockState, writeUnlock } from "@/lib/auth/app-lock";
+import { readLockState, rememberLockedSession, writeUnlock } from "@/lib/auth/app-lock";
 import { getSessionState, sessionIdOf } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +18,10 @@ export async function POST() {
   if (state.status === "locked") return NextResponse.json({ locked: true });
   const sessionId = sessionIdOf(state.user.claims);
   const lock = await readLockState(state.user.id, sessionId);
-  if (lock.status === "unlocked" && sessionId) await writeUnlock(lock.lock, sessionId);
+  if (lock.status === "unlocked" && sessionId) {
+    await writeUnlock(lock.lock, sessionId);
+    // Sessions that turned the lock on before ADR-065 get their server record here.
+    await rememberLockedSession(state.user.id, sessionId);
+  }
   return NextResponse.json({ locked: false });
 }

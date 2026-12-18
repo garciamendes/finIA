@@ -351,6 +351,20 @@
       "when": 1797547248014,
       "tag": "20261217224048_security_rpc_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797601892702,
+      "tag": "20261218135132_event_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797601898920,
+      "tag": "20261218135138_event_log_rls",
+      "breakpoints": true
     }
   ]
 }
