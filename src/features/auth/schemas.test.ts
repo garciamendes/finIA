@@ -38,6 +38,9 @@ describe("auth schemas", () => {
     ["/\\evil.example", null],
     ["/redirect?to=https://evil.example", null],
     ["settings", null],
+    ["/\t/evil.example", null],
+    ["/\n/evil.example", null],
+    ["/a\\..\\/evil.example", null],
   ])("safeNextPath(%s) -> %s", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });

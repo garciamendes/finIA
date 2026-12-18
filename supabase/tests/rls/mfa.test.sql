@@ -60,3 +60,57 @@ SELECT pg_temp.assert(
   ),
   'every RLS table has the restrictive require_mfa policy'
 );
+
+-- RPC functions bypass RLS, so they check the second step themselves
+-- (security review 2026-12-17): an AAL1 token could otherwise create an invite
+-- to the household and join it from another account, or read the balances.
+SELECT pg_temp.login_with('00000000-0000-0000-0000-0000000000f1', '{"aal": "aal2"}');
+CREATE TEMP TABLE mfa_household ON COMMIT DROP AS
+  SELECT public.create_household('MFA home', 'BRL', 'America/Sao_Paulo', 'pt-BR') AS id;
+SELECT pg_temp.logout();
+GRANT SELECT ON mfa_household TO authenticated;
+
+SELECT pg_temp.login_with('00000000-0000-0000-0000-0000000000f1', '{"aal": "aal1", "amr": [{"method": "otp"}]}');
+SELECT pg_temp.assert_fails(
+  format(
+    $q$SELECT public.create_invite(%L, 'member', 'mfa-test-hash', now() + interval '1 day')$q$,
+    (SELECT id FROM mfa_household)
+  ),
+  'AAL1 session with TOTP cannot create an invite'
+);
+SELECT pg_temp.assert_fails(
+  format($q$SELECT * FROM public.account_balances(%L, current_date)$q$, (SELECT id FROM mfa_household)),
+  'AAL1 session with TOTP cannot read balances through an RPC'
+);
+SELECT pg_temp.assert_fails(
+  format($q$SELECT * FROM public.daily_flows(%L, current_date - 30, current_date)$q$, (SELECT id FROM mfa_household)),
+  'AAL1 session with TOTP cannot read daily flows through an RPC'
+);
+SELECT pg_temp.assert_fails(
+  $q$SELECT public.save_push_subscription('https://fcm.googleapis.com/fcm/send/x', 'p', 'a')$q$,
+  'AAL1 session with TOTP cannot register a push endpoint'
+);
+SELECT pg_temp.logout();
+
+SELECT pg_temp.login_with('00000000-0000-0000-0000-0000000000f1', '{"aal": "aal1", "amr": [{"method": "passkey"}]}');
+SELECT pg_temp.assert(
+  (SELECT count(*) FROM public.account_balances((SELECT id FROM mfa_household), current_date)) >= 0,
+  'passkey session still reads balances through an RPC'
+);
+SELECT pg_temp.logout();
+
+-- Push endpoints are limited to the browsers' push services (no request forgery).
+SELECT pg_temp.login_with('00000000-0000-0000-0000-0000000000f2', '{"aal": "aal1", "amr": [{"method": "otp"}]}');
+SELECT pg_temp.assert(
+  public.save_push_subscription('https://web.push.apple.com/abc', 'p', 'a') IS NOT NULL,
+  'an Apple push endpoint is saved'
+);
+SELECT pg_temp.assert_fails(
+  $q$SELECT public.save_push_subscription('https://169.254.169.254/latest', 'p', 'a')$q$,
+  'an endpoint outside the push services is refused'
+);
+SELECT pg_temp.assert_fails(
+  $q$SELECT public.save_push_subscription('https://fcm.googleapis.com.evil.example/x', 'p', 'a')$q$,
+  'a look-alike push host is refused'
+);
+SELECT pg_temp.logout();

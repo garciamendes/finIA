@@ -85,7 +85,7 @@ SELECT pg_temp.logout();
 
 -- Push subscriptions and preferences ---------------------------------------------
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
-SELECT public.save_push_subscription('https://push.example.com/abc', 'key', 'auth', 'Safari');
+SELECT public.save_push_subscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'auth', 'Safari');
 SELECT pg_temp.assert((SELECT count(*) FROM public.push_subscriptions) = 1, 'users see their own device');
 SELECT pg_temp.assert_fails($$INSERT INTO public.push_subscriptions (user_id, endpoint, p256dh, auth) VALUES ('00000000-0000-0000-0000-0000000000b2', 'https://push.example.com/x', 'k', 'a')$$, 'devices are saved only through the RPC');
 SELECT pg_temp.assert_fails($$SELECT public.save_push_subscription('http://insecure.example.com', 'k', 'a')$$, 'endpoints must be https');
@@ -99,7 +99,7 @@ SELECT pg_temp.assert((SELECT count(*) FROM public.push_subscriptions) = 0, 'oth
 SELECT pg_temp.assert((SELECT count(*) FROM public.notification_preferences) = 0, 'other users'' preferences are hidden');
 DELETE FROM public.push_subscriptions;
 -- Same browser, new user: the endpoint moves to whoever subscribed last.
-SELECT public.save_push_subscription('https://push.example.com/abc', 'key2', 'auth2');
+SELECT public.save_push_subscription('https://fcm.googleapis.com/fcm/send/abc', 'key2', 'auth2');
 SELECT pg_temp.assert((SELECT count(*) FROM public.push_subscriptions) = 1, 'the endpoint moves to the new user');
 SELECT pg_temp.logout();
 SELECT pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
